@@ -16,7 +16,7 @@ A tenant has to be able to start with an administrator and to add more: the firs
 **A grant or an assignment succeeds only if the caller holds every permission that it gives.**
 
 1. **Grants.** Granting permissions to a role needs the permission of the operation (`Identity.Roles.Grant`) and every permission named in the request.
-2. **Assignments.** Giving a role to a user needs the permission of the operation (`Identity.Users.AssignRoles`) and every permission of the role. The tenant administrator role holds every tenant permission of the installed modules, so only a tenant administrator can assign it, to another user or to themselves. The same applies to any operation with the same effect: creating or inviting a user with roles, creating a role with permissions.
+2. **Assignments.** Giving a role to a user needs the permission of the operation (`Identity.Users.AssignRoles`) and every permission of the role. The tenant administrator role holds every tenant permission of the installed modules, so assigning it, to another user or to themselves, needs a caller who holds all of them: in practice a tenant administrator (a custom role does not grow when a module adds a permission, so the set of such callers can shrink after an upgrade, never grow). The same applies to any operation with the same effect: creating or inviting a user with roles, creating a role with permissions.
 3. **What "holds" means.** The caller's effective permissions for the request, as the access endpoint returns them. An agent is bound by the same rule on its own effective permissions (the intersection with the user it acts for, ADR 0008), so an agent can never give more than it holds.
 4. **Atomic, early.** The check runs before anything changes and is all or nothing.
 5. **Refusal.** `403` with the new platform code `Eolent.PermissionNotHeld` and an `errors` array, one item per permission that the caller does not hold.
@@ -33,7 +33,7 @@ A tenant has to be able to start with an administrator and to add more: the firs
 
 ## Consequences
 
-- The reviewed path (create a role, grant, assign to oneself) ends with `403 Eolent.PermissionNotHeld` at the second call. A tenant administrator is the only caller who can give any permission, which matches what an application owner expects.
+- The reviewed path (create a role, grant, assign to oneself) ends with `403 Eolent.PermissionNotHeld` at the second call. A caller can give only the permissions they hold, so a manager who holds a business permission can still delegate it; and the administrator role can be given only by a caller who holds every tenant permission, in practice a tenant administrator, which matches what an application owner expects.
 - A tenant that wants a "role manager" who is not an administrator gives that person the manager permissions **and** the permissions they will delegate. This is the price of the rule, and it is explicit.
 - An implementation needs a way to compute the caller's effective permissions inside the grant and assignment services. The identity module already has one (the access endpoint and the permission check use it).
 - The conformance suite gains cases (see the [permission contract](../../spec/permissions.md), section 6) and needs a fixture principal that may grant and assign but holds no business permission.
