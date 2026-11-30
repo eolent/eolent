@@ -38,7 +38,7 @@ A tenant has to be able to start with an administrator and to add more: the firs
 - An implementation needs a way to compute the caller's effective permissions inside the grant and assignment services. The identity module already has one (the access endpoint and the permission check use it).
 - The conformance suite gains cases (see the [permission contract](../../spec/permissions.md), section 6) and needs a fixture principal that may grant and assign but holds no business permission.
 - Applications that have relied on a role manager who can grant anything are broken by this change. This is allowed for a draft contract (`0.x`, alpha) and goes into the release notes with the upgrade note.
-- The tutorial's sentence that granting and assigning are administrator-grade can be dropped once an implementation follows the rule; until then it stays, and the known limitation is listed on the stability page.
+- Until an implementation follows the rule, the limitation is stated where an application owner configures roles: the known limitations of the first alphas on the stability page of eolent-dotnet (`docs/stability.md`, section 8) and the tutorial's part on roles. Both are changed in eolent-dotnet, not in this repository, and the sentences go when the rule is implemented.
 - The permission names do not need to change.
 
 ## Not decided here
