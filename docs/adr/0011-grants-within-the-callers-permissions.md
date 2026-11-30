@@ -43,7 +43,7 @@ A tenant has to be able to start with an administrator and to add more: the firs
 
 ## Not decided here
 
-- Whether removal should be bound as well, in general (here only the administrator role is). A strict rule is simpler to state and may stop a legitimate offboarding by a manager who does not hold what the departing user held. It can be tightened later.
+- Whether removal of anything other than the administrator role should be bound as well (decision 7 binds only that role). A strict rule is simpler to state and may stop a legitimate offboarding by a manager who does not hold what the departing user held. It can be tightened later.
 - Scoped delegation (option C).
 - How a host principal that acts within a tenant is bound: it holds the tenant permissions it was given, normally none, and uses the host operation to invite a tenant administrator. Whether a host operator should be able to grant inside a tenant is a question for the tenancy contract.
 - The implementation (eolent-dotnet, the identity module) and its migration notes, which follow the acceptance of this ADR.
