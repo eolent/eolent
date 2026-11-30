@@ -30,7 +30,7 @@ A tenant has to be able to start with an administrator and to add more: the firs
 - **(b) A host administrator role.** The contract defines the tenant administrator role only. The reference implementation has a built-in host administrator role that holds every host permission and cannot be left without an active holder (the same `HostService`, and its test `Only_a_caller_who_holds_every_host_permission_gives_or_takes_the_host_administrator_role`). For such a role, where an implementation has one, giving it and taking it both need a caller who holds every host permission (decision 7).
 - **(c) The bootstrap exemption.** The first host principal, who comes from the deployment's bootstrap setting, is exempt like the first tenant administrator, because it is not a grant made by a caller (decision 6).
 
-The citations of the reference implementation record where these claims were checked on the date of this decision; if the implementation changes, the ADR is amended and the citations are updated with it.
+The reference implementation's behaviour is cited as it stands in the open pull request eolent-dotnet#153 (not merged at the date of this decision; the tenant side is merged as #152), so these claims describe a proposed implementation until that pull request is merged. The citations record where these claims were checked on the date of this decision; if the implementation changes, the ADR is amended and the citations are updated with it.
 
 ## Options considered
 
