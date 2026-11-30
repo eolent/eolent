@@ -24,6 +24,8 @@ A tenant has to be able to start with an administrator and to add more: the firs
 7. **Removal.** Taking a permission from a role, or a role from a user, is not an addition, and is not bound by the rule, with one exception: taking the tenant administrator role from a user needs a caller who holds it, so that a role manager cannot demote administrators. The last administrator of a tenant still cannot be removed.
 8. **Point in time.** The rule is checked when the request is made. It does not review existing assignments, and a role that later receives more permissions keeps its assignments.
 
+**Host-level roles are covered.** The rule is about an operation that gives a permission to a role or a role to a principal, so it holds for the host roles and host operators of the identity module in the same way as for the tenant roles: a host operator who manages host roles and operators gives only the host permissions it holds, and only a caller who holds every host permission gives or takes the host administrator role. The first host operator, who comes from the deployment's bootstrap setting, is exempt like the first tenant administrator.
+
 ## Options considered
 
 - **A. Write it down only** (the recommendation of the review for the first alphas): the permissions are documented as administrator-grade, in the manifest descriptions and in the tutorial. Costs nothing and fixes nothing: the tenant still has no way to give a person the power to manage roles without giving them the power to become an administrator.
