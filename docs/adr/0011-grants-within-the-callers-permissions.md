@@ -1,0 +1,49 @@
+# ADR 0011: A grantor gives only what they hold
+
+- **Status:** Proposed
+- **Date:** 2026-11-30
+
+## Context
+
+The first security review of a generated application (GL7, finding S1, severity Medium) found that three permissions together are as good as the tenant administrator role. A user whose role held only `Identity.Roles.Create`, `Identity.Roles.Grant`, `Identity.Roles.Read`, `Identity.Users.AssignRoles` and `Identity.Users.Read` created a role, granted it a permission that the user did not hold (`Tracker.Tickets.Read`), assigned the role to themselves and, after the permission cache expired (at most 60 seconds, see the [permission contract](../../spec/permissions.md)), could read tickets. Nothing refused any of the three calls. The same sequence gives such a user every tenant permission. The built-in administrator role can also be assigned to a user by a caller who holds `Identity.Users.AssignRoles`, which is the short way to the same result: the contract says the role is assigned "by a caller who may manage role assignments".
+
+The specification did not say that a grantor may give only what they hold, so this is not a defect of an implementation. It is a property of the model that the permission names do not announce: `Identity.Users.AssignRoles` reads like a clerical permission and is, in effect, the permission to become an administrator.
+
+A tenant has to be able to start with an administrator and to add more: the first administrator is assigned when the tenant is created (from the host's bootstrap setting, or by the host operation that creates a tenant), and a host operator can invite a tenant administrator without acting inside the tenant. These paths do not depend on a tenant caller's grants.
+
+## Decision
+
+**A grant or an assignment succeeds only if the caller holds every permission that it gives.**
+
+1. **Grants.** Granting permissions to a role needs the permission of the operation (`Identity.Roles.Grant`) and every permission named in the request.
+2. **Assignments.** Giving a role to a user needs the permission of the operation (`Identity.Users.AssignRoles`) and every permission of the role. The tenant administrator role holds every tenant permission of the installed modules, so only a tenant administrator can assign it, to another user or to themselves. The same applies to any operation with the same effect: creating or inviting a user with roles, creating a role with permissions.
+3. **What "holds" means.** The caller's effective permissions for the request, as the access endpoint returns them. An agent is bound by the same rule on its own effective permissions (the intersection with the user it acts for, ADR 0008), so an agent can never give more than it holds.
+4. **Atomic, early.** The check runs before anything changes and is all or nothing.
+5. **Refusal.** `403` with the new platform code `Eolent.PermissionNotHeld` and an `errors` array, one item per permission that the caller does not hold.
+6. **Exempt.** The first administrator of a new tenant, the host operation that invites a tenant administrator (it needs a host permission, not a tenant permission), and a development seed. They are not grants made by a tenant caller.
+7. **Removal.** Taking a permission from a role, or a role from a user, is not an addition, and is not bound by the rule, with one exception: taking the tenant administrator role from a user needs a caller who holds it, so that a role manager cannot demote administrators. The last administrator of a tenant still cannot be removed.
+8. **Point in time.** The rule is checked when the request is made. It does not review existing assignments, and a role that later receives more permissions keeps its assignments.
+
+## Options considered
+
+- **A. Write it down only** (the recommendation of the review for the first alphas): the permissions are documented as administrator-grade, in the manifest descriptions and in the tutorial. Costs nothing and fixes nothing: the tenant still has no way to give a person the power to manage roles without giving them the power to become an administrator.
+- **B. The rule above (chosen).** The usual defence in role systems. A role manager can delegate only a subset of their own permissions, and "who can make administrators" has one answer: administrators. Cost: one look at the caller's effective permissions per grant or assignment, a new error code, and a role manager who holds no business permissions cannot hand them out.
+- **C. Scoped delegation:** a manager may assign only roles from a list ("may assign Clerk and Viewer"). More precise and more to build and to administer: a new concept, new screens, new conformance. It can come later on top of B without breaking it.
+- **D. Two-person approval** for every grant of a sensitive permission. Does not fit a request/response API without a workflow; it is the job of the agent approval of ADR 0008 for agents and of the deployment's own process for people.
+
+## Consequences
+
+- The reviewed path (create a role, grant, assign to oneself) ends with `403 Eolent.PermissionNotHeld` at the second call. A tenant administrator is the only caller who can give any permission, which matches what an application owner expects.
+- A tenant that wants a "role manager" who is not an administrator gives that person the manager permissions **and** the permissions they will delegate. This is the price of the rule, and it is explicit.
+- An implementation needs a way to compute the caller's effective permissions inside the grant and assignment services. The identity module already has one (the access endpoint and the permission check use it).
+- The conformance suite gains cases (see the [permission contract](../../spec/permissions.md), section 6) and needs a fixture principal that may grant and assign but holds no business permission.
+- Applications that have relied on a role manager who can grant anything are broken by this change. This is allowed for a draft contract (`0.x`, alpha) and goes into the release notes with the upgrade note.
+- The tutorial's sentence that granting and assigning are administrator-grade can be dropped once an implementation follows the rule; until then it stays, and the known limitation is listed on the stability page.
+- The permission names do not need to change.
+
+## Not decided here
+
+- Whether removal should be bound as well, in general (here only the administrator role is). A strict rule is simpler to state and may stop a legitimate offboarding by a manager who does not hold what the departing user held. It can be tightened later.
+- Scoped delegation (option C).
+- How a host principal that acts within a tenant is bound: it holds the tenant permissions it was given, normally none, and uses the host operation to invite a tenant administrator. Whether a host operator should be able to grant inside a tenant is a question for the tenancy contract.
+- The implementation (eolent-dotnet, the identity module) and its migration notes, which follow the acceptance of this ADR.
