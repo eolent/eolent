@@ -26,11 +26,11 @@ A tenant has to be able to start with an administrator and to add more: the firs
 
 **Host-level roles.** The rule is about an operation that gives a permission to a role or a role to a principal, so it also holds for the roles of host principals, which exist outside every tenant: a host principal who may manage host roles and host principals gives only the host permissions it holds. This goes beyond what [spec/permissions.md](../../spec/permissions.md) says today on two points (b and c) and differs from it on one (a), and a follow-up change to that file should state all three ([eolent/eolent#62](https://github.com/eolent/eolent/issues/62)):
 
-- **(a) Ownership (differs from the contract).** The contract says that host-level roles are "managed by the tenants module", while the reference implementation keeps them in its identity module (`HostService` of the `Eolent.Identity` module, eolent-dotnet#153, whose tests `HostGrantsWithinCallerTests` exercise the rule). The ADR does not choose the owning module and leaves that to the follow-up.
+- **(a) Ownership (differed from the contract; decided 2026-11-30: the identity module, and the contract now says so).** The contract says that host-level roles are "managed by the tenants module", while the reference implementation keeps them in its identity module (`HostService` of the `Eolent.Identity` module, eolent-dotnet#153, whose tests `HostGrantsWithinCallerTests` exercise the rule). The ADR does not choose the owning module and leaves that to the follow-up.
 - **(b) A host administrator role.** The contract defines the tenant administrator role only. The reference implementation has a built-in host administrator role that holds every host permission and cannot be left without an active holder (the same `HostService`, and its test `Only_a_caller_who_holds_every_host_permission_gives_or_takes_the_host_administrator_role`). For such a role, where an implementation has one, giving it and taking it both need a caller who holds every host permission (decision 7).
 - **(c) The bootstrap exemption.** The first host principal, who comes from the deployment's bootstrap setting, is exempt like the first tenant administrator, because it is not a grant made by a caller (decision 6).
 
-The reference implementation's behaviour is cited as it stands in the open pull request eolent-dotnet#153 (not merged at the date of this decision; the tenant side is merged as #152), so these claims describe a proposed implementation until that pull request is merged. The citations record where these claims were checked on the date of this decision; if the implementation changes, the ADR is amended and the citations are updated with it.
+The reference implementation's behaviour is cited as merged on 2026-11-30 in eolent-dotnet#153 (the tenant side is #152). The citations record where these claims were checked on the date of this decision; if the implementation changes, the ADR is amended and the citations are updated with it.
 
 ## Options considered
 
@@ -51,7 +51,7 @@ The reference implementation's behaviour is cited as it stands in the open pull 
 
 ## Not decided here
 
-- **The follow-up change of the specification for host-level roles** ([eolent/eolent#62](https://github.com/eolent/eolent/issues/62)): who manages them, the built-in host administrator role, and the bootstrap exemption. Decisions 3, 6 and 7 depend on it only for host roles; this item records that dependence in full, and the decisions refer to it.
+- **The follow-up change of the specification for host-level roles** ([eolent/eolent#62](https://github.com/eolent/eolent/issues/62); written 2026-11-30, marked proposed like the rule): who manages them, the built-in host administrator role, and the bootstrap exemption. Decisions 3, 6 and 7 depend on it only for host roles; this item records that dependence in full, and the decisions refer to it.
 - Whether removal of anything other than the administrator role should be bound as well (decision 7 binds only that role). A strict rule is simpler to state and may stop a legitimate offboarding by a manager who does not hold what the departing user held. It can be tightened later.
 - Scoped delegation (option C).
 - How a host principal that acts within a tenant is bound: it holds the tenant permissions it was given, normally none, and uses the host operation to invite a tenant administrator. Whether a host operator should be able to grant inside a tenant is a question for the tenancy contract.
