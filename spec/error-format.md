@@ -47,7 +47,7 @@ Example:
 | `403` | The caller is authenticated but lacks the required permission | `Eolent.Forbidden` |
 | `403` | The tenant claim, header and host name identify different tenants, or the resolved tenant is suspended | `Eolent.TenantMismatch`, `Eolent.TenantSuspended` |
 | `403` | The operation is gated by a feature that is off for the tenant (see the [permission contract](permissions.md)) | `Eolent.FeatureDisabled` |
-| `403` | The caller may call the operation but asks it to give a permission, or a role with a permission, that the caller does not hold (see the [permission contract](permissions.md), section 2) | `Eolent.PermissionNotHeld` |
+| `403` | The caller may call the operation but asks it to give a permission, or a role with a permission, that the caller does not hold (proposed, [ADR 0011](../docs/adr/0011-grants-within-the-callers-permissions.md), from the version that accepts it; see the [permission contract](permissions.md), section 2) | `Eolent.PermissionNotHeld` |
 | `404` | The resource or route does not exist, or is not visible to the caller (section 6) | `Eolent.NotFound` |
 | `404` | A tenant identified by header or host name does not exist (see the [tenancy contract](tenancy.md)) | `Eolent.TenantNotFound` |
 | `405` | The path exists but not for this method. The response carries an `Allow` header | `Eolent.MethodNotAllowed` |
