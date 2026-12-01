@@ -116,6 +116,7 @@ ADR 0013 rewrites the two bullets of ADR 0004 that this changes:
 }
 ```
 
+- **Two kinds of range, kept apart.** `dependencies[].versionRange` is the module-to-module range, checked against the dependency's manifest `version`. Invoicing `0.2.0-alpha.1` is built and tested against Parties `0.2.0-alpha.1`, the first Parties release from its own repository (see [Versioning](#versioning)), hence `>=0.2.0-alpha.1 <0.3.0`. `implementations.<stack>.kernel` is the kernel range of that implementation. The two ranges happen to start at the same version only because the split is aligned, and after that they move on their own.
 - The **keywords and summary** are what an agent matches a request against. They are written for that use, for example "issue invoices" or "bill customers".
 - The **wiring** fields (`module`, `endpoints`, the frontend export) are the only facts the installer needs that it cannot read from the package. Everything else comes from the package itself: `module.json` travels in the nupkg, and the npm package exports its frontend module.
 - The CLI ships a snapshot of the catalog, as it already ships the hub documents (`search_docs`). `--catalog <url or path>` names another catalog. The same flag is how a private or commercial catalog is added later, so the mechanism works for both licences.
