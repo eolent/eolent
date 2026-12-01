@@ -1,6 +1,6 @@
 # Plan: add-on modules in their own repositories
 
-- **Status:** Proposed
+- **Status:** Accepted (decisions recorded in [ADR 0013](../adr/0013-add-on-modules.md))
 - **Date:** 2026-12-01
 - **Decides:** where business modules such as Parties and Invoicing live, how they depend on the kernel, and how a person or a coding agent adds one to an application ("I need to issue invoices, add that module").
 
