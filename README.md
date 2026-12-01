@@ -4,7 +4,7 @@ by [Eolentis Labs](https://www.eolentislabs.com)
 
 Eolent is an open-source, modular application framework for building multi-tenant business applications. It combines a .NET reference backend with a React frontend kit, and it is built around a language-neutral contract so that other backends can follow.
 
-> **Status: alpha.** The specification is a draft (`0.1`) and the first packages are `0.1.0-alpha.N`: anything may change in any release, and every breaking change is recorded. The [stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) says what is promised and lists the known limitations. There has been no outside security review.
+> **Status: alpha.** The specification is a draft (`0.1`) and the first packages are `0.1.0-alpha.N`: anything may change in any release, and every breaking change is recorded: for the specification in the changelog of [`spec/README.md`](spec/README.md), for the packages in the `CHANGELOG.md` of the code repository. The [stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) says what is promised and lists the known limitations. There has been no outside security review.
 
 ## What it is for
 
