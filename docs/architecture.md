@@ -17,7 +17,7 @@ Module system and DI conventions, unit of work, domain events, multi-tenancy (re
 
 ## Database support
 
-Do not promise every database on day one. EF Core makes switching providers look cheap, but the real cost is the test matrix and the dialect differences that leak through. Databases are supported in tiers.
+Do not promise every database on day one. EF Core makes switching providers look cheap, but the real cost is the test matrix and the dialect differences that leak through. Databases are supported in tiers, and the tiers are per implementation ([ADR 0014](adr/0014-kotlin-spring-implementation.md)). The table is for `eolent-dotnet`; in `eolent-kotlin`, PostgreSQL and MySQL are both tier 1 and SQL Server is not supported for now.
 
 | Tier | Databases | Commitment |
 |---|---|---|

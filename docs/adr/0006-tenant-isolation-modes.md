@@ -14,10 +14,11 @@ rules:
 
 - **Status:** Accepted
 - **Date:** 2026-11-19
+- **Amended:** 2026-12-01, context: the tier 1 databases named here are those of `eolent-dotnet`; tiers are per implementation ([ADR 0014](0014-kotlin-spring-implementation.md))
 
 ## Context
 
-The [tenancy contract](../../spec/tenancy.md) defines what a tenant is and how requests are bound to one, independently of storage. Implementations still have to choose how tenant data is kept apart in the database. There are three common modes, and PostgreSQL and SQL Server (the tier 1 databases, see [ADR 0005](0005-technology-choices-and-dependency-policy.md) and [architecture](../architecture.md)) support them differently.
+The [tenancy contract](../../spec/tenancy.md) defines what a tenant is and how requests are bound to one, independently of storage. Implementations still have to choose how tenant data is kept apart in the database. There are three common modes, and PostgreSQL and SQL Server (the tier 1 databases of `eolent-dotnet`; tiers are per implementation since [ADR 0014](0014-kotlin-spring-implementation.md), see [ADR 0005](0005-technology-choices-and-dependency-policy.md) and [architecture](../architecture.md)) support them differently.
 
 ## Decision
 

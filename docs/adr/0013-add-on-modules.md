@@ -18,7 +18,7 @@ The full reasoning, the phases and the risks are in [the plan](../plans/add-on-m
    - The **kernel** is `Eolent.Kernel*`, `Eolent.Architecture`, the command line, the templates, and `@eolent/core`, `shell`, `ui` and `api-client`.
    - **Platform modules** (Identity, Tenants, Audit, Localization) are in every application and stay in the kernel repositories.
    - **Add-on modules** (Parties, Invoicing and later ones) are optional business modules and live in their own repositories.
-2. **One repository per add-on per technology stack**, named `eolent-<module>-<stack>`: `eolent-parties-dotnet`, `eolent-parties-react`, `eolent-invoicing-dotnet`, `eolent-invoicing-react`, and later `eolent-<module>-java`.
+2. **One repository per add-on per technology stack**, named `eolent-<module>-<stack>`: `eolent-parties-dotnet`, `eolent-parties-react`, `eolent-invoicing-dotnet`, `eolent-invoicing-react`, and later `eolent-<module>-kotlin` ([ADR 0014](0014-kotlin-spring-implementation.md) changed the suffix from `-java`).
 3. **The module contract stays in this hub.** The PRD (`docs/prd`), the ERD (`docs/erd`) and the language-neutral parts of the manifest are shared by every implementation of a module, so they are not kept in any one of them.
 4. **An add-on depends on the kernel only through released packages**, with a version range, as an application does. There is no pre-release feed. A kernel change that an add-on needs is released first. While the major version is `0`, that release is one more alpha.
 5. **Anything built on top of add-ons is an application** and has its own repositories, for example `eolent-erp-sample-dotnet` and `eolent-erp-sample-react`.
