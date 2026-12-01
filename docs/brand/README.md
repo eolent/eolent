@@ -2,7 +2,7 @@
 
 How the name, colours, type, voice and logo of Eolent are used, so that the README, the website, package pages and social images look and sound like one project. This is a short sheet, not a design system.
 
-> **Status:** option A (the tile) was chosen by David on 2026-12-01; the sheet and the assets are the identity for the first alpha. Options B and C stay in [`options/`](options/) as the record of what was considered.
+> **Status:** option A (the tile) was chosen on 2026-12-01; the sheet and the assets are the identity for the first release. Options B and C stay in [`options/`](options/) as the record of what was considered.
 
 ## Name
 
@@ -89,14 +89,14 @@ Sources are SVG in [`assets/`](assets/); the PNG renderings that sites and regis
 |---|---|---|---|
 | The mark | [`assets/mark.svg`](assets/mark.svg) | — | vector |
 | Lockup, dark and light | [`assets/wordmark.svg`](assets/wordmark.svg), [`assets/wordmark-on-light.svg`](assets/wordmark-on-light.svg) | — | vector |
-| Favicon | [`assets/favicon.svg`](assets/favicon.svg) | [`png/favicon-32.png`](png/favicon-32.png), [`png/favicon-64.png`](png/favicon-64.png), [`png/apple-touch-icon.png`](png/apple-touch-icon.png) | 32, 64, 180 px |
+| Favicon | [`assets/favicon.svg`](assets/favicon.svg) | [`png/favicon-16.png`](png/favicon-16.png), [`png/favicon-32.png`](png/favicon-32.png), [`png/favicon-64.png`](png/favicon-64.png), [`png/apple-touch-icon.png`](png/apple-touch-icon.png) | 16, 32, 64, 180 px |
 | Package icon (NuGet) | [`assets/mark.svg`](assets/mark.svg) | [`png/package-icon.png`](png/package-icon.png) | 128 px |
 | Avatar (social accounts, GitHub organisation) | [`assets/avatar.svg`](assets/avatar.svg) | [`png/avatar.png`](png/avatar.png) | 400 px |
 | X header | [`assets/x-banner.svg`](assets/x-banner.svg) | [`png/x-banner.png`](png/x-banner.png) | 1500 x 500 |
 | Open Graph and link previews | [`assets/og-image.svg`](assets/og-image.svg) | [`png/og-image.png`](png/og-image.png) | 1200 x 630 |
 | GitHub social preview | [`assets/github-social.svg`](assets/github-social.svg) | [`png/github-social.png`](png/github-social.png) | 1280 x 640 |
 
-- The text in the large images is "Open-source framework for multi-tenant business applications" and "by Eolentis Labs · Apache-2.0 · alpha". Change the status word in the SVG and re-render when the status changes.
+- The text in the large images is "Open-source framework for multi-tenant business applications" and "by Eolentis Labs · Apache-2.0". The images carry no status word, so they stay true when the status changes; the status is stated in the README of each repository.
 - Keep important content inside the middle 80 percent of the X header (x 150 to 1350 of 1500): apps crop its edges. The banner text ends inside that zone.
 - [`assets/favicon.svg`](assets/favicon.svg) is the mark redrawn for small sizes, not the same drawing: the tile fills the whole square (no outline or margin), and the letter is slightly heavier (6 units a bar instead of 5), so that it stays legible at 16 to 32 pixels. The app-icon PNGs (`apple-touch-icon.png`) come from it.
 - Set the repository social preview of each Eolent repository to the GitHub social preview image (a repository setting, done by a maintainer).

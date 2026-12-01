@@ -26,6 +26,7 @@ render github-social.svg 1280 640 github-social.png
 render x-banner.svg 1500 500 x-banner.png
 render avatar.svg 400 400 avatar.png
 render mark.svg 128 128 package-icon.png
+render favicon.svg 16 16 favicon-16.png
 render favicon.svg 32 32 favicon-32.png
 render favicon.svg 64 64 favicon-64.png
 # iOS fills transparency with black and applies its own corner mask, so this icon is an opaque square (the tile colour, zinc 900).
