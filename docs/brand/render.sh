@@ -29,5 +29,6 @@ render mark.svg 128 128 package-icon.png
 render favicon.svg 32 32 favicon-32.png
 render favicon.svg 64 64 favicon-64.png
 # iOS fills transparency with black and applies its own corner mask, so this icon is an opaque square (the tile colour, zinc 900).
+# Chrome's headless flag reads the colour as RRGGBBAA (checked: ff18181b renders red, 18181bff renders 24,24,27); the corners of the result are 24,24,27.
 render favicon.svg 180 180 apple-touch-icon.png 18181bff
 echo "Rendered to $here/png"
