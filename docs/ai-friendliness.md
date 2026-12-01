@@ -22,3 +22,5 @@ Every application service is declared with its permission, tenant scope and audi
 - awareness of prompt injection, since tool inputs may contain untrusted text
 
 An AI provider abstraction (Microsoft.Extensions.AI in .NET and equivalents elsewhere) and an optional retrieval-augmented-generation module are planned.
+
+How to use this surface with Claude Code or another agent, step by step: [Using Eolent with Claude Code and other coding agents](using-with-coding-agents.md).

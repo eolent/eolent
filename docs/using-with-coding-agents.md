@@ -1,0 +1,84 @@
+# Using Eolent with Claude Code and other coding agents
+
+How to point a coding agent at an Eolent application, what the project ships for it, and what to check yourself. Eolent is **tool-neutral**: everything below works through files and commands that any agent can read or run. Claude Code is covered in detail because it is the agent the project's authors use; this page does not say that any agent vendor endorses or partners with Eolent.
+
+> **Status: alpha.** The packages and templates are `0.x`. Read [the stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) before you build something you want to keep.
+
+## What an Eolent application gives an agent
+
+| Surface | What it is | Where |
+|---|---|---|
+| `AGENTS.md` | The conventions: layout, how to add a module, an entity, a permission or an endpoint, and the rules that are easy to break. When the code and the specification disagree, the specification wins. | The root of every application made from the `eolent-saas` template, and one per module from `eolent-module` |
+| `llms.txt` | An index of the documents an agent should read, in plain Markdown | The hub, the application and each module |
+| `eolent` command line | `eolent new`, `module add`, `entity add`, `migrations add`, `web add`, `web sync`. Non-interactive; `--dry-run` shows what would be written and `--json` gives the result in a form a program can read | `eolent-dotnet` (the `Eolent.Cli` tool) |
+| MCP server | `eolent mcp`: tools to list modules and manifests, search and read the documents, and run the commands above. Registered for agent clients by the `.mcp.json` file of the application | `eolent-dotnet`, `templates/eolent-saas` |
+| Checks that fail fast | Architecture tests and analyzers break the build when a layer or module boundary is crossed; `dotnet run --project src/<App>.Host -- --manifests=check` compares the manifests with the endpoints and needs no database | In the generated application |
+| The specification and the conformance suite | The contract an implementation must meet, with a black-box test suite | [spec/](../spec/README.md), [conformance/](../conformance/) |
+
+The idea behind the list is in [AI-friendliness](ai-friendliness.md). Everything here is part of the free offering ([what is free and what is commercial](free-and-commercial.md)).
+
+## Claude Code
+
+### Instructions: `CLAUDE.md` and `AGENTS.md`
+
+Claude Code reads `CLAUDE.md`. According to its documentation (checked 2026-12-01), it also reads a repository's `AGENTS.md`, but only when no `CLAUDE.md` sits in the same place, and only from a recent version; where a `CLAUDE.md` exists, it reads that file only, and the documented way to share one set of instructions is a `CLAUDE.md` that begins with `@AGENTS.md`.
+
+The `eolent-saas` and `eolent-module` templates therefore ship a `CLAUDE.md` that imports `AGENTS.md`. The rules stay in one file that every agent reads. Notes that are specific to Claude Code go below the import line. If you add your own rules, put them in `AGENTS.md` unless they only make sense for Claude Code.
+
+### The MCP server
+
+The application's `.mcp.json` registers the server:
+
+```json
+{
+  "mcpServers": {
+    "eolent": { "command": "eolent", "args": ["mcp"] }
+  }
+}
+```
+
+- The `eolent` tool has to be installed and on the `PATH` where the agent runs.
+- Claude Code asks you to approve a project-scoped MCP server the first time you start it in a folder. Approve it only if you trust the folder.
+- `apply_migrations` is **not** offered unless the server is started with `eolent mcp --allow-database`. Leave it off and run `eolent migrations apply` yourself when you have looked at the migration.
+- The server runs on your machine with your permissions. It scaffolds code; it does not need credentials for a deployed system, and you should not give it any.
+
+Without the MCP server the same commands work from a shell, and `AGENTS.md` lists the tool beside each command. The server saves the agent from composing shell commands; it is not required.
+
+### A way to start
+
+Create the application as the [getting started](https://github.com/eolent/eolent-dotnet/blob/main/docs/getting-started.md) page describes, open the folder in your agent, and give it a task in terms of the application. A starting prompt, to adapt:
+
+```text
+Read AGENTS.md first. Add a module for <what it keeps> with one entity <Entity> and these fields: <name:type>.
+Use the eolent commands (or the eolent MCP tools) to scaffold it; do not copy files by hand.
+Write the PRD requirement and the ERD note before the code, name tests after the requirement they check,
+then run dotnet build, dotnet test and the manifest check, and report what failed.
+```
+
+This prompt is a starting point written for this page; it is not a measured recipe.
+
+### Habits that help
+
+- **Let the checks speak.** The architecture tests and the manifest check fail within seconds and say which rule was broken. Ask the agent to run them after every change and to fix the cause, not the test.
+- **Dry run first.** `--dry-run` shows the files a command would write. For a change that touches several modules, ask for the dry run and read it before the real run.
+- **One module at a time.** A module is five layer projects with explicit boundaries; a task that stays inside one module is easier to review.
+- **Search the documentation instead of guessing.** The MCP tools `search_docs` and `read_doc` return the sections of the kernel's API reference and of the web kit that match a type name. The agent should look a type up before it writes a replacement.
+- **Commit often, on a branch.** Generated code is readable, so review it like a colleague's.
+
+## Other agents
+
+Any agent that reads `AGENTS.md`, runs shell commands or speaks MCP can use the same surfaces. For an agent that reads neither `AGENTS.md` nor `CLAUDE.md`, put "read `AGENTS.md` first" in its own instruction file. For an MCP client other than Claude Code, add the server from `.mcp.json` in that client's configuration: the command is `eolent mcp`.
+
+## What this does not do
+
+- **It does not replace review.** Generated and agent-written code needs a human reading it, and the conformance suite and the project's tests check behaviour that the project has specified, not your requirements.
+- **It is not a security audit.** Tenancy, permissions and audit are covered by the conformance suite; the stability page lists what is not yet covered, and no outside review has been made.
+- **It does not publish or deploy.** Agents scaffold and change code on your machine. Deployment, secrets and database changes stay with you.
+- **It makes no promise about speed or cost.** How long a task takes depends on the task, the agent and the model; the project makes no claim about that here.
+
+## See also
+
+- [AI-friendliness](ai-friendliness.md): the design behind the agent surface
+- [Module author guide](module-author-guide.md)
+- [What is free and what is commercial](free-and-commercial.md)
+- [`llms.txt`](../llms.txt)
