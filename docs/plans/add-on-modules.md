@@ -40,8 +40,10 @@ eolent/eolent-dotnet             kernel + platform modules + CLI + templates (no
 eolent/eolent-react              core, shell, ui, api-client, identity, tenants, audit (no parties, no invoicing)
 eolent/eolent-parties-dotnet     Eolent.Parties.* packages, tests, data contract tests, AGENTS.md, llms.txt, skill
 eolent/eolent-parties-react      @eolent/parties, tests
-eolent/eolent-invoicing-dotnet   Eolent.Invoicing.* packages, tests, the ERP sample host (samples/erp)
-eolent/eolent-invoicing-react    @eolent/invoicing, the ERP sample app (apps/erp-sample) and its end-to-end tests
+eolent/eolent-invoicing-dotnet   Eolent.Invoicing.* packages, tests, data contract tests, AGENTS.md, llms.txt, skill
+eolent/eolent-invoicing-react    @eolent/invoicing, tests
+eolent/eolent-erp-sample-dotnet  the ERP sample host (samples/erp): an application built on Parties and Invoicing
+eolent/eolent-erp-sample-react   the ERP sample app (apps/erp-sample) and its end-to-end tests
 eolent/eolent-<module>-java      later, when the Spring Boot kernel exists
 ```
 
@@ -53,11 +55,11 @@ eolent/eolent-<module>-java      later, when the Spring Boot kernel exists
 
 ### Where the samples go
 
-`samples/erp` (the host with Parties and Invoicing) goes to `eolent-invoicing-dotnet`, and `apps/erp-sample` with its end-to-end tests goes to `eolent-invoicing-react`. Invoicing is the top of the dependency chain, so its repositories are where the full stack is assembled. `samples/minimal` stays in the kernel.
+Anything built on top of an add-on is an application, not part of the add-on, so it gets its own repositories. `samples/erp` (the host with Parties and Invoicing) goes to `eolent-erp-sample-dotnet`, and `apps/erp-sample` with its end-to-end tests goes to `eolent-erp-sample-react`. They use the add-ons from their published packages, exactly as a customer's application would. That makes them the first real user of the catalog and of `eolent module install`. `samples/minimal` stays in the kernel.
 
 ## How an add-on depends on the kernel
 
-1. **Packages, not project references.** `eolent-invoicing-dotnet` references `Eolent.Kernel`, `Eolent.Kernel.AspNetCore`, `Eolent.Kernel.Data`, `Eolent.Architecture`, `Eolent.Kernel.Testing` and `Eolent.Parties.Contracts` from nuget.org with a version range. `@eolent/invoicing` has `peerDependencies` on `@eolent/core`, `@eolent/shell`, `@eolent/ui`, `@eolent/api-client` and `@eolent/parties`. Pre-release kernel versions for CI come from a feed (see open question 3).
+1. **Packages, not project references.** `eolent-invoicing-dotnet` references `Eolent.Kernel`, `Eolent.Kernel.AspNetCore`, `Eolent.Kernel.Data`, `Eolent.Architecture`, `Eolent.Kernel.Testing` and `Eolent.Parties.Contracts` from nuget.org with a version range. `@eolent/invoicing` has `peerDependencies` on `@eolent/core`, `@eolent/shell`, `@eolent/ui`, `@eolent/api-client` and `@eolent/parties`. There is no separate pre-release feed. Every kernel version an add-on builds against is a normal release (an alpha while the major version is `0`). When an add-on needs a kernel change, the kernel releases first and the add-on then raises its range (decision 3).
 2. **Module dependencies stay in the manifest.** `module.json` already declares `dependencies: [{ "name": "parties" }]` (ADR 0009). Each dependency gets a `versionRange`, and the schema already has that field. The package dependency on `Eolent.Parties.Contracts` must agree with it, and a check in the add-on's CI compares the two.
 3. **Kernel compatibility is declared.** Each catalog entry says which kernel versions an implementation supports, for example `>=0.2.0-alpha.1 <0.3.0`. The CLI refuses an install outside that range and says which add-on version to pick.
 4. **Everything an add-on needs is public.** Today a module in the same solution could reach kernel internals or shared test sources. A move exposes this. Phase 2 makes a scratch build of each module against the packed kernel packages, and anything missing becomes public API or a test package.
@@ -167,7 +169,7 @@ For other agents, `docs/using-with-coding-agents.md` describes the same flow: th
 `eolent-react`:
 
 - remove `packages/parties`, `packages/invoicing`, `apps/erp-sample` and its end-to-end job;
-- the generated API types for Parties and Invoicing come from the OpenAPI golden file of `samples/erp`. That generation moves with them to `eolent-invoicing-react`, which takes the golden file from the matching `eolent-invoicing-dotnet` release.
+- the generated API types for Parties and Invoicing come from the OpenAPI golden file of `samples/erp`. Each add-on's .NET repository gets its own small test host that writes that module's OpenAPI golden file. The add-on's React repository generates its types from the golden file of the matching .NET release.
 
 This hub:
 
@@ -186,8 +188,9 @@ Each phase is one or a few small PRs. The order is chosen so that `main` of ever
 | 2 | eolent-dotnet | Prepare: test-only data module for the kernel data tests, the database fixtures as a package, a scratch build of Parties and Invoicing against the **packed** kernel packages and fixes for anything internal they used | Parties and Invoicing build in a folder with no project reference to the kernel |
 | 3 | eolent-dotnet, eolent-react | Release a kernel version that includes phase 2 (`0.2.0-alpha.1` or the next alpha) | On nuget.org and npm |
 | 4 | new: eolent-parties-dotnet | Create from `eolent-dotnet` with history (`git filter-repo` on the Parties paths), package references to the released kernel, CI, release workflow, trusted publisher, ReviewBot gate registration, repo settings | CI green, Parties released from the new repository |
-| 5 | new: eolent-invoicing-dotnet | Same for Invoicing, plus `samples/erp` | CI green including the ERP sample job, Invoicing released |
-| 6 | new: eolent-parties-react, eolent-invoicing-react | Same for the React packages, `apps/erp-sample` and its end-to-end tests against the ERP sample host from phase 5 | CI green, packages released from the new repositories |
+| 5 | new: eolent-invoicing-dotnet | Same for Invoicing | CI green, Invoicing released |
+| 6 | new: eolent-parties-react, eolent-invoicing-react | Same for the React packages | CI green, packages released from the new repositories |
+| 6b | new: eolent-erp-sample-dotnet, eolent-erp-sample-react | `samples/erp` and `apps/erp-sample` with history, on the released add-on packages; the end-to-end tests run the app against the host | CI green including the end-to-end tests |
 | 7 | eolent-dotnet, eolent-react | Remove the moved code, CI jobs and samples. Update CHANGELOG and READMEs | Kernel CI green without them |
 | 8 | hub | Catalog entries for Parties and Invoicing; doc updates listed above | Merged |
 | 9 | eolent-dotnet | `module search / info / install`, MCP tools, a catalog snapshot in the tool package, tests against a local feed with the two add-ons | `eolent new Acme && eolent module install invoicing` gives an application that builds, migrates and serves invoices |
@@ -198,15 +201,20 @@ Phases 4 to 6 must not run in parallel with feature work on Parties or Invoicing
 
 ## Risks
 
-- **Cross-repository changes are no longer atomic.** A kernel change that breaks Invoicing is found only when Invoicing updates. Mitigation: the add-on CI also runs against the kernel's latest pre-release. A scheduled job in the kernel repositories builds the add-ons against `main` and reports a break as an issue rather than failing the kernel PR.
+- **Cross-repository changes are no longer atomic.** A kernel change that breaks Invoicing is found only when Invoicing updates. Mitigation: each add-on repository has a nightly GitHub Actions job that checks out the kernel's `main`, builds it from source, and builds and tests the add-on against it instead of the released packages. A break opens or updates one issue in the add-on repository. It does not fail any kernel PR, and the kernel repositories stay unaware of add-ons (decision 4).
 - **More repositories to maintain.** There are four now and six or more with Java, each with CI, ReviewBot, releases and settings. Mitigation: one repository template (`eolent/eolent-addon-dotnet-template`) with the workflows, settings and `AGENTS.md` skeleton, so a new add-on repository is one command.
 - **The catalog can drift from the packages.** Mitigation: the catalog check downloads the named package version and compares its `module.json` (name, dependencies, version) with the entry.
 - **Agents may still copy code instead of installing.** Mitigation: the template's `AGENTS.md` says "a business capability is a module: search the catalog first", and phase 11 measures it.
 
+## Decisions
+
+Recorded 2026-12-01.
+
+1. **Repository names: module first**, `eolent-<module>-<stack>` (for example `eolent-invoicing-dotnet`). A module's repositories sit together in a list.
+2. **Anything built on top of an add-on gets its own repositories.** The ERP sample becomes `eolent-erp-sample-dotnet` and `eolent-erp-sample-react` (phase 6b), not part of Invoicing.
+3. **No pre-release feed.** Add-ons build only against released kernel versions. A kernel change that an add-on needs is released first; while the major version is `0` that is one more alpha. The only build from unreleased source is the nightly job in decision 4, and it publishes nothing.
+4. **The nightly "add-on against kernel `main`" job runs in GitHub Actions in each add-on repository**, not in the kernel repositories, and reports a break as an issue there.
+
 ## Open questions
 
-1. **Repository names.** `eolent-invoicing-dotnet` (module first) or `eolent-dotnet-invoicing` (stack first)? Module first groups a module's repositories together in a list. Stack first groups them by toolchain. This plan uses module first.
-2. **The ERP sample.** Keep it in `eolent-invoicing-dotnet` / `-react`, or give it its own repository (`eolent-erp-sample`) that assembles all add-ons as more appear? This plan starts in Invoicing and moves it out when a third add-on needs it.
-3. **Pre-release feed.** Where does add-on CI get an unreleased kernel build: GitHub Packages, nightly alphas on nuget.org/npm, or a build from source in CI? This plan prefers GitHub Packages for CI only, with no public promise.
-4. **The scheduled "build the add-ons against kernel main" job.** Does it run in the kernel repositories or in each add-on repository?
-5. **Marketplace location.** The hub, as proposed, or a separate `eolent/claude-plugins` repository so the plugin can release on its own cadence?
+5. **Marketplace location.** The hub, as proposed, or a separate repository (`eolent/eolent-claude-plugin`) so the plugin can release on its own cadence?
