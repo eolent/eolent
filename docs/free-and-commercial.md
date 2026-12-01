@@ -32,4 +32,4 @@ Eolentis Labs may offer the following separately:
 
 ## Status
 
-Eolent is pre-alpha. No commercial offering exists yet, and none is planned before the first release.
+Eolent is in alpha (`0.1.0-alpha.N` packages). No commercial offering exists yet, and none is planned before the first release.
