@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-01
-- **Amends:** [ADR 0001](0001-repository-structure.md) (repository list), [ADR 0004](0004-naming-and-versioning-conventions.md) (Maven and Kotlin names), [ADR 0005](0005-technology-choices-and-dependency-policy.md) (rule 1: a second kind of named exception, for the Jakarta EE API jars; the JVM licence table lives here), [ADR 0013](0013-add-on-modules.md) (stack suffix), [architecture](../architecture.md) (database tiers per implementation)
+- **Amends:** [ADR 0001](0001-repository-structure.md) (repository list), [ADR 0004](0004-naming-and-versioning-conventions.md) (Maven and Kotlin names), [ADR 0005](0005-technology-choices-and-dependency-policy.md) (rule 1: a second kind of named exception, for the Jakarta EE API jars; the JVM licence table lives here), [ADR 0006](0006-tenant-isolation-modes.md) (tier wording), [ADR 0013](0013-add-on-modules.md) (stack suffix), [architecture](../architecture.md) (database tiers per implementation)
 
 ## Context
 
@@ -15,14 +15,14 @@ ADR 0001 and `docs/multi-language.md` deferred further implementations until the
 1. **Repository** `eolent/eolent-kotlin`: public, Apache-2.0, pre-alpha until its first published release.
 2. **Platform:** Kotlin on the JDK's current LTS release, Spring Boot (Spring MVC on virtual threads), Spring Data JPA on Hibernate with Hibernate's tenant column (`@TenantId`), Flyway migrations in plain SQL per database, Spring Modulith and ArchUnit for module and layer rules, Gradle. The exact versions are recorded in that repository (`gradle/libs.versions.toml` and the Spring Boot BOM), not here.
 3. **Same contract, same checks.** The implementation passes the conformance suite of this hub, and its platform operations match the OpenAPI document of the platform operations that the React kit ships, `packages/api-client/openapi/platform.v1.json` in [`eolent-react`](https://github.com/eolent/eolent-react) (the same operations a deployment describes at `/openapi/v1.json`, [API conventions](../../spec/api-conventions.md)), so the kit works against it unchanged.
-4. **Databases: tiers are per implementation.** In `eolent-kotlin`, PostgreSQL and MySQL are both tier 1: every change runs the shared data contracts and the conformance suite on both. SQL Server is not supported there for now. In `eolent-dotnet` the tiers stay as they are.
+4. **Databases: tiers are per implementation.** Where an earlier record (for example ADR 0005 or ADR 0006) calls PostgreSQL and SQL Server "the tier 1 databases", it speaks of `eolent-dotnet`. In `eolent-kotlin`, PostgreSQL and MySQL are both tier 1: every change runs the shared data contracts and the conformance suite on both. SQL Server is not supported there for now. In `eolent-dotnet` the tiers stay as they are.
 5. **No MySQL driver in an Eolent artifact.** Both MySQL JDBC drivers are copyleft: MySQL Connector/J is GPL-2.0 with the Universal FOSS Exception, and MariaDB Connector/J is LGPL-2.1. An Eolent artifact declares the driver only for compiling and testing, never as a runtime dependency. The application adds the driver itself. The licence check judges the runtime classpath of the published artifacts, so it never sees the driver.
 6. **Names.** Maven group `com.eolentislabs.eolent`, artifacts `eolent-<name>` (for example `eolent-kernel`, `eolent-identity`), Kotlin packages `com.eolentislabs.eolent.<name>`. A module's layers are separate projects named `eolent-<module>-domain`, `-application`, `-contracts`, `-infrastructure` and `-api`, as in ADR 0004, plus the aggregate artifact `eolent-<module>`. The group uses `eolentislabs.com`, the domain the project owns, which Maven Central needs for verification.
 7. **Add-on modules** for this stack are named `eolent-<module>-kotlin` (ADR 0013 said `-java`).
 
 ### Licence check for the JVM (ADR 0005 rule 4)
 
-The licence check in `eolent-kotlin`'s CI judges the runtime classpath of every published artifact, transitive dependencies included, on every pull request. That is what enforces the rows below that say "not a dependency of an Eolent artifact": a published artifact that pulled Logback or AspectJ in would fail it.
+The licence check in `eolent-kotlin`'s CI (in place since its bootstrap, `./gradlew checkLicense`) judges the runtime classpath of every published artifact, transitive dependencies included, on every pull request. That is what enforces the rows below that say "not a dependency of an Eolent artifact": a published artifact that pulled Logback or AspectJ in would fail it.
 
 Checked on 2026-12-01 against the licences in the published POMs of the versions resolved by the spike. ADR 0005's rules apply unchanged; this table is its JVM counterpart.
 
@@ -39,10 +39,14 @@ Checked on 2026-12-01 against the licences in the published POMs of the versions
 | Spring Modulith | 2.2.0 | Apache-2.0 | Adopted |
 | springdoc-openapi | 3.2.1 | Apache-2.0 | Adopted |
 | CloudEvents Java SDK | 5.1.0 | Apache-2.0 | Planned (events) |
-| ICU4J | 79.1 | Unicode-3.0 | Planned (localization); the Unicode licence is permissive and is added to the allow-list when ICU4J is adopted |
+| ICU4J | 79.1 | Unicode-3.0 | Planned (localization); the Unicode licence is permissive, but it is added to the allow-list only with an amendment of ADR 0005 that names it (rule 4) |
 | networknt json-schema-validator | 3.0.9 | Apache-2.0 | Planned (manifest validation) |
 | Jakarta Persistence API | 3.2.0 | EPL-2.0 or EDL-1.0 (BSD-3-Clause) | Adopted under EDL-1.0 |
-| Jakarta Annotation, Transaction, Activation, XML Binding APIs; istack runtime | 3.0.0, 2.0.1, 2.1.4, 4.0.5, 4.1.2 | EPL-2.0 or GPL-2.0 with the Classpath Exception | **Named exception** (below) |
+| `jakarta.annotation:jakarta.annotation-api` | 3.0.0 | EPL-2.0 or GPL-2.0 with the Classpath Exception | **Named exception** (below) |
+| `jakarta.transaction:jakarta.transaction-api` | 2.0.1 | EPL-2.0 or GPL-2.0 with the Classpath Exception | **Named exception** (below) |
+| `jakarta.activation:jakarta.activation-api` | 2.1.4 | EPL-2.0 or GPL-2.0 with the Classpath Exception | **Named exception** (below) |
+| `jakarta.xml.bind:jakarta.xml.bind-api` | 4.0.5 | EPL-2.0 or GPL-2.0 with the Classpath Exception | **Named exception** (below) |
+| `com.sun.istack:istack-commons-runtime` | 4.1.2 | EPL-2.0 or GPL-2.0 with the Classpath Exception | **Named exception** (below) |
 | MySQL Connector/J | 9.x | GPL-2.0 with the Universal FOSS Exception | Test and compile scope only (decision 5) |
 | MariaDB Connector/J | — | LGPL-2.1 | Not used |
 | Logback | 1.6.6 | EPL-1.0 or LGPL-2.1 | Not a dependency of an Eolent artifact; Spring Boot's default logging in an application, the application's choice |
@@ -50,7 +54,7 @@ Checked on 2026-12-01 against the licences in the published POMs of the versions
 | Liquibase | 5.x | FSL-1.1-ALv2 (not open source) | Rejected |
 | Testcontainers, JUnit, Kotest, MockK, ArchUnit | from the Spring Boot BOM or the version catalog | Apache-2.0, EPL-2.0 (JUnit) | Test only; development tools under ADR 0005's exception for tools that are never shipped |
 
-**The named exception.** The Jakarta EE API jars in the row marked "Named exception" are required at run time by Spring and Hibernate, and their only licences are EPL-2.0 and GPL-2.0 with the Classpath Exception (Jakarta Persistence is different: it also offers EDL-1.0, a BSD licence, and is adopted under that). EPL-2.0 is a weak copyleft that applies to changes of the API jars themselves, not to the code that uses them. ADR 0005's existing exceptions are for optional packages that users opt into; these jars are runtime dependencies of every JVM artifact, so they cannot meet that condition. This ADR therefore adds a second kind of exception to ADR 0005 rule 1, limited to these Jakarta EE API jars: accepted by the maintainer package by package: merging this record accepts exactly the packages in its "Named exception" row, each with the version checked, and any further package needs its own row and its own decision; each package listed in `eolent-kotlin`'s `license-ignored-packages.json` (the per-package mechanism `eolent-dotnet` uses for its two named exceptions) with its version and this record as evidence; never allowed by licence in `allowed-licenses.json`. A new package under these licences needs its own row here and its own decision. The exception ends for a package as soon as a release of it is offered under a permissive licence: that release is then adopted under that licence and the package leaves the ignore list. The maintainer makes the decision by merging this record; its date is the date of the merge.
+**The named exception.** The Jakarta EE API jars in the five rows marked "Named exception" are required at run time by Spring and Hibernate, and their only licences are EPL-2.0 and GPL-2.0 with the Classpath Exception (Jakarta Persistence is different: it also offers EDL-1.0, a BSD licence, and is adopted under that). EPL-2.0 is a weak copyleft that applies to changes of the API jars themselves, not to the code that uses them. ADR 0005's existing exceptions are for optional packages that users opt into; these jars are runtime dependencies of every JVM artifact, so they cannot meet that condition. This ADR therefore adds a second kind of exception to ADR 0005 rule 1, limited to these Jakarta EE API jars: accepted by the maintainer package by package: merging this record accepts exactly the five packages in its "Named exception" rows, each with the version checked, and any further package needs its own row and its own decision; each package listed in `eolent-kotlin`'s `license-ignored-packages.json` (the per-package mechanism `eolent-dotnet` uses for its two named exceptions) with its version and this record as evidence; never allowed by licence in `allowed-licenses.json`. A new package under these licences needs its own row here and its own decision. The exception ends for a package as soon as a release of it is offered under a permissive licence: that release is then adopted under that licence and the package leaves the ignore list. The maintainer makes the decision by merging this record; its date is the date of the merge.
 
 ## Consequences
 
