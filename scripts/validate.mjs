@@ -3,6 +3,7 @@
 //   2. every spec/examples/*.json validates against spec/module.schema.json
 //      and passes the cross-reference rules in checkManifest and the localization checks
 //   2b. conformance/fixtures/*.json validate against conformance/fixtures.schema.json
+//   2c. modules/catalog.json validates against modules/catalog.schema.json and passes checkCatalog
 //   3. relative links in Markdown files and llms.txt files resolve to existing files
 // Usage: npm run validate
 
@@ -13,6 +14,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { checkManifest } from "./manifest-checks.mjs";
 import { checkLocalization } from "./localization-checks.mjs";
+import { checkCatalog } from "./catalog-checks.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const skipDirs = new Set([".git", "node_modules"]);
@@ -105,6 +107,27 @@ if (!fixturesSchema) {
   }
 }
 
+// 2c. The module catalog (ADR 0013) validates against its schema and passes the cross-reference checks.
+const catalogSchemaPath = join(root, "modules", "catalog.schema.json");
+const catalogPath = join(root, "modules", "catalog.json");
+if (!parsed.get(catalogSchemaPath) || !parsed.get(catalogPath)) {
+  errors.push("modules/catalog.json and modules/catalog.schema.json: missing or unparseable");
+} else {
+  const ajvC = new Ajv2020({ allErrors: true, strict: true });
+  addFormats(ajvC);
+  try {
+    const validateCatalog = ajvC.compile(parsed.get(catalogSchemaPath));
+    const catalog = parsed.get(catalogPath);
+    if (!validateCatalog(catalog)) {
+      for (const err of validateCatalog.errors) errors.push(`modules/catalog.json: ${err.instancePath || "/"} ${err.message}`);
+    } else {
+      for (const problem of checkCatalog(catalog, (p) => existsSync(join(root, p)))) errors.push(`modules/catalog.json: ${problem}`);
+    }
+  } catch (e) {
+    errors.push(`modules/catalog.schema.json: schema does not compile (${e.message})`);
+  }
+}
+
 // The hub's llms.txt follows the structure in spec/localization.md section 7.
 const llms = join(root, "llms.txt");
 if (!existsSync(llms)) {
@@ -147,5 +170,5 @@ if (errors.length > 0) {
   process.exit(1);
 }
 console.log(
-  `OK: ${parsed.size} JSON file(s) parse, examples validate, Markdown links resolve.`
+  `OK: ${parsed.size} JSON file(s) parse, examples, fixtures and the module catalog validate, Markdown links resolve.`
 );

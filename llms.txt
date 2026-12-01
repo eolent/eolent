@@ -20,6 +20,7 @@
 - [Architecture](docs/architecture.md): layers, modules and technology choices
 - [Module author guide](docs/module-author-guide.md): how to write a module, the recipes and the mistakes of the first two
 - [PRDs](docs/prd/README.md) and [ERDs](docs/erd/README.md): what a module is for and which data it keeps (Parties is the reference module)
+- [Module catalog](modules/README.md): the add-on modules an application can install, and how agents find them ([ADR 0013](docs/adr/0013-add-on-modules.md))
 - [AI friendliness](docs/ai-friendliness.md): how agents build with and use Eolent
 - [Using Eolent with Claude Code and other coding agents](docs/using-with-coding-agents.md): the files, commands and MCP server an agent uses, and what to check yourself
 - [Architecture decision records](docs/adr/0001-repository-structure.md): decisions and their reasons

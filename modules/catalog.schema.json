@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eolent/eolent/modules/catalog.schema.json",
+  "title": "Eolent module catalog",
+  "description": "The add-on modules an application can install (ADR 0013). The eolent command line and its MCP server read it to search for modules and install them.",
+  "type": "object",
+  "required": ["catalogVersion", "modules"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "catalogVersion": {
+      "description": "Version of this catalog format. A reader refuses a version it does not know.",
+      "const": "1"
+    },
+    "modules": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/module" }
+    }
+  },
+  "$defs": {
+    "moduleName": {
+      "description": "The module name, as in the module's manifest (spec/module.schema.json).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$"
+    },
+    "versionRange": {
+      "description": "Semantic version range, for example \">=0.2.0-alpha.1 <0.3.0\".",
+      "type": "string",
+      "minLength": 1
+    },
+    "module": {
+      "type": "object",
+      "required": ["name", "displayName", "summary", "keywords", "contract", "licence", "implementations"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/moduleName" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": {
+          "description": "What the module lets an application do, in words a person would use to ask for it. Agents match requests against it.",
+          "type": "string",
+          "minLength": 20
+        },
+        "keywords": {
+          "description": "Words and short phrases a request for this module may contain.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "contract": {
+          "description": "The module's PRD and ERD: paths in this hub, or https URLs for a module whose contract lives elsewhere.",
+          "type": "object",
+          "required": ["prd"],
+          "additionalProperties": false,
+          "properties": {
+            "prd": { "type": "string", "minLength": 1 },
+            "erd": { "type": "string", "minLength": 1 }
+          }
+        },
+        "dependencies": {
+          "description": "Other add-on modules this one needs. Each range is evaluated against the dependency's manifest version and must agree with the module's manifest.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "versionRange"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "$ref": "#/$defs/moduleName" },
+              "versionRange": { "$ref": "#/$defs/versionRange" }
+            }
+          }
+        },
+        "licence": {
+          "description": "SPDX licence expression of the module's packages.",
+          "type": "string",
+          "minLength": 1
+        },
+        "settings": {
+          "description": "Settings the application has to fill in after installing.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "agentGuide": {
+          "description": "Path of the module's guide for coding agents inside its packages.",
+          "type": "string",
+          "minLength": 1
+        },
+        "implementations": {
+          "description": "One entry per technology stack.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "enum": ["dotnet", "react", "java"] },
+          "additionalProperties": { "$ref": "#/$defs/implementation" }
+        }
+      }
+    },
+    "implementation": {
+      "type": "object",
+      "required": ["repository", "package", "kernel", "module"],
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+$"
+        },
+        "package": {
+          "description": "The package an application references: a NuGet id, an npm name or Maven coordinates.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kernel": {
+          "description": "The kernel versions this implementation supports.",
+          "$ref": "#/$defs/versionRange"
+        },
+        "module": {
+          "description": "What the installer registers: the module class of a backend, or the exported frontend module of a frontend package.",
+          "type": "string",
+          "minLength": 1
+        },
+        "endpoints": {
+          "description": "The method that maps the module's endpoints in a backend host, when the stack needs one.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
