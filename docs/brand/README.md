@@ -2,7 +2,7 @@
 
 How the name, colours, type, voice and logo of Eolent are used, so that the README, the website, package pages and social images look and sound like one project. This is a short sheet, not a design system.
 
-> **Status:** proposal for the first alpha. The mark and the wordmark are a **recommendation with two alternatives** ([options](#the-mark-and-two-alternatives)); they become final when a maintainer approves one. Until then nothing here is a promise of what the identity will look like.
+> **Status:** option A (the tile) was chosen by David on 2026-12-01; the sheet and the assets are the identity for the first alpha. Options B and C stay in [`options/`](options/) as the record of what was considered.
 
 ## Name
 
@@ -60,17 +60,17 @@ font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvet
 - Weights: 600 for the wordmark and headings, 400 for text.
 - The wordmark is **plain text** in this stack, not a drawn lettering. The SVG files therefore render with the viewer's system font; the PNG files in [`png/`](png/) were rendered on one machine and are the same everywhere. Outlining the text in a chosen typeface is a later step, only if a maintainer decides that a fixed lettering is wanted.
 
-## The mark and two alternatives
+## The mark: option A, and the two alternatives considered
 
 All three are 64 by 64 units and use only the palette above.
 
 | Option | Idea | File |
 |---|---|---|
-| **A. Tile (recommended)** | A rounded dark tile with a letter E drawn from three bars; the middle bar carries the accent gradient. It continues the "E" tile the website header already uses | [`assets/mark.svg`](assets/mark.svg), [`options/a-tile.svg`](options/a-tile.svg) |
+| **A. Tile (chosen)** | A rounded dark tile with a letter E drawn from three bars; the middle bar carries the accent gradient. It continues the "E" tile the website header already uses | [`assets/mark.svg`](assets/mark.svg), [`options/a-tile.svg`](options/a-tile.svg) |
 | B. Modules | Three stacked bars in the three accent colours, the shorter middle bar suggesting a module that is smaller than the frame around it | [`options/b-modules.svg`](options/b-modules.svg) |
 | C. Bracket | A square-cornered E drawn as one stroke inside an outline, the middle bar in cyan | [`options/c-bracket.svg`](options/c-bracket.svg) |
 
-Why A is recommended: it is a recognisable shape at 16 pixels (favicon) and at 1200 pixels (social image), it works on light and dark pages because it carries its own dark tile, and it needs no font. B has no tile, so it has no edge on a light page; C reads as a bracket more than as a letter at small sizes.
+Why A was chosen: it is a recognisable shape at 16 pixels (favicon) and at 1200 pixels (social image), it works on light and dark pages because it carries its own dark tile, and it needs no font. B has no tile, so it has no edge on a light page; C reads as a bracket more than as a letter at small sizes.
 
 **What the mark must survive.** A project name can change, and the identity should not depend on it. The mark is an abstract tile plus a letter shape, and the name appears only as plain text beside it, so a new name replaces one word in the lockup (and, at most, the letter in the tile); it does not replace the identity.
 
@@ -99,7 +99,7 @@ Sources are SVG in [`assets/`](assets/); the PNG renderings that sites and regis
 - The text in the large images is "Open-source framework for multi-tenant business applications" and "by Eolentis Labs · Apache-2.0 · alpha". Change the status word in the SVG and re-render when the status changes.
 - Keep important content inside the middle 80 percent of the X header: apps crop its edges.
 - Set the repository social preview of each Eolent repository to the GitHub social preview image (a repository setting, done by a maintainer).
-- The package icon in `eolent-dotnet` (`build/package-icon.png`) is a placeholder until this sheet's mark is approved. A package icon is stored in every published version, so replace it **before** the first publish, not after.
+- The package icon in `eolent-dotnet` (`build/package-icon.png`) is replaced by this sheet's mark (`png/package-icon.png`) before the first publish. A package icon is stored in every published version, so replace it **before** the first publish, not after.
 
 ## Screenshots
 
