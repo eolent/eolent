@@ -2,7 +2,7 @@
 
 How the name, colours, type, voice and logo of Eolent are used, so that the README, the website, package pages and social images look and sound like one project. This is a short sheet, not a design system.
 
-> **Status:** option A (the tile) was chosen on 2026-12-01; the sheet and the assets are the identity for the first release. Options B and C stay in [`options/`](options/) as the record of what was considered.
+> **Status:** option A (the tile) was chosen on 2026-12-01; the sheet and the assets are the identity for the first alpha. Options B and C stay in [`options/`](options/) as the record of what was considered.
 
 ## Name
 
@@ -11,7 +11,7 @@ How the name, colours, type, voice and logo of Eolent are used, so that the READ
 - **Do not use ™ or ®.** There is no registration to refer to, and the sheet makes no statement about trademarks.
 - Package ids and command names keep their technical spelling and are written in code font: `Eolent.Kernel`, `@eolent/core`, `eolent new`. Prose says "the Eolent kernel" or "the core package".
 - Write "an open-source framework for multi-tenant business applications" when a description is needed. Do not describe Eolent as a "platform", "solution" or "ecosystem".
-- The status word is **alpha** while the packages carry an `-alpha.N` version. Say it plainly and early on any page a stranger can reach.
+- The status word is **alpha** while the packages carry an `-alpha.N` version. Say it plainly and early on any page a stranger can reach (the README of each repository, the website). The large images (link preview, GitHub social, X header) carry no status word on purpose: a picture cannot be corrected after it has been shared, and the page it links to states the status.
 - Do not suggest endorsement or partnership by any other company or product. Name other products only where it is a fact that helps the reader (for example "built with Claude Code" in a report of an agent run), and check that company's brand rules before using its logo.
 
 ## Voice
