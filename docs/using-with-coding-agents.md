@@ -41,12 +41,12 @@ The application's `.mcp.json` registers the server. From the `Eolent.Templates` 
 }
 ```
 
-- No global tool is needed: `dnx` (the .NET 10 SDK) downloads `Eolent.Cli` at that version from nuget.org the first time and runs it. The server then matches the packages the application builds against; when you raise the Eolent version in `Directory.Packages.props`, raise it in `.mcp.json` too.
-- `DOTNET_NUGET_SIGNATURE_VERIFICATION=true` makes NuGet check the package signature, which it skips on some platforms otherwise (it did on macOS when this was tested).
+- No global tool is needed: `dnx` (the .NET 10 SDK) downloads `Eolent.Cli` at that version from nuget.org the first time and runs it. The server matches the packages the application builds against as long as that version equals the Eolent version in `Directory.Packages.props`: when you raise one, raise the other.
+- `DOTNET_NUGET_SIGNATURE_VERIFICATION=true` makes NuGet check the package signature, which NuGet skipped on macOS without it when this was tested; other platforms were not checked.
 - An application made from an earlier template has `{ "command": "eolent", "args": ["mcp"] }` instead: that needs the `eolent` tool installed and on the `PATH` where the agent runs. You can change it to the form above, with your application's Eolent version. With packages from a local feed, whose version is not on nuget.org, keep the `eolent mcp` form.
 - Claude Code reads `.mcp.json` when it starts in the folder. If the application was created during a session, continue that session in the application's folder (`claude -c`) to load the server.
 - Claude Code asks you to approve a project-scoped MCP server the first time you start it in a folder. Approve it only if you trust the folder.
-- `apply_migrations` is **not** offered unless the server is started with `eolent mcp --allow-database`. Leave it off and run `eolent migrations apply` yourself when you have looked at the migration.
+- `apply_migrations` is **not** offered unless the server is started with `--allow-database` (`eolent mcp --allow-database`, or `"--allow-database"` added after `"mcp"` in the `args` of the `dnx` form). Leave it off and run `eolent migrations apply` yourself when you have looked at the migration.
 - The server runs on your machine with your permissions. It scaffolds code; it does not need credentials for a deployed system, and you should not give it any.
 
 Without the MCP server the same commands work from a shell, and `AGENTS.md` lists the tool beside each command. The server saves the agent from composing shell commands; it is not required.
@@ -74,7 +74,7 @@ This prompt is a starting point written for this page; it is not a measured reci
 
 ## Other agents
 
-Any agent that reads `AGENTS.md`, runs shell commands or speaks MCP can use the same surfaces. For an agent that reads neither `AGENTS.md` nor `CLAUDE.md`, put "read `AGENTS.md` first" in its own instruction file. For an MCP client other than Claude Code, add the server from `.mcp.json` in that client's configuration: the command is `eolent mcp`.
+Any agent that reads `AGENTS.md`, runs shell commands or speaks MCP can use the same surfaces. For an agent that reads neither `AGENTS.md` nor `CLAUDE.md`, put "read `AGENTS.md` first" in its own instruction file. For an MCP client other than Claude Code, add the server from `.mcp.json` in that client's configuration: use the command and arguments of the application's `.mcp.json` (the `dnx` form above, or `eolent mcp` with an installed tool).
 
 ## What this does not do
 
