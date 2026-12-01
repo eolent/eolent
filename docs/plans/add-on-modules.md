@@ -59,7 +59,7 @@ Anything built on top of an add-on is an application, not part of the add-on, so
 
 ## How an add-on depends on the kernel
 
-1. **Packages, not project references.** `eolent-invoicing-dotnet` references `Eolent.Kernel`, `Eolent.Kernel.AspNetCore`, `Eolent.Kernel.Data`, `Eolent.Architecture`, `Eolent.Kernel.Testing` and `Eolent.Parties.Contracts` from nuget.org with a version range. `@eolent/invoicing` has `peerDependencies` on `@eolent/core`, `@eolent/shell`, `@eolent/ui`, `@eolent/api-client` and `@eolent/parties`. There is no separate pre-release feed. Every kernel version an add-on builds against is a normal release (an alpha while the major version is `0`). When an add-on needs a kernel change, the kernel releases first and the add-on then raises its range (decision 3).
+1. **Packages, not project references.** `eolent-invoicing-dotnet` references `Eolent.Kernel`, `Eolent.Kernel.AspNetCore`, `Eolent.Kernel.Data`, `Eolent.Parties.Contracts` from nuget.org with a version range. `Eolent.Architecture`, `Eolent.Kernel.Testing` and the database fixtures are referenced only by the test projects, so they never enter the runtime package graph of an add-on. `@eolent/invoicing` has `peerDependencies` on `@eolent/core`, `@eolent/shell`, `@eolent/ui`, `@eolent/api-client` and `@eolent/parties`. There is no separate pre-release feed. Every kernel version an add-on builds against is a normal release (an alpha while the major version is `0`). When an add-on needs a kernel change, the kernel releases first and the add-on then raises its range (decision 3).
 2. **Module dependencies stay in the manifest.** `module.json` already declares `dependencies: [{ "name": "parties" }]` (ADR 0009). Each dependency gets a `versionRange`, and the schema already has that field. The package dependency on `Eolent.Parties.Contracts` must agree with it, and a check in the add-on's CI compares the two.
 3. **Kernel compatibility is declared.** Each catalog entry says which kernel versions an implementation supports, for example `>=0.2.0-alpha.1 <0.3.0`. The CLI refuses an install outside that range and says which add-on version to pick.
 4. **Everything an add-on needs is public.** Today a module in the same solution could reach kernel internals or shared test sources. A move exposes this. Phase 2 makes a scratch build of each module against the packed kernel packages, and anything missing becomes public API or a test package.
@@ -119,7 +119,7 @@ ADR 0013 rewrites the two bullets of ADR 0004 that this changes:
 - The **keywords and summary** are what an agent matches a request against. They are written for that use, for example "issue invoices" or "bill customers".
 - The **wiring** fields (`module`, `endpoints`, the frontend export) are the only facts the installer needs that it cannot read from the package. Everything else comes from the package itself: `module.json` travels in the nupkg, and the npm package exports its frontend module.
 - The CLI ships a snapshot of the catalog, as it already ships the hub documents (`search_docs`). `--catalog <url or path>` names another catalog. The same flag is how a private or commercial catalog is added later, so the mechanism works for both licences.
-- The catalog lists only modules that pass their CI on a released kernel. An entry is added in the same PR as the first release of the add-on.
+- The catalog lists only modules that pass their CI on a released kernel. An entry is added in a hub PR opened right after the add-on's first release, because the hub and the add-on are different repositories (phase 8 does this for Parties and Invoicing).
 
 ## Adding a module: command line and MCP
 
@@ -204,7 +204,7 @@ Each phase is one or a few small PRs. The order is chosen so that `main` of ever
 | 10 | hub + add-on repos | Claude Code plugin marketplace, the `eolent` plugin and the per-module skills | `/plugin install eolent@eolent` works in a fresh application |
 | 11 | — | Proof: a fresh agent run, as in the RealWorld runs. The prompt is "I am building an app for a small agency, I need customers and I need to issue invoices", from an empty folder | The agent finds and installs the modules without being told their names. Cost and mistakes are recorded |
 
-Phases 4 to 6 must not run in parallel with feature work on Parties or Invoicing in `eolent-dotnet` / `eolent-react`. A change merged there after the history is cut is lost. The window is announced, and open PRs on those paths are merged or closed first.
+Phases 4 to 6 **copy** the history; nothing is deleted from the kernel repositories until phase 7, after the new repositories have released, so there is no moment when a module has no releasable home. Phases 4 to 6 must not run in parallel with feature work on Parties or Invoicing in `eolent-dotnet` / `eolent-react`. A change merged there after the history is cut is lost. The window is announced, and open PRs on those paths are merged or closed first.
 
 ## Risks
 
