@@ -23,7 +23,7 @@ The idea behind the list is in [AI-friendliness](ai-friendliness.md). Everything
 
 Claude Code reads `CLAUDE.md`. According to its documentation (checked 2026-12-01), it also reads a repository's `AGENTS.md`, but only when no `CLAUDE.md` sits in the same place, and only from a recent version; where a `CLAUDE.md` exists, it reads that file only, and the documented way to share one set of instructions is a `CLAUDE.md` that begins with `@AGENTS.md`.
 
-The `eolent-saas` and `eolent-module` templates therefore ship a `CLAUDE.md` that imports `AGENTS.md`. The rules stay in one file that every agent reads. Notes that are specific to Claude Code go below the import line. If you add your own rules, put them in `AGENTS.md` unless they only make sense for Claude Code.
+The `eolent-saas` and `eolent-module` templates therefore ship a `CLAUDE.md` that imports `AGENTS.md`, from the first `Eolent.Templates` release that includes [eolent-dotnet#155](https://github.com/eolent/eolent-dotnet/pull/155); an application generated from an earlier template has only `AGENTS.md`, and you can add the same one-line `CLAUDE.md` yourself. The rules stay in one file that every agent reads. Notes that are specific to Claude Code go below the import line. If you add your own rules, put them in `AGENTS.md` unless they only make sense for Claude Code.
 
 ### The MCP server
 
