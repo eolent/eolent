@@ -34,7 +34,7 @@ export function checkCatalog(catalog, hubFileExists) {
     }
 
     for (const [stack, impl] of Object.entries(m.implementations ?? {})) {
-      const match = /^https:\/\/github\.com\/eolent\/([^/]+)$/.exec(impl.repository);
+      const match = /^https:\/\/github\.com\/eolent\/([^/]+?)(?:\.git)?\/?$/i.exec(impl.repository);
       const expected = `eolent-${m.name.replaceAll(".", "-")}-${stack}`;
       if (match && match[1] !== expected) {
         problems.push(`${where}: the ${stack} repository of an Eolent add-on is named "${expected}" (ADR 0013), not "${match[1]}"`);

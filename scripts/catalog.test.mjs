@@ -100,3 +100,27 @@ test("an Eolent add-on repository is named eolent-<module>-<stack>, a third-part
   other.implementations.dotnet.repository = "https://github.com/acme/whatever";
   assert.deepEqual(checkCatalog(catalog(other), exists), []);
 });
+
+test("a version range must be well formed", () => {
+  const withRange = (r) => catalog(entry("x", { dependencies: [{ name: "x", versionRange: r }] }));
+  for (const good of ["*", ">=0.2.0-alpha.1 <0.3.0", "^1.2.3", "~0.2.0", "1.0.0", ">=1.0.0 <2.0.0 || >=3.0.0"]) {
+    assert.equal(validate(withRange(good)), true, good);
+  }
+  for (const bad of [">=0.2.0-alpha.1 <0.3", "latest", ">= 1.0.0", "1.0", "", " >=1.0.0", ">=1.0.0  <2.0.0", "01.0.0"]) {
+    assert.equal(validate(withRange(bad)), false, bad);
+  }
+  const k = entry("x");
+  k.implementations.dotnet.kernel = "0.2";
+  assert.equal(validate(catalog(k)), false);
+});
+
+test("a repository URL with a trailing .git or / is refused, so the naming rule cannot be skipped", () => {
+  for (const url of ["https://github.com/eolent/eolent-x-dotnet.git", "https://github.com/eolent/eolent-x-dotnet/"]) {
+    const e = entry("x");
+    e.implementations.dotnet.repository = url;
+    assert.equal(validate(catalog(e)), false, url);
+  }
+  const upper = entry("x");
+  upper.implementations.dotnet.repository = "https://github.com/Eolent/eolent-dotnet-x";
+  assert.ok(checkCatalog(catalog(upper), exists).some((p) => p.includes('"eolent-x-dotnet"')));
+});

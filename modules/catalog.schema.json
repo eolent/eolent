@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/eolent/eolent/modules/catalog.schema.json",
   "title": "Eolent module catalog",
-  "description": "The add-on modules an application can install (ADR 0013). The eolent command line and its MCP server read it to search for modules and install them.",
+  "description": "The add-on modules an application can install (ADR 0013). The eolent command line and its MCP server will read it to search for modules and install them (planned).",
   "type": "object",
   "required": ["catalogVersion", "modules"],
   "additionalProperties": false,
@@ -24,9 +24,9 @@
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$"
     },
     "versionRange": {
-      "description": "Semantic version range, for example \">=0.2.0-alpha.1 <0.3.0\".",
+      "description": "Semantic version range: comparators of full versions (>=, <=, >, <, =, ~, ^ or none) separated by spaces, alternatives separated by ||, or * for any version. For example \">=0.2.0-alpha.1 <0.3.0\".",
       "type": "string",
-      "minLength": 1
+      "pattern": "^(\\*|(>=|<=|>|<|=|~|\\^)?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?( (>=|<=|>|<|=|~|\\^)?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?)*)( \\|\\| (\\*|(>=|<=|>|<|=|~|\\^)?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?( (>=|<=|>|<|=|~|\\^)?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?)*))*$"
     },
     "module": {
       "type": "object",
@@ -58,7 +58,7 @@
           }
         },
         "dependencies": {
-          "description": "Other add-on modules this one needs. Each range is evaluated against the dependency's manifest version and must agree with the module's manifest.",
+          "description": "Other add-on modules this one needs. Each range is evaluated against the dependency's manifest version and must agree with the module's manifest (checked by the add-on's CI from phase 4, not by the hub).",
           "type": "array",
           "items": {
             "type": "object",
@@ -102,7 +102,9 @@
       "properties": {
         "repository": {
           "type": "string",
-          "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+$"
+          "description": "The repository URL, with no trailing .git or /.",
+          "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]*[A-Za-z0-9_-]$",
+          "not": { "pattern": "\\.git$" }
         },
         "package": {
           "description": "The package an application references: a NuGet id, an npm name or Maven coordinates.",

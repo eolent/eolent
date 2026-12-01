@@ -28,7 +28,7 @@ The full reasoning, the phases and the risks are in [the plan](../plans/add-on-m
    - the dependencies on other add-ons, with version ranges;
    - for each stack, the repository, the package, the kernel range and the names the installer wires.
 
-   The `eolent` command line and its MCP server read the catalog to search for modules and install them. An entry is added in a hub pull request right after the first release of the add-on.
+   The `eolent` command line and its MCP server will read the catalog to search for modules and install them (phase 9 of the plan). An entry is added in a hub pull request right after the first release of the add-on.
 7. **The Claude Code plugin marketplace has its own repository**, `eolent-claude-plugin`. The per-module skills live in the add-on repositories next to their code.
 8. **A nightly job in each add-on repository** builds and tests the add-on against the kernel's `main`. A break opens an issue in the add-on repository and never fails a kernel pull request.
 
@@ -51,11 +51,11 @@ Parties and Invoicing move at one aligned version. The last version of them publ
 
 ## Consequences
 
-- **A compatibility matrix comes back.** ADR 0004 avoided one by versioning everything together. Now an add-on version supports a range of kernel versions and a range of other add-on versions. The matrix is kept small and checked:
-  - the ranges are written in the catalog and in the manifest, and CI checks that the two agree;
-  - the installer refuses a combination outside them;
-  - the nightly job tests each add-on against kernel `main`;
-  - while the major version is `0`, an add-on supports one kernel minor.
+- **A compatibility matrix comes back.** ADR 0004 avoided one by versioning everything together. Now an add-on version supports a range of kernel versions and a range of other add-on versions. The matrix is kept small and checked. Only the first check exists today:
+  - **now:** `npm run validate` checks that every range in the catalog is a well-formed version range and that every dependency is in the catalog;
+  - **phases 4 to 6:** the add-on's CI checks that the ranges in its manifest agree with its catalog entry, and the nightly job tests each add-on against kernel `main`;
+  - **phase 9:** the installer refuses a combination outside the ranges;
+  - **a policy:** while the major version is `0`, an add-on supports one kernel minor.
 - **Changes across repositories are not atomic.** A kernel change that breaks an add-on is found by the nightly job, not by the kernel pull request.
 - **More repositories to run.** Each needs CI, the DCO check, ReviewBot registration with a pinned `standards-vN` tag, branch protection, auto-delete of head branches and trusted publishing. A repository template for add-ons keeps this to one step.
 - **The kernel repositories get smaller and focused.** That helps reviewers and coding agents.
