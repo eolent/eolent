@@ -3,6 +3,8 @@
 # (ADR 0005 puts it in the code repositories); its npm packages are development tools for validation and the conformance runner,
 # so the maintainer checks a new dependency's licence when reviewing the update.
 # Dependabot commits carry no sign-off; the DCO check exempts them (ADR 0002 as amended).
+# When you add an ecosystem or a directory here, add its files to DEPENDABOT_PATHS in .github/workflows/dco.yml,
+# or the DCO check refuses Dependabot's commits to them.
 version: 2
 updates:
   - package-ecosystem: npm
