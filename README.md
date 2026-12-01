@@ -1,10 +1,10 @@
 # Eolent
 
-by [Eolentis Labs](https://www.eolentislabs.com)
+by [Eolentis Labs](https://eolentislabs.com)
 
 Eolent is an open-source, modular application framework for building multi-tenant business applications. It combines a .NET reference backend with a React frontend kit, and it is built around a language-neutral contract so that other backends can follow.
 
-> **Status: alpha.** The specification is a draft (`0.1`) and the first packages are `0.1.0-alpha.N`: anything may change in any release, and every breaking change is recorded: for the specification in the changelog of [`spec/README.md`](spec/README.md), for the packages in the `CHANGELOG.md` of the code repository. The [stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) says what is promised and lists the known limitations. There has been no outside security review.
+> **Status: alpha.** The specification is a draft (`0.1`) and the packages are `0.1.0-alpha.N` prereleases: anything may change in any release, and every breaking change is recorded: for the specification in the changelog of [`spec/README.md`](spec/README.md), for the packages in the `CHANGELOG.md` of the code repository. The [stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) says what is promised and lists the known limitations. There has been no outside security review.
 
 ## What it is for
 
@@ -21,7 +21,7 @@ Eolent provides these once, in a form that humans and AI coding agents can both 
 
 ## Try it
 
-The reference implementation is [`eolent-dotnet`](https://github.com/eolent/eolent-dotnet): install the templates and the command line, then create an application.
+The reference implementation is [`eolent-dotnet`](https://github.com/eolent/eolent-dotnet): install the templates and the command line, then create an application. The commands work from the first published alpha, `0.1.0-alpha.1`; before that the packages are source only, in the code repositories.
 
 ```bash
 dotnet new install Eolent.Templates
