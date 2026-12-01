@@ -2,7 +2,7 @@
 
 How to point a coding agent at an Eolent application, what the project ships for it, and what to check yourself. Eolent is **tool-neutral**: everything below works through files and commands that any agent can read or run. Claude Code is covered in detail because it is the agent the project's authors use; this page does not say that any agent vendor endorses or partners with Eolent.
 
-> **Status: alpha.** The packages and templates are `0.x`. Read [the stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) before you build something you want to keep.
+> **Status: alpha, from the first publication.** The packages and templates are versioned `0.x` (`0.1.0-alpha.N`); until they are published they exist only as source in the repositories. Read [the stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) before you build something you want to keep.
 
 ## What an Eolent application gives an agent
 
@@ -23,7 +23,7 @@ The idea behind the list is in [AI-friendliness](ai-friendliness.md). Everything
 
 Claude Code reads `CLAUDE.md`. According to its documentation (checked 2026-12-01), it also reads a repository's `AGENTS.md`, but only when no `CLAUDE.md` sits in the same place, and only from a recent version; where a `CLAUDE.md` exists, it reads that file only, and the documented way to share one set of instructions is a `CLAUDE.md` that begins with `@AGENTS.md`.
 
-The `eolent-saas` and `eolent-module` templates therefore ship a `CLAUDE.md` that imports `AGENTS.md`. The rules stay in one file that every agent reads. Notes that are specific to Claude Code go below the import line. If you add your own rules, put them in `AGENTS.md` unless they only make sense for Claude Code.
+The `eolent-saas` and `eolent-module` templates therefore ship a `CLAUDE.md` that imports `AGENTS.md`, from the first `Eolent.Templates` release that includes [eolent-dotnet#155](https://github.com/eolent/eolent-dotnet/pull/155); an application generated from an earlier template has only `AGENTS.md`, and you can add the same one-line `CLAUDE.md` yourself. The rules stay in one file, and agents that read `AGENTS.md` (see [Other agents](#other-agents)) get the same text. Notes that are specific to Claude Code go below the import line. If you add your own rules, put them in `AGENTS.md` unless they only make sense for Claude Code.
 
 ### The MCP server
 
@@ -72,7 +72,7 @@ Any agent that reads `AGENTS.md`, runs shell commands or speaks MCP can use the 
 ## What this does not do
 
 - **It does not replace review.** Generated and agent-written code needs a human reading it, and the conformance suite and the project's tests check behaviour that the project has specified, not your requirements.
-- **It is not a security audit.** Tenancy, permissions and audit are covered by the conformance suite; the stability page lists what is not yet covered, and no outside review has been made.
+- **It is not a security audit.** The conformance suite checks tenancy, permissions and audit against the specification; the stability page lists what is not yet checked, and no outside review has been made.
 - **It does not publish or deploy.** Agents scaffold and change code on your machine. Deployment, secrets and database changes stay with you.
 - **It makes no promise about speed or cost.** How long a task takes depends on the task, the agent and the model; the project makes no claim about that here.
 
