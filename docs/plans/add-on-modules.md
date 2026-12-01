@@ -35,7 +35,6 @@ The package ids do not change (`Eolent.Parties*`, `Eolent.Invoicing*`, `@eolent/
 
 ```
 eolent/eolent                    hub: spec, ADRs, PRDs/ERDs of every Eolent module, modules/catalog.json,
-                                  (the Claude Code plugin marketplace here or in its own repository: open question 5)
 eolent/eolent-dotnet             kernel + platform modules + CLI + templates (no Parties, no Invoicing)
 eolent/eolent-react              core, shell, ui, api-client, identity, tenants, audit (no parties, no invoicing)
 eolent/eolent-parties-dotnet     Eolent.Parties.* packages, tests, data contract tests, AGENTS.md, llms.txt, skill
@@ -45,6 +44,7 @@ eolent/eolent-invoicing-react    @eolent/invoicing, tests
 eolent/eolent-erp-sample-dotnet  the ERP sample host (samples/erp): an application built on Parties and Invoicing
 eolent/eolent-erp-sample-react   the ERP sample app (apps/erp-sample) and its end-to-end tests
 eolent/eolent-<module>-java      later, when the Spring Boot kernel exists
+eolent/eolent-claude-plugin      the Claude Code plugin marketplace and the `eolent` plugin (decision 5)
 ```
 
 ### Why one repository per stack, and the contract in the hub
@@ -157,7 +157,7 @@ The `eolent-module` template (`eolent module add`) stays as it is. It makes a **
 
 The command line and MCP server work with any agent. The plugin adds Claude-specific guidance on top. It does not replace them.
 
-- **Marketplace:** one `.claude-plugin/marketplace.json` that lists the `eolent` plugin and the per-module skills, so a single `/plugin marketplace add` gives the whole list. Whether it lives in this hub or in its own repository is open question 5.
+- **Marketplace:** one `.claude-plugin/marketplace.json` that lists the `eolent` plugin and the per-module skills, so a single `/plugin marketplace add` gives the whole list. It lives in its own repository, `eolent/eolent-claude-plugin` (decision 5), so the install is `/plugin marketplace add eolent/eolent-claude-plugin`. Its CI checks the plugin manifest and the skill frontmatter, and that the plugins install in a fresh `eolent new` application. It also reads the hub catalog at a pinned tag and fails when a catalog module has no entry in the marketplace.
 - **Plugin `eolent`:** the MCP server registration (`eolent mcp`) and these skills:
   - `eolent-add-module`: when a request names a business capability ("issue invoices", "keep a customer list"), search the catalog, explain what the module covers and what it does not (from its PRD), then run `install_module` with `dryRun` and show the plan. After the person agrees, install, build, run the tests and summarise the settings to fill in;
   - `eolent-new-application`, `eolent-add-entity`: the existing commands, with the checks to run afterwards.
@@ -205,7 +205,7 @@ Each phase is one or a few small PRs. The order is chosen so that `main` of ever
 | 7 | eolent-dotnet, eolent-react | Remove the moved code, CI jobs and samples. Update CHANGELOG and READMEs | Kernel CI green without them |
 | 8 | hub | Catalog entries for Parties and Invoicing; doc updates listed above | Merged |
 | 9 | eolent-dotnet | `module search / info / install`, MCP tools, a catalog snapshot in the tool package, tests against a local feed with the two add-ons | `eolent new Acme && eolent module install invoicing` gives an application that builds, migrates and serves invoices |
-| 10 | hub + add-on repos | Claude Code plugin marketplace, the `eolent` plugin and the per-module skills | `/plugin install eolent@eolent` works in a fresh application |
+| 10 | new: eolent-claude-plugin, add-on repos | The marketplace, the `eolent` plugin and its CI (including the catalog check), the per-module skills in the add-on repositories, the hub docs and `llms.txt` that point to it | `/plugin install eolent@eolent-claude-plugin` works in a fresh application |
 | 11 | — | Proof: a fresh agent run, as in the RealWorld runs. The prompt is "I am building an app for a small agency, I need customers and I need to issue invoices", from an empty folder | The agent finds and installs the modules without being told their names. Cost and mistakes are recorded |
 
 Phases 4 to 6 **copy** the history; nothing is deleted from the kernel repositories until phase 7, after the new repositories have released, so there is no moment when a module has no releasable home. Phases 4 to 6 must not run in parallel with feature work on Parties or Invoicing in `eolent-dotnet` / `eolent-react`. A change merged there after the history is cut is lost. The window is announced, and open PRs on those paths are merged or closed first.
@@ -225,7 +225,4 @@ Recorded 2026-12-01.
 2. **Anything built on top of an add-on gets its own repositories.** The ERP sample becomes `eolent-erp-sample-dotnet` and `eolent-erp-sample-react` (phase 6b), not part of Invoicing.
 3. **No pre-release feed.** Add-ons build only against released kernel versions. A kernel change that an add-on needs is released first; while the major version is `0` that is one more alpha. The only build from unreleased source is the nightly job in decision 4, and it publishes nothing.
 4. **The nightly "add-on against kernel `main`" job runs in GitHub Actions in each add-on repository**, not in the kernel repositories, and reports a break as an issue there.
-
-## Open questions
-
-5. **Marketplace location.** This hub, or a separate repository (`eolent/eolent-claude-plugin`) so the plugin can release on its own cadence?
+5. **The Claude Code plugin marketplace has its own repository**, `eolent/eolent-claude-plugin`. The plugin is software people install, while the hub is the contract and holds no code. This keeps skill fixes out of the hub's `standards-vN` tags and lets the plugin release at its own pace. The per-module skills already live in the add-on repositories, so the marketplace is only a list. A CI check against the hub catalog keeps the two in step.
