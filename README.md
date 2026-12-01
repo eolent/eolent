@@ -1,10 +1,10 @@
 # Eolent
 
-by Eolentis Labs
+by [Eolentis Labs](https://www.eolentislabs.com)
 
 Eolent is an open-source, modular application framework for building multi-tenant business applications. It combines a .NET reference backend with a React frontend kit, and it is built around a language-neutral contract so that other backends can follow.
 
-> **Status:** early design phase (pre-alpha). Nothing here is stable yet, and the repositories listed below are being created step by step.
+> **Status: alpha.** The specification is a draft (`0.1`) and the first packages are `0.1.0-alpha.N`: anything may change in any release, and every breaking change is recorded. The [stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) says what is promised and lists the known limitations. There has been no outside security review.
 
 ## What it is for
 
@@ -17,7 +17,19 @@ Line-of-business and SaaS applications that need the same foundations again and 
 - background jobs and events
 - an admin UI that is themeable and extensible
 
-Eolent aims to provide these once, in a form that humans and AI coding agents can both read, extend and verify.
+Eolent provides these once, in a form that humans and AI coding agents can both read, extend and verify.
+
+## Try it
+
+The reference implementation is [`eolent-dotnet`](https://github.com/eolent/eolent-dotnet): install the templates and the command line, then create an application.
+
+```bash
+dotnet new install Eolent.Templates
+dotnet tool install --global Eolent.Cli --prerelease
+eolent new Tickets --web
+```
+
+[Getting started](https://github.com/eolent/eolent-dotnet/blob/main/docs/getting-started.md) continues from there, and the [ticket-tracker tutorial](https://github.com/eolent/eolent-dotnet/blob/main/docs/tutorial-ticket-tracker.md) builds a multi-tenant application on it. CI runs the commands of both pages on a generated application, against a local package feed. To work with a coding agent, see [Using Eolent with Claude Code and other coding agents](docs/using-with-coding-agents.md).
 
 ## Principles
 
@@ -34,8 +46,8 @@ More detail: [docs/vision.md](docs/vision.md).
 | Repository | Purpose | Status |
 |---|---|---|
 | `eolent/eolent` (this repo) | Specification, conformance suite, documentation, architecture decisions | Active |
-| `eolent/eolent-dotnet` | C# reference implementation: kernel, platform modules, CLI, templates | Planned |
-| `eolent/eolent-react` | React frontend kit (npm packages) | Planned |
+| [`eolent/eolent-dotnet`](https://github.com/eolent/eolent-dotnet) | C# reference implementation: kernel, platform modules, CLI and MCP server, templates (NuGet packages `Eolent.*`) | Alpha |
+| [`eolent/eolent-react`](https://github.com/eolent/eolent-react) | React frontend kit (npm packages `@eolent/*`) | Alpha |
 | `eolent/eolent-node`, `eolent/eolent-java` | Further implementations | Only once the specification is stable |
 
 ## Documentation
@@ -43,6 +55,7 @@ More detail: [docs/vision.md](docs/vision.md).
 - [Vision and principles](docs/vision.md)
 - [Architecture](docs/architecture.md)
 - [AI-friendliness](docs/ai-friendliness.md)
+- [Using Eolent with Claude Code and other coding agents](docs/using-with-coding-agents.md)
 - [Module author guide](docs/module-author-guide.md)
 - [Multi-language approach](docs/multi-language.md)
 - [Roadmap](docs/roadmap.md)
