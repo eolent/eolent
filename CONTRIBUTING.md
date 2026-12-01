@@ -1,6 +1,6 @@
 # Contributing to Eolent
 
-Thank you for your interest. Eolent is in an early design phase, so the most useful contributions right now are feedback on the specification and documentation.
+Thank you for your interest. Eolent is in alpha, so the most useful contributions right now are feedback on the specification, the documentation and the first release.
 
 ## How to contribute
 
