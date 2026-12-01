@@ -10,7 +10,7 @@ Parties and Invoicing leave the kernel repositories (`eolent-dotnet`, `eolent-re
 
 A **module catalog** in the hub lists the add-ons. The `eolent` command line and its MCP server read it, so a request like "I need to issue invoices" becomes `search_modules("invoice")` and then `install_module("invoicing")`. That call installs Parties first, adds the packages to the host and to the web project, wires the modules, adds the migration and links the module's agent guide. A **Claude Code plugin** adds one skill per module on top. The skill tells Claude when a module fits, runs the install and checks the result. Other agents get the same through `AGENTS.md`, `llms.txt` and the MCP server.
 
-The package ids do not change (`Eolent.Parties*`, `Eolent.Invoicing*`, `@eolent/parties`, `@eolent/invoicing`). Applications already on `0.1.0-alpha.1` keep working, and the next versions come from the new repositories.
+The package ids do not change (`Eolent.Parties*`, `Eolent.Invoicing*`, `@eolent/parties`, `@eolent/invoicing`). The next versions come from the new repositories, starting at `0.2.0-alpha.1` together with the kernel (see [Versioning](#versioning)). An application on `0.1.0-alpha.1` keeps building, because those versions stay on nuget.org and npm. Moving to the `0.2` add-ons also means moving to the `0.2` kernel, and the release notes say so.
 
 ## Why
 
@@ -35,7 +35,7 @@ The package ids do not change (`Eolent.Parties*`, `Eolent.Invoicing*`, `@eolent/
 
 ```
 eolent/eolent                    hub: spec, ADRs, PRDs/ERDs of every Eolent module, modules/catalog.json,
-                                  the Claude Code plugin marketplace (.claude-plugin/marketplace.json)
+                                  (the Claude Code plugin marketplace here or in its own repository: open question 5)
 eolent/eolent-dotnet             kernel + platform modules + CLI + templates (no Parties, no Invoicing)
 eolent/eolent-react              core, shell, ui, api-client, identity, tenants, audit (no parties, no invoicing)
 eolent/eolent-parties-dotnet     Eolent.Parties.* packages, tests, data contract tests, AGENTS.md, llms.txt, skill
@@ -71,8 +71,15 @@ Anything built on top of an add-on is an application, not part of the add-on, so
 ADR 0004 is amended. **Lockstep is per repository, not per product**:
 
 - The kernel repositories keep one version for all their packages.
-- An add-on repository has its own version line. Package ids do not change. The first release from the new repository continues the existing line (`0.1.0-alpha.2` or later), so nuget.org and npm show one history per package.
-- The `version` in `module.json` equals the add-on's package version (as today, but per add-on).
+- An add-on repository has its own version line. Package ids do not change, so nuget.org and npm show one history per package.
+- **The split itself is one aligned version, `0.2.0-alpha.1`.** The last Parties and Invoicing version published from the kernel repositories is `0.1.0-alpha.1`. Phase 2 stops the kernel repositories from packing them: `IsPackable=false` in .NET, and `private: true` or removal from the changesets release in React. As a result, the phase 3 kernel release `0.2.0-alpha.1` does not publish them. The first releases from the new repositories are then `0.2.0-alpha.1` too. Every version is therefore published from exactly one repository, and the ranges in the catalog (`>=0.2.0-alpha.1 <0.3.0`) are satisfied by the versions that actually ship. After the split, each line moves on its own.
+- **Upgrade path.** An application on `0.1.0-alpha.1` keeps building, since nothing is unpublished. Taking the `0.2` add-ons requires the `0.2` kernel, because the add-on packages depend on it. The first release notes of each add-on repository and the kernel `CHANGELOG.md` say this, and they list the package references to change. There is no compatibility release of the add-ons for the `0.1` kernel: these are alpha versions, and nobody outside the project depends on them yet.
+- The `version` in `module.json` equals the add-on's package version (as today, but per add-on). A `dependencies[].versionRange` in a manifest, and the matching range in the catalog, are evaluated against that version.
+
+ADR 0013 rewrites the two bullets of ADR 0004 that this changes:
+
+> - **Implementation packages are versioned in lockstep within a repository.** All packages published from one repository share one version number per release. The kernel repositories and each add-on repository have their own version line.
+> - **Module manifest versions.** The `version` in a module's manifest is a SemVer value. For a module in an Eolent repository it equals the version of the packages that repository publishes, and a dependency's `versionRange` is evaluated against it.
 - The .NET and React repositories of one module are released together with the same version, so the catalog can say "invoicing 0.2.0" and mean both. The Java implementation can join that version line later.
 - npm trusted publishing and the nuget.org trusted publisher are configured for the new repositories before the first release, and removed from the kernel repositories for these packages afterwards. npm provenance names the source repository, so this cannot be skipped.
 
@@ -147,7 +154,7 @@ The `eolent-module` template (`eolent module add`) stays as it is. It makes a **
 
 The command line and MCP server work with any agent. The plugin adds Claude-specific guidance on top. It does not replace them.
 
-- **Marketplace:** `.claude-plugin/marketplace.json` in this hub, so `/plugin marketplace add eolent/eolent` gives the whole list.
+- **Marketplace:** one `.claude-plugin/marketplace.json` that lists the `eolent` plugin and the per-module skills, so a single `/plugin marketplace add` gives the whole list. Whether it lives in this hub or in its own repository is open question 5.
 - **Plugin `eolent`:** the MCP server registration (`eolent mcp`) and these skills:
   - `eolent-add-module`: when a request names a business capability ("issue invoices", "keep a customer list"), search the catalog, explain what the module covers and what it does not (from its PRD), then run `install_module` with `dryRun` and show the plan. After the person agrees, install, build, run the tests and summarise the settings to fill in;
   - `eolent-new-application`, `eolent-add-entity`: the existing commands, with the checks to run afterwards.
@@ -185,8 +192,8 @@ Each phase is one or a few small PRs. The order is chosen so that `main` of ever
 |---|---|---|---|
 | 0 | hub | This plan | Merged |
 | 1 | hub | ADR 0013, catalog schema, empty catalog, validation | `npm run validate` checks the catalog |
-| 2 | eolent-dotnet | Prepare: test-only data module for the kernel data tests, the database fixtures as a package, a scratch build of Parties and Invoicing against the **packed** kernel packages and fixes for anything internal they used | Parties and Invoicing build in a folder with no project reference to the kernel |
-| 3 | eolent-dotnet, eolent-react | Release a kernel version that includes phase 2 (`0.2.0-alpha.1` or the next alpha) | On nuget.org and npm |
+| 2 | eolent-dotnet, eolent-react | Prepare: Parties and Invoicing no longer packed or released from the kernel repositories, test-only data module for the kernel data tests, the database fixtures as a package, a scratch build of Parties and Invoicing against the **packed** kernel packages and fixes for anything internal they used | Parties and Invoicing build in a folder with no project reference to the kernel |
+| 3 | eolent-dotnet, eolent-react | Release kernel `0.2.0-alpha.1`, which includes phase 2 and neither Parties nor Invoicing | On nuget.org and npm |
 | 4 | new: eolent-parties-dotnet | Create from `eolent-dotnet` with history (`git filter-repo` on the Parties paths), package references to the released kernel, CI, release workflow, trusted publisher, ReviewBot gate registration, repo settings | CI green, Parties released from the new repository |
 | 5 | new: eolent-invoicing-dotnet | Same for Invoicing | CI green, Invoicing released |
 | 6 | new: eolent-parties-react, eolent-invoicing-react | Same for the React packages | CI green, packages released from the new repositories |
@@ -217,4 +224,4 @@ Recorded 2026-12-01.
 
 ## Open questions
 
-5. **Marketplace location.** The hub, as proposed, or a separate repository (`eolent/eolent-claude-plugin`) so the plugin can release on its own cadence?
+5. **Marketplace location.** This hub, or a separate repository (`eolent/eolent-claude-plugin`) so the plugin can release on its own cadence?
