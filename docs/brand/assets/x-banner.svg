@@ -9,6 +9,6 @@
   <rect x="19" y="29.5" width="19" height="5" rx="2.5" fill="url(#g)"/>
   </g>
   <text x="480" y="250" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="120" font-weight="600" letter-spacing="-3" fill="#f4f4f5">Eolent</text>
-  <text x="484" y="310" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="32" fill="#a1a1aa">Open-source framework for multi-tenant business applications</text>
-  <text x="484" y="360" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="26" fill="#71717a">by Eolentis Labs  ·  Apache-2.0  ·  alpha</text>
+  <text x="484" y="308" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="26" fill="#a1a1aa">Open-source framework for multi-tenant business applications</text>
+  <text x="484" y="352" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" fill="#71717a">by Eolentis Labs  ·  Apache-2.0  ·  alpha</text>
 </svg>

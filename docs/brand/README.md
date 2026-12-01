@@ -66,7 +66,7 @@ All three are 64 by 64 units and use only the palette above.
 
 | Option | Idea | File |
 |---|---|---|
-| **A. Tile (chosen)** | A rounded dark tile with a letter E drawn from three bars; the middle bar carries the accent gradient. It continues the "E" tile the website header already uses | [`assets/mark.svg`](assets/mark.svg), [`options/a-tile.svg`](options/a-tile.svg) |
+| **A. Tile (chosen)** | A rounded dark tile with a letter E drawn from three bars; the middle bar carries the accent gradient. It continues the "E" tile in the header of the [eolentislabs.com](https://www.eolentislabs.com) front page (checked against its `index.html` on 2026-12-01) | [`assets/mark.svg`](assets/mark.svg), [`options/a-tile.svg`](options/a-tile.svg) |
 | B. Modules | Three stacked bars in the three accent colours, the shorter middle bar suggesting a module that is smaller than the frame around it | [`options/b-modules.svg`](options/b-modules.svg) |
 | C. Bracket | A square-cornered E drawn as one stroke inside an outline, the middle bar in cyan | [`options/c-bracket.svg`](options/c-bracket.svg) |
 
@@ -97,7 +97,8 @@ Sources are SVG in [`assets/`](assets/); the PNG renderings that sites and regis
 | GitHub social preview | [`assets/github-social.svg`](assets/github-social.svg) | [`png/github-social.png`](png/github-social.png) | 1280 x 640 |
 
 - The text in the large images is "Open-source framework for multi-tenant business applications" and "by Eolentis Labs · Apache-2.0 · alpha". Change the status word in the SVG and re-render when the status changes.
-- Keep important content inside the middle 80 percent of the X header: apps crop its edges.
+- Keep important content inside the middle 80 percent of the X header (x 150 to 1350 of 1500): apps crop its edges. The banner text ends inside that zone.
+- [`assets/favicon.svg`](assets/favicon.svg) is the mark redrawn for small sizes, not the same drawing: the tile fills the whole square (no outline or margin), and the letter is slightly heavier (6 units a bar instead of 5), so that it stays legible at 16 to 32 pixels. The app-icon PNGs (`apple-touch-icon.png`) come from it.
 - Set the repository social preview of each Eolent repository to the GitHub social preview image (a repository setting, done by a maintainer).
 - The package icon in `eolent-dotnet` (`build/package-icon.png`) is replaced by this sheet's mark (`png/package-icon.png`) before the first publish. A package icon is stored in every published version, so replace it **before** the first publish, not after.
 
