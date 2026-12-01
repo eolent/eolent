@@ -1,5 +1,7 @@
 # Dependency updates, grouped so that each ecosystem opens at most one minor/patch pull request a week.
-# Major versions arrive one pull request each. Every update still passes CI, including the licence scan of ADR 0005.
+# Major versions arrive one pull request each. Every update still passes this repository's CI. The hub runs no licence scan
+# (ADR 0005 puts it in the code repositories); its npm packages are development tools for validation and the conformance runner,
+# so the maintainer checks a new dependency's licence when reviewing the update.
 # Dependabot commits carry no sign-off; the DCO check exempts them (ADR 0002 as amended).
 version: 2
 updates:
