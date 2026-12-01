@@ -14,10 +14,10 @@ fi
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$here/png"
 
-# render <svg> <width> <height> <png>: the SVG is shown as an image of exactly that size on a transparent page.
+# render <svg> <width> <height> <png> [background]: the SVG is shown as an image of exactly that size on a transparent page, or on an opaque one when a background (RRGGBBAA) is given.
 render() {
   printf '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}img{display:block}</style><img src="file://%s/assets/%s" width="%s" height="%s">' "$here" "$1" "$2" "$3" > "$tmp/p.html"
-  "$chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --default-background-color=00000000 \
+  "$chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --default-background-color="${5:-00000000}" \
     --window-size="$2,$3" --screenshot="$here/png/$4" "file://$tmp/p.html" >/dev/null 2>&1
 }
 
@@ -28,5 +28,6 @@ render avatar.svg 400 400 avatar.png
 render mark.svg 128 128 package-icon.png
 render favicon.svg 32 32 favicon-32.png
 render favicon.svg 64 64 favicon-64.png
-render favicon.svg 180 180 apple-touch-icon.png
+# iOS fills transparency with black and applies its own corner mask, so this icon is an opaque square (the tile colour, zinc 900).
+render favicon.svg 180 180 apple-touch-icon.png 18181bff
 echo "Rendered to $here/png"
