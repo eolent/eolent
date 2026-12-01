@@ -6,7 +6,7 @@
 
 ## Summary
 
-Parties and Invoicing leave the kernel repositories (`eolent-dotnet`, `eolent-react`). Each becomes an **add-on module** with one repository per technology stack (`eolent-parties-dotnet`, `eolent-parties-react`, `eolent-invoicing-dotnet`, `eolent-invoicing-react`, and later `-java` for Spring Boot). An add-on depends on the kernel only through its **published packages**, the same way an application does. The language-neutral parts of a module (PRD, ERD, manifest contract) stay in this hub.
+Parties and Invoicing leave the kernel repositories (`eolent-dotnet`, `eolent-react`). Each becomes an **add-on module** with one repository per technology stack (`eolent-parties-dotnet`, `eolent-parties-react`, `eolent-invoicing-dotnet`, `eolent-invoicing-react`, and later `-kotlin` for Spring Boot). An add-on depends on the kernel only through its **published packages**, the same way an application does. The language-neutral parts of a module (PRD, ERD, manifest contract) stay in this hub.
 
 A **module catalog** in the hub lists the add-ons. The `eolent` command line and its MCP server read it, so a request like "I need to issue invoices" becomes `search_modules("invoice")` and then `install_module("invoicing")`. That call installs Parties first, adds the packages to the host and to the web project, wires the modules, adds the migration and links the module's agent guide. A **Claude Code plugin** adds one skill per module on top. The skill tells Claude when a module fits, runs the install and checks the result. Other agents get the same through `AGENTS.md`, `llms.txt` and the MCP server.
 
@@ -25,7 +25,7 @@ The package ids do not change (`Eolent.Parties*`, `Eolent.Invoicing*`, `@eolent/
 
 | Term | Meaning | Where |
 |---|---|---|
-| **Kernel** | `Eolent.Kernel*`, `Eolent.Architecture`, the CLI and the templates, and the React `core`, `shell`, `ui`, `api-client` | `eolent-dotnet`, `eolent-react` (later `eolent-java`) |
+| **Kernel** | `Eolent.Kernel*`, `Eolent.Architecture`, the CLI and the templates, and the React `core`, `shell`, `ui`, `api-client` | `eolent-dotnet`, `eolent-react` (and `eolent-kotlin`) |
 | **Platform module** | A module every application gets: Identity, Tenants, Audit, Localization | Stays in the kernel repositories |
 | **Add-on module** | An optional business module: Parties, Invoicing, later others | One repository per stack: `eolent-<module>-<stack>` |
 | **Module contract** | PRD, ERD and the language-neutral parts of the manifest | This hub: `docs/prd`, `docs/erd` |
@@ -43,14 +43,14 @@ eolent/eolent-invoicing-dotnet   Eolent.Invoicing.* packages, tests, data contra
 eolent/eolent-invoicing-react    @eolent/invoicing, tests
 eolent/eolent-erp-sample-dotnet  the ERP sample host (samples/erp): an application built on Parties and Invoicing
 eolent/eolent-erp-sample-react   the ERP sample app (apps/erp-sample) and its end-to-end tests
-eolent/eolent-<module>-java      later, when the Spring Boot kernel exists
+eolent/eolent-<module>-kotlin    later, when the Kotlin kernel exists (ADR 0014)
 eolent/eolent-claude-plugin      the Claude Code plugin marketplace and the `eolent` plugin (decision 5)
 ```
 
 ### Why one repository per stack, and the contract in the hub
 
 - A .NET repository and a pnpm repository have different toolchains, registries and CI. This is the reason ADR 0001 gives for splitting the kernel, and it applies to a module too.
-- A Spring Boot implementation has to meet the same PRD and ERD. If those lived in the .NET repository, the Java one would depend on it. Keeping them in the hub keeps them in one place and leaves them language-neutral (hub rule 1).
+- A Spring Boot implementation has to meet the same PRD and ERD. If those lived in the .NET repository, the Kotlin one would depend on it. Keeping them in the hub keeps them in one place and leaves them language-neutral (hub rule 1).
 - *Alternative considered:* a per-module language-neutral repository (`eolent-invoicing`) holding the PRD, ERD and conformance fixtures. It is not needed yet, because the hub already holds them and has the validation. A third-party module will host its own contract and point to it from its catalog entry. The question is revisited when the first third-party module appears.
 
 ### Where the samples go
@@ -82,7 +82,7 @@ ADR 0013 rewrites the two bullets of ADR 0004 that this changes:
 
 > - **Implementation packages are versioned in lockstep within a repository.** All packages published from one repository share one version number per release. The kernel repositories and each add-on repository have their own version line.
 > - **Module manifest versions.** The `version` in a module's manifest is a SemVer value. For a module in an Eolent repository it equals the version of the packages that repository publishes, and a dependency's `versionRange` is evaluated against it.
-- The .NET and React repositories of one module are released together with the same version, so the catalog can say "invoicing 0.2.0" and mean both. The Java implementation can join that version line later.
+- The .NET and React repositories of one module are released together with the same version, so the catalog can say "invoicing 0.2.0" and mean both. The Kotlin implementation can join that version line later.
 - npm trusted publishing and the nuget.org trusted publisher are configured for the new repositories before the first release, and removed from the kernel repositories for these packages afterwards. npm provenance names the source repository, so this cannot be skipped.
 
 ## The module catalog
@@ -213,7 +213,7 @@ Phases 4 to 6 **copy** the history; nothing is deleted from the kernel repositor
 ## Risks
 
 - **Cross-repository changes are no longer atomic.** A kernel change that breaks Invoicing is found only when Invoicing updates. Mitigation: each add-on repository has a nightly GitHub Actions job that checks out the kernel's `main`, builds it from source, and builds and tests the add-on against it instead of the released packages. A break opens or updates one issue in the add-on repository. It does not fail any kernel PR, and the kernel repositories stay unaware of add-ons (decision 4).
-- **More repositories to maintain.** There are four now and six or more with Java, each with CI, ReviewBot, releases and settings. Mitigation: one repository template (`eolent/eolent-addon-dotnet-template`) with the workflows, settings and `AGENTS.md` skeleton, so a new add-on repository is one command.
+- **More repositories to maintain.** There are four now and six or more with Kotlin, each with CI, ReviewBot, releases and settings. Mitigation: one repository template (`eolent/eolent-addon-dotnet-template`) with the workflows, settings and `AGENTS.md` skeleton, so a new add-on repository is one command.
 - **The catalog can drift from the packages.** Mitigation: the catalog check downloads the named package version and compares its `module.json` (name, dependencies, version) with the entry.
 - **Agents may still copy code instead of installing.** Mitigation: the template's `AGENTS.md` says "a business capability is a module: search the catalog first", and phase 11 measures it.
 

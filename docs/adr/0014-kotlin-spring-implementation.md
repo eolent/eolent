@@ -1,0 +1,58 @@
+# ADR 0014: A Kotlin and Spring Boot implementation
+
+- **Status:** Accepted
+- **Date:** 2026-12-01
+- **Amends:** [ADR 0001](0001-repository-structure.md) (repository list), [ADR 0004](0004-naming-and-versioning-conventions.md) (Maven and Kotlin names), [ADR 0005](0005-technology-choices-and-dependency-policy.md) (licence check for the JVM, two named exceptions), [ADR 0013](0013-add-on-modules.md) (stack suffix), [architecture](../architecture.md) (database tiers per implementation)
+
+## Context
+
+The specification is the product; an implementation is one way to meet it. A second implementation tests that claim: anything in the specification that silently assumes .NET shows up when someone builds it again on another platform. A JVM backend also opens Eolent to teams who run Spring Boot.
+
+ADR 0001 and `docs/multi-language.md` deferred further implementations until the specification is stable, and put Java after Node.js. The maintainer decided on 2026-12-01 to build a Kotlin and Spring Boot implementation now, with PostgreSQL and MySQL. A spike proved the approach on both databases before this record was written.
+
+## Decision
+
+1. **Repository** `eolent/eolent-kotlin`: public, Apache-2.0, pre-alpha until its first published release.
+2. **Platform:** Kotlin on the JDK's current LTS release, Spring Boot (Spring MVC on virtual threads), Spring Data JPA on Hibernate with Hibernate's tenant column (`@TenantId`), Flyway migrations in plain SQL per database, Spring Modulith and ArchUnit for module and layer rules, Gradle. The exact versions are recorded in that repository (`gradle/libs.versions.toml` and the Spring Boot BOM), not here.
+3. **Same contract, same checks.** The implementation passes the conformance suite of this hub, and its platform operations match the OpenAPI document that the React kit ships (`openapi/platform.v1.json` of `@eolent/api-client`), so the kit works against it unchanged.
+4. **Databases: tiers are per implementation.** In `eolent-kotlin`, PostgreSQL and MySQL are both tier 1: every change runs the shared data contracts and the conformance suite on both. SQL Server is not supported there for now. In `eolent-dotnet` the tiers stay as they are.
+5. **No MySQL driver in an Eolent artifact.** Both MySQL JDBC drivers are copyleft: MySQL Connector/J is GPL-2.0 with the Universal FOSS Exception, and MariaDB Connector/J is LGPL-2.1. An Eolent artifact declares the driver only for compiling and testing, never as a runtime dependency. The application adds the driver itself. The licence check judges the runtime classpath of the published artifacts, so it never sees the driver.
+6. **Names.** Maven group `com.eolentislabs.eolent`, artifacts `eolent-<name>` (for example `eolent-kernel`, `eolent-identity`), Kotlin packages `com.eolentislabs.eolent.<name>`. A module's layers are separate projects named `eolent-<module>-domain`, `-application`, `-contracts`, `-infrastructure` and `-api`, as in ADR 0004, plus the aggregate artifact `eolent-<module>`. The group uses `eolentislabs.com`, the domain the project owns, which Maven Central needs for verification.
+7. **Add-on modules** for this stack are named `eolent-<module>-kotlin` (ADR 0013 said `-java`).
+
+### Licence check for the JVM (ADR 0005 rule 4)
+
+Checked on 2026-12-01 against the licences in the published POMs of the versions resolved by the spike. ADR 0005's rules apply unchanged; this table is its JVM counterpart.
+
+| Library | Version checked | Licence found | Status |
+|---|---|---|---|
+| Spring Framework, Spring Boot | 7.1.0, 4.2.0 | Apache-2.0 | Adopted |
+| Hibernate ORM | 7.4.15.Final | Apache-2.0 | Adopted |
+| Flyway (core, PostgreSQL and MySQL support) | 12.11.0 | Apache-2.0 | Adopted |
+| Jackson | 3.1.8 | Apache-2.0 | Adopted |
+| Kotlin standard library and reflection | 2.4.20 | Apache-2.0 | Adopted |
+| HikariCP | 7.1.0 | Apache-2.0 | Adopted (through Spring Boot) |
+| SLF4J API | 2.0.20 | MIT | Adopted; Eolent artifacts log through SLF4J only |
+| PostgreSQL JDBC | 42.7.14 | BSD-2-Clause | Adopted |
+| Spring Modulith | 2.2.0 | Apache-2.0 | Adopted |
+| springdoc-openapi | 3.2.1 | Apache-2.0 | Adopted |
+| CloudEvents Java SDK | 5.1.0 | Apache-2.0 | Planned (events) |
+| ICU4J | 79.1 | Unicode-3.0 | Planned (localization); the Unicode licence is permissive and is added to the allow-list when ICU4J is adopted |
+| networknt json-schema-validator | 3.0.9 | Apache-2.0 | Planned (manifest validation) |
+| Jakarta Persistence API | 3.2.0 | EPL-2.0 or EDL-1.0 (BSD-3-Clause) | Adopted under EDL-1.0 |
+| Jakarta Annotation, Transaction, Activation, XML Binding APIs; istack runtime | 3.0.0, 2.0.1, 2.1.4, 4.0.5, 4.1.2 | EPL-2.0 or GPL-2.0 with the Classpath Exception | **Named exception** (below) |
+| MySQL Connector/J | 9.x | GPL-2.0 with the Universal FOSS Exception | Test and compile scope only (decision 5) |
+| MariaDB Connector/J | — | LGPL-2.1 | Not used |
+| Logback | 1.6.6 | EPL-1.0 or LGPL-2.1 | Not a dependency of an Eolent artifact; Spring Boot's default logging in an application, the application's choice |
+| AspectJ weaver | 1.9.27 | EPL-2.0 | Not a dependency of an Eolent artifact; arrives in an application through a Spring Boot starter |
+| Liquibase | 5.x | FSL-1.1-ALv2 (not open source) | Rejected |
+| Testcontainers, JUnit, Kotest, MockK, ArchUnit | from the Spring Boot BOM or the version catalog | Apache-2.0, EPL-2.0 (JUnit) | Test only; development tools under ADR 0005's exception for tools that are never shipped |
+
+**The named exception.** The Jakarta EE API jars above are required by Spring and Hibernate and have no permissive alternative: their only licences are EPL-2.0 and GPL-2.0 with the Classpath Exception. EPL-2.0 is a weak copyleft that applies to changes of the API jars themselves, not to the code that uses them. They are accepted for the JVM implementation as a named exception to ADR 0005 rule 1, under the conditions of that rule: by the maintainer, one package at a time, listed in `eolent-kotlin`'s `allowed-licenses.json` by module name, never by licence. A new package under these licences needs its own row.
+
+## Consequences
+
+- Specification text that assumes .NET will be found and fixed in this hub, one pull request per finding.
+- Two implementations can drift. The conformance suite and the platform OpenAPI comparison are the gates; both code repositories pin a hub commit (`build/hub-ref.txt` in `eolent-dotnet`, `hub-ref.txt` in `eolent-kotlin`).
+- MySQL is supported in one implementation and not in the other. The documentation of each implementation states its databases and its isolation modes (ADR 0006 requires the latter).
+- More to maintain: a third code repository, its releases and, later, `-kotlin` add-on repositories.
