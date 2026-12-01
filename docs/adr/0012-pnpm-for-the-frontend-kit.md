@@ -25,7 +25,7 @@
 The reasons, in the order they weigh:
 
 1. **Undeclared dependencies fail.** pnpm's `node_modules` exposes only what a package declares. A published package that imports something it did not list fails in the repository, not in a consumer's project. The consumer smoke test checks the same from the outside; pnpm catches it earlier.
-2. **Per-package dependency trees.** `pnpm licenses list --prod` and `--filter` give the runtime tree of one package, which is what the licence policy needs (ADR 0005 records that the whole tree of a package was confirmed this way).
+2. **Per-package dependency trees.** `pnpm licenses list --prod` and `--filter` give the runtime tree of one package, which is what the licence policy needs. ADR 0005 (rule 4) has the pull request scan check the production dependencies of each workspace package, and its licence paragraph records one whole-tree confirmation made this way (`pnpm --filter @eolent/shell licenses list --prod`, for the four intl-messageformat packages). Where a dependency is not seen by that scan, its row says how its tree was checked by hand (oidc-client-ts).
 3. **One tool for the workspace.** Running a script in every package, in one package, or in the packages that depend on one, needs no extra tool. Changesets works with it.
 4. **A single, strict lockfile and an exact toolchain.** See the bullets above.
 
@@ -41,4 +41,6 @@ The reasons, in the order they weigh:
 - The licence scan depends on the output of `pnpm licenses list`. It must fail closed on output it does not understand (the scan helper already does, with tests).
 - A switch to another package manager is a change to the release gate and the licence scan, so it needs an ADR of its own, not a quiet edit.
 - The other Eolent repositories are not affected: `eolent-dotnet` uses NuGet ([ADR 0001](0001-repository-structure.md)).
+- If the maintainer rejects this ADR, pnpm stays in use until a replacement ADR is accepted; rejecting the record does not change the repository. The maintainer owns the reconsideration. The natural time is when the licence scan or the release gate is next reworked, since a change of package manager touches both anyway; there is no fixed date.
+- The facts about eolent-react above (`packageManager`, `.npmrc`, `--frozen-lockfile`, `scripts/licences.ts` and its tests, `pnpm check:packages` and `pnpm check:consumer`, the wording of `CONTRIBUTING.md` and `AGENTS.md`) were read from that repository on 2026-12-01 and live there, not here; they should be re-read before the ADR is accepted.
 - Open: the decision has not been reviewed against the alternatives with measurements (install time, disk use). The reasons above are about correctness of the checks, not speed.
