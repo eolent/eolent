@@ -1,0 +1,54 @@
+# Dependency updates, grouped so that each ecosystem opens at most one minor/patch pull request a week.
+# Major versions arrive one pull request each. Every update still passes this repository's CI. The hub runs no licence scan
+# (ADR 0005 puts it in the code repositories); its npm packages are development tools for validation and the conformance runner,
+# so the maintainer checks a new dependency's licence when reviewing the update.
+# Dependabot commits carry no sign-off; the DCO check exempts them (ADR 0002 as amended).
+# When you add an ecosystem or a directory here, add its files to DEPENDABOT_PATHS in .github/workflows/dco.yml,
+# or the DCO check refuses Dependabot's commits to them.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      npm-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: "/conformance"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      docker-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      docker-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      actions-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
