@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-01
-- **Amends:** [ADR 0001](0001-repository-structure.md) (repository list), [ADR 0004](0004-naming-and-versioning-conventions.md) (Maven and Kotlin names), [ADR 0005](0005-technology-choices-and-dependency-policy.md) (licence check for the JVM, two named exceptions), [ADR 0013](0013-add-on-modules.md) (stack suffix), [architecture](../architecture.md) (database tiers per implementation)
+- **Amends:** [ADR 0001](0001-repository-structure.md) (repository list), [ADR 0004](0004-naming-and-versioning-conventions.md) (Maven and Kotlin names), [ADR 0005](0005-technology-choices-and-dependency-policy.md) (rule 1: a second kind of named exception, for the Jakarta EE API jars; the JVM licence table lives here), [ADR 0013](0013-add-on-modules.md) (stack suffix), [architecture](../architecture.md) (database tiers per implementation)
 
 ## Context
 
@@ -21,6 +21,8 @@ ADR 0001 and `docs/multi-language.md` deferred further implementations until the
 7. **Add-on modules** for this stack are named `eolent-<module>-kotlin` (ADR 0013 said `-java`).
 
 ### Licence check for the JVM (ADR 0005 rule 4)
+
+The licence check in `eolent-kotlin`'s CI judges the runtime classpath of every published artifact, transitive dependencies included, on every pull request. That is what enforces the rows below that say "not a dependency of an Eolent artifact": a published artifact that pulled Logback or AspectJ in would fail it.
 
 Checked on 2026-12-01 against the licences in the published POMs of the versions resolved by the spike. ADR 0005's rules apply unchanged; this table is its JVM counterpart.
 
@@ -48,7 +50,7 @@ Checked on 2026-12-01 against the licences in the published POMs of the versions
 | Liquibase | 5.x | FSL-1.1-ALv2 (not open source) | Rejected |
 | Testcontainers, JUnit, Kotest, MockK, ArchUnit | from the Spring Boot BOM or the version catalog | Apache-2.0, EPL-2.0 (JUnit) | Test only; development tools under ADR 0005's exception for tools that are never shipped |
 
-**The named exception.** The Jakarta EE API jars above are required by Spring and Hibernate and have no permissive alternative: their only licences are EPL-2.0 and GPL-2.0 with the Classpath Exception. EPL-2.0 is a weak copyleft that applies to changes of the API jars themselves, not to the code that uses them. They are accepted for the JVM implementation as a named exception to ADR 0005 rule 1, under the conditions of that rule: by the maintainer, one package at a time, listed in `eolent-kotlin`'s `allowed-licenses.json` by module name, never by licence. A new package under these licences needs its own row.
+**The named exception.** The Jakarta EE API jars in the row marked "Named exception" are required at run time by Spring and Hibernate, and their only licences are EPL-2.0 and GPL-2.0 with the Classpath Exception (Jakarta Persistence is different: it also offers EDL-1.0, a BSD licence, and is adopted under that). EPL-2.0 is a weak copyleft that applies to changes of the API jars themselves, not to the code that uses them. ADR 0005's existing exceptions are for optional packages that users opt into; these jars are runtime dependencies of every JVM artifact, so they cannot meet that condition. This ADR therefore adds a second kind of exception to ADR 0005 rule 1, limited to these Jakarta EE API jars: accepted by the maintainer one package at a time, by merging this record; each package listed in `eolent-kotlin`'s `license-ignored-packages.json` (the per-package mechanism `eolent-dotnet` uses for its two named exceptions) with its version and this record as evidence; never allowed by licence in `allowed-licenses.json`. A new package under these licences needs its own row here and its own decision. The exception ends for a package as soon as a release of it is offered under a permissive licence: that release is then adopted under that licence and the package leaves the ignore list. The maintainer makes the decision by merging this record; its date is the date of the merge.
 
 ## Consequences
 
