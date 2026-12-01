@@ -43,7 +43,13 @@ The full reasoning, the phases and the risks are in [the plan](../plans/add-on-m
 - **Implementation packages are versioned in lockstep within a repository.** All packages published from one repository share one version number per release. The kernel repositories and each add-on repository have their own version line. The .NET and the React repository of one add-on release together with the same version.
 - **Module manifest versions.** The `version` in a module's manifest is a SemVer value. For a module in an Eolent repository it equals the version of the packages that repository publishes. Third-party modules version themselves independently with SemVer. A dependency `versionRange` in a manifest is evaluated against the dependency's manifest `version`.
 
-**ADR 0005.** `Eolent.Kernel.Testing` becomes a **published test-only package** so that add-on repositories can use it. A second test package, `Eolent.Kernel.Testing.Data`, carries the PostgreSQL and SQL Server fixtures. Both say in their description and README that they are not for production. The licence rows that name `Eolent.Kernel.Testing` keep their scope: test use only.
+**ADR 0005.** `Eolent.Kernel.Testing` becomes a **published test-only package** so that add-on repositories can use it. A second test package, `Eolent.Kernel.Testing.Data`, carries the PostgreSQL and SQL Server fixtures. Both say in their description and README that they are not for production.
+
+Publishing them makes their dependencies package dependencies. For `Eolent.Kernel.Testing` these are `Microsoft.AspNetCore.Authentication.JwtBearer` and `Microsoft.IdentityModel.JsonWebTokens` (both MIT, rows in ADR 0005), and for `.Data` they are Testcontainers and the database drivers (rows in ADR 0005). This record decides:
+
+- **Shipping these dependencies through the two test packages is adopted.** Their licences already pass rule 1, and the licence scan of `eolent-dotnet` covers the packed packages as it covers every other package.
+- **The packages are marked as development dependencies** (`DevelopmentDependency=true` in NuGet). A project that references one gets `PrivateAssets=all`, so neither the package nor JwtBearer flows to anything built on that project. A test project uses them; a published add-on package never carries them.
+- **Bearer validation in a runtime package** of the kernel or of a module is still not decided by these rows and needs its own row or decision, as before.
 
 ### The split
 
