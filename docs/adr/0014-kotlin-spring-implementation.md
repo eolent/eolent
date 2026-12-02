@@ -24,7 +24,7 @@ ADR 0001 and `docs/multi-language.md` deferred further implementations until the
 
 The licence check in `eolent-kotlin`'s CI (in place since its bootstrap, `./gradlew checkLicense`) judges the runtime classpath of every published artifact, transitive dependencies included, on every pull request. That is what enforces the rows below that say "not a dependency of an Eolent artifact": a published artifact that pulled Logback or AspectJ in would fail it.
 
-Checked on 2026-12-01 against the licences in the published POMs of the versions resolved by the spike. ADR 0005's rules apply unchanged; this table is its JVM counterpart.
+Checked on 2026-12-01 against the licences in the published POMs of the versions resolved by the spike; rows added or corrected later give their own date. ADR 0005's rules apply unchanged; this table is its JVM counterpart.
 
 | Library | Version checked | Licence found | Status |
 |---|---|---|---|
