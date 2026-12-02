@@ -66,4 +66,4 @@ Not compared: assemblies of an application (only this repository's), and runtime
 
 ## Review
 
-Accepted by the maintainer on 2026-12-02, after the comparison against NetArchTest recorded above. The ADR 0005 amendment is in the same pull request as the status change. The eolent-dotnet implementation (eolent-dotnet#191) is merged; it is released with the next `Eolent.Architecture` version.
+Accepted by the maintainer on 2026-12-02, after the comparison against NetArchTest recorded above. The comparison was run on a build of 60 tests, before attribute arguments were decoded; that part (and the final 61 tests) is covered by the fixtures in eolent-dotnet#191, not by a comparison run. The ADR 0005 amendment is in the same pull request as the status change. The eolent-dotnet implementation (eolent-dotnet#191) is merged; it is released with the next `Eolent.Architecture` version.
