@@ -1,6 +1,6 @@
 # ADR 0015: The compiled-type architecture check is our own, on System.Reflection.Metadata
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-02)
 - **Date:** 2026-12-02
 
 ## Context
@@ -34,7 +34,7 @@ Attribute arguments are decoded too (`typeof(X)`, enum values), which NetArchTes
 
 ### Proof
 
-The behaviour is pinned by tests in `tests/Eolent.Architecture.Tests`, one fixture type per way of depending on a namespace (base type, interface, field, generic argument, parameter, local variable and call, static call, lambda, async method, catch clause, event, nested type, generic constraint) and a clean one; the test asserts the exact list of flagged types. The existing test that scans every real layer assembly of the repository keeps running. A prototype of this change passes all 60 tests of that project (eolent-dotnet, branch `proto/own-type-rules`, not yet a pull request).
+The behaviour is pinned by tests in `tests/Eolent.Architecture.Tests`, one fixture type per way of depending on a namespace (base type, interface, field, generic argument, parameter, local variable and call, static call, lambda, async method, catch clause, event, nested type, generic constraint) and a clean one; the test asserts the exact list of flagged types. The existing test that scans every real layer assembly of the repository keeps running. The implementation (eolent-dotnet#191, merged) passes all tests of that project, 61 with its fixtures.
 
 ## Alternatives considered
 
@@ -46,7 +46,7 @@ The behaviour is pinned by tests in `tests/Eolent.Architecture.Tests`, one fixtu
 
 - **Our code to maintain:** about 250 lines (the metadata walk, an IL opcode table built from `System.Reflection.Emit.OpCodes`, a signature type provider). Its tests are the fixtures above; a new kind of dependency found later gets a fixture first.
 - **Fewer packages for every user:** NetArchTest.Rules and Mono.Cecil no longer come with `Eolent.Architecture`. The check in `build/check-architecture-package.sh` that those DLLs are not copied into a layer's output stays, now guarding against a regression.
-- **ADR 0005 changes, carried by one pull request:** the one that accepts this ADR (this pull request, once the maintainer accepts it) amends ADR 0005 in the same change, so the table is never left saying "not shipped" about a removed package. The NetArchTest.Rules and Mono.Cecil rows become "Removed (ADR 0015)", and the rows' "tests only / not shipped" wording is corrected as stated above; the NetArchTest row's exit option ("hand-written tests over the project graph") is superseded by this ADR; `license-overrides.json` of eolent-dotnet loses its NetArchTest entry, and the central Mono.Cecil pin of eolent-dotnet#189 is removed with the package. The AGENTS.md, README and `build/layer-rules/README.md` mentions of NetArchTest in eolent-dotnet are reworded in the same pull request.
+- **ADR 0005 changes, carried by one pull request:** the one that accepts this ADR (eolent#88) amends ADR 0005 in the same change, so the table is never left saying "not shipped" about a removed package. The NetArchTest.Rules and Mono.Cecil rows become "Removed (ADR 0015)", and the rows' "tests only / not shipped" wording is corrected as stated above; the NetArchTest row's exit option ("hand-written tests over the project graph") is superseded by this ADR; `license-overrides.json` of eolent-dotnet loses its NetArchTest entry, and the central Mono.Cecil pin of eolent-dotnet#189 is removed with the package. The AGENTS.md, README and `build/layer-rules/README.md` mentions of NetArchTest in eolent-dotnet are reworded in the same pull request.
 - **Release note:** an application that used `TypeRules` keeps the same signature, and gets the same results for assemblies loaded from files **except that more violations can be reported**: a banned dependency that sits in a `catch` clause, in a lambda or async body (counted for the containing type) in an attribute on a constructor parameter or in an attribute argument (`typeof(X)`, enum values) was invisible to NetArchTest and is found now (see Comparison result), so an application that was green may turn red on upgrade, rightly; one that passes a dynamic or in-memory assembly to `TypeRules.Violations` now gets an `ArgumentException` (see Decision). An application that referenced `NetArchTest.Rules` only through `Eolent.Architecture` (without its own reference) and uses it directly stops compiling until it adds its own reference, a breaking change for those applications; the upgrade note and the changelog of the release say both.
 - **Differences to NetArchTest:** measured, see Comparison result. In short, ours finds everything NetArchTest finds on the repository's assemblies and some things it misses.
 
@@ -66,4 +66,4 @@ Not compared: assemblies of an application (only this repository's), and runtime
 
 ## Review
 
-Proposed for the maintainer's decision. The comparison against NetArchTest (the condition for acceptance) is recorded above; the remaining step is the maintainer's decision. The ADR 0005 amendment (decision change) lands in the same pull request as the status change, as described in Consequences. The eolent-dotnet implementation pull request follows acceptance.
+Accepted by the maintainer on 2026-12-02, after the comparison against NetArchTest recorded above. The comparison was run on a build of 60 tests, before attribute arguments were decoded; that part (and the final 61 tests) is covered by the fixtures in eolent-dotnet#191, not by a comparison run. The ADR 0005 amendment is in the same pull request as the status change. The eolent-dotnet implementation (eolent-dotnet#191) is merged; it is released with the next `Eolent.Architecture` version.
