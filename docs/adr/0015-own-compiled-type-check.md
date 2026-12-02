@@ -1,6 +1,6 @@
 # ADR 0015: The compiled-type architecture check is our own, on System.Reflection.Metadata
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-02)
 - **Date:** 2026-12-02
 
 ## Context
@@ -66,4 +66,4 @@ Not compared: assemblies of an application (only this repository's), and runtime
 
 ## Review
 
-Proposed for the maintainer's decision. The comparison against NetArchTest (the condition for acceptance) is recorded above; the remaining step is the maintainer's decision. The ADR 0005 amendment (decision change) lands in the same pull request as the status change, as described in Consequences. The eolent-dotnet implementation pull request follows acceptance.
+Accepted by the maintainer on 2026-12-02, after the comparison against NetArchTest recorded above. The ADR 0005 amendment is in the same pull request as the status change. The eolent-dotnet implementation (eolent-dotnet#191) is merged; it is released with the next `Eolent.Architecture` version.
