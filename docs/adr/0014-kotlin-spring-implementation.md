@@ -40,7 +40,8 @@ Checked on 2026-12-01 against the licences in the published POMs of the versions
 | springdoc-openapi | 3.2.1 | Apache-2.0 | Adopted |
 | CloudEvents Java SDK | 5.1.0 | Apache-2.0 | Planned (events) |
 | ICU4J | 79.1 | Unicode-3.0 | Planned (localization); the Unicode licence is permissive, but it is added to the allow-list only with an amendment of ADR 0005 that names it (rule 4) |
-| networknt json-schema-validator | 3.0.9 | Apache-2.0 | Planned (manifest validation) |
+| networknt json-schema-validator | 3.0.9 | Apache-2.0 | Adopted (manifest validation, eolent-kotlin#16) |
+| `com.ethlo.time:itu`, `org.snakeyaml:snakeyaml-engine` | 1.17.0, 3.0.1 | Apache-2.0 | Adopted; transitive dependencies of json-schema-validator (snakeyaml-engine through Jackson's YAML module) |
 | Jakarta Persistence API | 3.2.0 | EPL-2.0 or EDL-1.0 (BSD-3-Clause) | Adopted under EDL-1.0 |
 | `jakarta.annotation:jakarta.annotation-api` | 3.0.0 | EPL-2.0 or GPL-2.0 with the Classpath Exception | **Named exception** (below) |
 | `jakarta.transaction:jakarta.transaction-api` | 2.0.1 | EPL-2.0 or GPL-2.0 with the Classpath Exception | **Named exception** (below) |
