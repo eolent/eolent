@@ -39,7 +39,7 @@ Checked on 2026-12-01 against the licences in the published POMs of the versions
 | Spring Modulith | 2.2.0 | Apache-2.0 | Adopted |
 | springdoc-openapi | 3.2.1 | Apache-2.0 | Adopted |
 | CloudEvents Java SDK | 5.1.0 | Apache-2.0 | Planned (events) |
-| ICU4J | 79.1 | Unicode-3.0 | Planned (localization); the Unicode licence is permissive, but it is added to the allow-list only with an amendment of ADR 0005 that names it (rule 4) |
+| ICU4J | 79.1 | Unicode-3.0 (checked 2026-12-02: the licence in the Maven Central POM of 79.1, which declares no dependencies) | Adopted (ICU MessageFormat with CLDR plural rules for the kernel's localization, eolent-kotlin K2f-2). Unicode-3.0 is named as permissive in ADR 0005 rule 1 (amended 2026-12-02), and is on the allow-list of eolent-kotlin. The jar is about 15 MB, because it carries the CLDR data. Exit option: the JDK's `java.text` formats with hand-written plural rules, behind the kernel's own message localizer, which exposes no ICU type |
 | networknt json-schema-validator | 3.0.9 | Apache-2.0 | Adopted (manifest validation, eolent-kotlin#16) |
 | `com.ethlo.time:itu`, `org.snakeyaml:snakeyaml-engine` | 1.17.0, 3.0.1 | Apache-2.0 | Adopted; transitive dependencies of json-schema-validator (snakeyaml-engine through Jackson's YAML module) |
 | Jakarta Persistence API | 3.2.0 | EPL-2.0 or EDL-1.0 (BSD-3-Clause) | Adopted under EDL-1.0 |
