@@ -2,12 +2,12 @@
 
 > **Status:** first version. The release process, publishing workflows, SBOM and signing are built later, and this checklist is refined then. Until the first release, it is a list of gates that must be checked by hand.
 
-A release is a version tag of a repository (`eolent`, `eolent-dotnet`, `eolent-react`) and the packages published from it. The maintainer who prepares the release works through this list and records the result in the release notes. A step that does not apply is marked as such, not skipped silently.
+A release is a version tag of a repository (`eolent`, `eolent-dotnet`, `eolent-react`, `eolent-kotlin`) and the packages published from it (NuGet, npm, Maven Central). The maintainer who prepares the release works through this list and records the result in the release notes. A step that does not apply is marked as such, not skipped silently.
 
 ## 1. Before a release is published
 
 - [ ] **Trademark gate.**
-  - **Alpha versions (`-alpha.N` only):** the package names and organisation names are reserved on NuGet, npm and GitHub. Trademark clearance is **not** required. The maintainer decided this on 2026-11-25 (decision Q2 in the maintainer's private go-live planning notes): the company name is considered strong enough, and the attorney track continues in parallel. The risk is accepted: a rename later costs more with each published alpha. Alpha packages are tagged as prereleases (NuGet prerelease version, npm tag `next`, never `latest`). The `latest` tag is first set by the first stable release.
+  - **Alpha versions (`-alpha.N` only):** the package names and organisation names are reserved on NuGet, npm and GitHub, and for `eolent-kotlin` the Maven Central namespace `com.eolentislabs` is verified in the Central Portal. Trademark clearance is **not** required. The maintainer decided this on 2026-11-25 (decision Q2 in the maintainer's private go-live planning notes): the company name is considered strong enough, and the attorney track continues in parallel. The risk is accepted: a rename later costs more with each published alpha. Alpha packages are tagged as prereleases (NuGet prerelease version, npm tag `next`, never `latest`). The `latest` tag is first set by the first stable release.
   - **Every other version (`-beta.N`, `-rc.N`, and stable `0.1.0` and later):** the trademark clearance for the name is done. Nothing else is published to NuGet or npm under the name before then. Allowing beta or rc before clearance needs a new decision recorded here.
 - [ ] **Scope.** The release matches the milestone it claims. Anything outside it is marked as not included in the release notes.
 - [ ] **The default branch is green.** All required checks pass on the commit that is tagged (`validate`, `DCO sign-off`, `Runner self-test`, `ReviewBot` (a GitHub app check, not a workflow in this repository), and the code repositories' own checks).
@@ -33,11 +33,13 @@ A release is a version tag of a repository (`eolent`, `eolent-dotnet`, `eolent-r
 
 - [ ] Known vulnerabilities of dependencies are checked, and none that affects the release is left open without a note.
 - [ ] A software bill of materials is produced for each package. _(Built with the release process.)_
-- [ ] Packages are signed. _(Built with the release process.)_
+- [ ] Packages are signed. _(Built with the release process.)_ For Maven Central (`eolent-kotlin`): every published file carries a PGP signature, made in the release workflow with the key of its `release` environment, whose public key is on a key server Maven Central reads; the Central Portal refuses a bundle without them.
+- [ ] Where the repository is public, the build origin of the packages is attested (GitHub artifact attestation) by the release workflow.
 
 ## 5. Packages and documentation
 
 - [ ] The versions follow [ADR 0004](adr/0004-naming-and-versioning-conventions.md), and packages depend on each other with compatible version ranges.
+- [ ] For `eolent-kotlin`: the version in `gradle.properties` equals the tag, every module manifest carries it (`checkManifestVersions`), and the staged publication passes `tools/release/check-publication.py` (every published artifact with its sources and javadoc jars, POM metadata, checksums, and no MySQL or MariaDB driver among the dependencies, [ADR 0014](adr/0014-kotlin-spring-implementation.md) decision 5).
 - [ ] The release notes list what changed, what broke, and what must be done to upgrade.
 - [ ] The documentation and `llms.txt` describe this release.
 
