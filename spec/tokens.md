@@ -27,6 +27,7 @@ The names below are the defaults. An implementation MAY let a deployment rename 
 | `sub` | yes | yes | The issuer's stable identifier of the person or service. It is the issuer's identifier, not an Eolent principal id, unless the issuer is the application itself |
 | `aud` | yes | no | The deployment's audience |
 | `exp` | yes | no | Expiry |
+| `iat` | with `groups` | no | Issue time. Required in a token that has the `groups` claim: it orders tokens for assignments from groups (newest token wins, [permission contract](permissions.md) section 2) and bounds their lifetime (section 4). A token with `groups` and no `iat` is refused with `401` |
 | `tenant_id` | for a tenant principal | yes | The tenant a tenant principal belongs to ([tenancy contract](tenancy.md) section 2). Always present for a tenant principal, also in a deployment with a fixed tenant; absent for a host principal |
 | `principal_type` | no | no | `agent` for an agent acting for a user; absent or `user` otherwise |
 | `on_behalf_of` | with `principal_type` `agent` | no | The user the agent acts for |
