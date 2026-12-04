@@ -4,6 +4,7 @@
 //      and passes the cross-reference rules in checkManifest and the localization checks
 //   2b. conformance/fixtures/*.json validate against conformance/fixtures.schema.json
 //   2c. modules/catalog.json validates against modules/catalog.schema.json and passes checkCatalog
+//   2d. spec/tooling/tools.v1.json lists tools sorted by unique name, each with a description and an input schema that compiles
 //   3. relative links in Markdown files and llms.txt files resolve to existing files
 // Usage: npm run validate
 
@@ -126,6 +127,34 @@ if (!parsed.get(catalogSchemaPath) || !parsed.get(catalogPath)) {
   } catch (e) {
     errors.push(`modules/catalog.schema.json: schema does not compile (${e.message})`);
   }
+}
+
+// 2d. The MCP tools contract (spec/tooling/README.md): tools sorted by unique name, each with a description and an
+// input schema that compiles. The content itself is the servers' contract and is checked against them in each stack.
+const toolsPath = join(root, "spec", "tooling", "tools.v1.json");
+const tools = parsed.get(toolsPath);
+if (!Array.isArray(tools) || tools.length === 0) {
+  errors.push("spec/tooling/tools.v1.json: missing, unparseable or not a non-empty array");
+} else {
+  const ajvT = new Ajv2020({ allErrors: true, strict: false });
+  addFormats(ajvT);
+  const names = tools.map((t) => t?.name);
+  tools.forEach((tool, i) => {
+    const where = `spec/tooling/tools.v1.json: /${i}`;
+    if (typeof tool?.name !== "string" || !/^[a-z][a-z0-9_]*$/.test(tool.name)) errors.push(`${where} name must be a snake_case string`);
+    if (typeof tool?.description !== "string" || tool.description.trim() === "") errors.push(`${where} (${tool?.name}) needs a description`);
+    if (tool?.inputSchema?.type !== "object") errors.push(`${where} (${tool?.name}) inputSchema must be an object schema`);
+    else {
+      try {
+        ajvT.compile(tool.inputSchema);
+      } catch (e) {
+        errors.push(`${where} (${tool.name}) inputSchema does not compile (${e.message})`);
+      }
+    }
+  });
+  const sorted = [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  if (new Set(names).size !== names.length) errors.push("spec/tooling/tools.v1.json: tool names must be unique");
+  if (names.some((n, i) => n !== sorted[i])) errors.push("spec/tooling/tools.v1.json: tools must be sorted by name (ordinal)");
 }
 
 // The hub's llms.txt follows the structure in spec/localization.md section 7.
