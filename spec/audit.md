@@ -94,7 +94,7 @@ Example, an agent changing a user's name on behalf of an administrator:
 | `level` | string | no | `tenant` or `host`. Defaults to `tenant`. `host` marks a host principal ([tenancy contract](tenancy.md), section 1) |
 | `name` | string | no | A display name captured at the time of the action. It is a convenience and may become stale; `id` is authoritative |
 
-`system` is used for changes made with no request principal: background jobs, event handlers, migrations and seeding. It is also used for role assignments that an implementation reconciles from the groups of a token ([permission contract](permissions.md) section 2), although a request carried the token: the person did not ask for the change. Such an entry SHOULD name the group in an `x-group` property of the entry. A `system` actor SHOULD name the component that acted in an `x-component` property of `actor`. `onBehalfOf` is not used with `system` in 0.1.
+`system` is used for changes made with no request principal: background jobs, event handlers, migrations and seeding. It is also used for role assignments that an implementation reconciles from the groups of a token ([permission contract](permissions.md) section 2), although a request carried the token: the person did not ask for the change. Such an entry SHOULD name the reconciliation in `x-component` and the group in an `x-group` property, both inside `actor`, like any other `system` actor. A `system` actor SHOULD name the component that acted in an `x-component` property of `actor`. `onBehalfOf` is not used with `system` in 0.1.
 
 The `actor` and `onBehalfOf` identifiers are the same identifiers used in tokens and in the permission contract. They are never reused, so an entry stays interpretable after the principal is deleted.
 

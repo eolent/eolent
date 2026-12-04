@@ -27,7 +27,7 @@ The names below are the defaults. An implementation MAY let a deployment rename 
 | `sub` | yes | yes | The issuer's stable identifier of the person or service. It is the issuer's identifier, not an Eolent principal id, unless the issuer is the application itself |
 | `aud` | yes | no | The deployment's audience |
 | `exp` | yes | no | Expiry |
-| `tenant_id` | no | yes | The tenant a tenant principal belongs to ([tenancy contract](tenancy.md) section 2). Absent for a host principal, and absent when the deployment has a fixed tenant |
+| `tenant_id` | for a tenant principal | yes | The tenant a tenant principal belongs to ([tenancy contract](tenancy.md) section 2). Always present for a tenant principal, also in a deployment with a fixed tenant; absent for a host principal |
 | `principal_type` | no | no | `agent` for an agent acting for a user; absent or `user` otherwise |
 | `on_behalf_of` | with `principal_type` `agent` | no | The user the agent acts for |
 | `email` | no | yes | The person's e-mail address, used to accept an invitation |
@@ -41,7 +41,7 @@ Permissions are never carried in a token. Groups are an input to role assignment
 ## 4. Groups and lifetime
 
 - **Absent is not empty.** A token that has the `groups` claim says which groups the person is in, and an empty array means "in no group". A token without the claim says nothing about groups: it MUST NOT cause any assignment to be removed.
-- **Lifetime.** A change of group membership reaches the application with the next token. Because the permission contract asks that a change of what a person holds take effect within 60 seconds, an issuer that carries groups SHOULD issue tokens that live 60 seconds or less, and a deployment that uses assignments from groups with longer-lived tokens accepts the longer delay.
+- **Lifetime.** A change of group membership reaches the application only with the next token. The permission contract requires a change of what a person holds to take effect within 60 seconds, so in a deployment that uses assignments from groups the issuer MUST issue tokens that live 60 seconds or less. A deployment whose issuer cannot do this MUST NOT use assignments from groups. An implementation MAY refuse, with `401`, a token whose `exp` is more than 60 seconds after its `iat` while assignments from groups are on.
 - **A proxy that cannot read the groups** of a session MUST NOT issue a token with an empty `groups` claim; it either issues none (the request fails, for example with `503`) or issues one without the claim.
 
 ## 5. Service-to-service calls
