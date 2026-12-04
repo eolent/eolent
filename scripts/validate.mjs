@@ -4,7 +4,7 @@
 //      and passes the cross-reference rules in checkManifest and the localization checks
 //   2b. conformance/fixtures/*.json validate against conformance/fixtures.schema.json
 //   2c. modules/catalog.json validates against modules/catalog.schema.json and passes checkCatalog
-//   2d. spec/tooling/tools.v1.json lists tools sorted by unique name, each with a description and an input schema that compiles
+//   2d. spec/tooling/tools.v1.json lists tools sorted by unique name, each with a description and an input schema that compiles, the 12 tools of v1 among them
 //   3. relative links in Markdown files and llms.txt files resolve to existing files
 // Usage: npm run validate
 
@@ -152,6 +152,9 @@ if (!Array.isArray(tools) || tools.length === 0) {
       }
     }
   });
+  const expected = ["add_entity", "add_migration", "add_module", "add_web_project", "get_manifest", "get_module_guide", "list_modules", "list_operations", "new_application", "read_doc", "search_docs", "sync_web_client"];
+  // v1 is only ever extended (spec/tooling/README.md): every tool of the first version stays.
+  for (const name of expected) if (!names.includes(name)) errors.push(`spec/tooling/tools.v1.json: ${name} is missing; a removal needs tools.v2.json`);
   const sorted = [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   if (new Set(names).size !== names.length) errors.push("spec/tooling/tools.v1.json: tool names must be unique");
   if (names.some((n, i) => n !== sorted[i])) errors.push("spec/tooling/tools.v1.json: tools must be sorted by name (ordinal)");
