@@ -16,7 +16,7 @@ The specification is the language-neutral contract that every Eolent implementat
 | [audit.md](audit.md) | Audit entries: actor, tenant, change set, agent-for-user fields, reading the log |
 | [localization.md](localization.md) | Localization files (ICU MessageFormat in JSON), culture fallback, frontend resources, `llms.txt` |
 | [events.md](events.md) | Event envelope: a CloudEvents 1.0 profile with tenant, trace and actor context and delivery rules |
-| [tooling/tools.v1.json](tooling/tools.v1.json) | The 12 tools of the development-time MCP server `eolent mcp`: names, descriptions, input schemas and annotations that every stack's server must match ([tooling/README.md](tooling/README.md)) |
+| [tooling/tools.v1.json](tooling/tools.v1.json) | The 12 tools of the development-time MCP server `eolent mcp`: names, input schemas and annotations that every stack's server must match (descriptions are per stack) ([tooling/README.md](tooling/README.md)) |
 | [examples/](examples/) | Example manifests; each must validate against the schema |
 | [conformance/](conformance/README.md) | Layout and categories of the black-box conformance tests |
 
