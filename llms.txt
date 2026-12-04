@@ -13,6 +13,7 @@
 - [Audit log](spec/audit.md): audit entries and agent-for-user fields
 - [Events](spec/events.md): the event envelope, a CloudEvents profile
 - [Localization](spec/localization.md): message files, culture fallback and llms.txt
+- [MCP tools contract](spec/tooling/README.md): the tools of `eolent mcp` that every stack's server must match
 
 ## Docs
 
