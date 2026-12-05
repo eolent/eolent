@@ -53,6 +53,7 @@ Example:
 | `405` | The path exists but not for this method. The response carries an `Allow` header | `Eolent.MethodNotAllowed` |
 | `406` | The `Accept` header allows no representation the API can produce | `Eolent.NotAcceptable` |
 | `409` | The request conflicts with the current state of the resource, for example a duplicate | module code |
+| `409` | The operation changes roles, grants or role assignments, and the deployment takes grants from an external source (see the [permission contract](permissions.md) section 2) | `Eolent.ExternallyManaged` |
 | `412` | `If-Match` does not match the current version | `Eolent.PreconditionFailed` |
 | `413` | The request body exceeds the allowed size | `Eolent.PayloadTooLarge` |
 | `415` | The request `Content-Type` is not supported for this operation | `Eolent.UnsupportedMediaType` |
@@ -67,7 +68,7 @@ Example:
 Notes:
 
 - Validation failures use `400` only. `422` is never used for ordinary validation, so a client can treat `400` as "fix the request".
-- A framework-emitted response with a `4xx` status that has no row above uses `Eolent.BadRequest`, and one with a `5xx` status that has no row above uses `Eolent.Internal`. Both still use the problem details shape and `status` carries the actual status. Module code is used for module-defined conditions, that is, the `409` and business-rule `422` rows; every other status listed in the table uses its platform code, whichever component emits it.
+- A framework-emitted response with a `4xx` status that has no row above uses `Eolent.BadRequest`, and one with a `5xx` status that has no row above uses `Eolent.Internal`. Both still use the problem details shape and `status` carries the actual status. Module code is used for module-defined conditions, that is, the module-code `409` row and the business-rule `422` row; every other status listed in the table uses its platform code, whichever component emits it.
 
 ## 3. Error codes
 
