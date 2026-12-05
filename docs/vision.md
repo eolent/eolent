@@ -4,7 +4,7 @@
 
 Eolent is an open-source, modular application framework for building line-of-business and multi-tenant SaaS applications. It provides the foundations such applications keep needing (modularity, multi-tenancy, permissions, auditing, settings, localization, background jobs) as a coherent set of modules with a React admin UI, plus the tooling to generate and extend them.
 
-The framework is organised around a **language-neutral contract**. Eolent supports two backends: .NET, with the reference implementation in C# on ASP.NET Core, and Java, with an implementation in Kotlin on Spring Boot. The frontend kit is written in React and TypeScript and works with both. Each backend follows the same contract and is verified by a shared conformance suite, and further backends can follow the same way.
+The framework is organised around a **language-neutral contract**. Eolent supports two backends: .NET, with the reference implementation in C# on ASP.NET Core, and Java, with an implementation in Kotlin on Spring Boot. The frontend kit is written in React and TypeScript and works with both. Each backend follows the same contract, and its CI runs the shared conformance suite against it, and further backends can follow the same way.
 
 ## Principles
 

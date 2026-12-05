@@ -2,7 +2,7 @@
 
 by [Eolentis Labs](https://eolentislabs.com)
 
-Eolent is an open-source, modular application framework for building multi-tenant business applications. It supports two backends, **.NET** (C# on ASP.NET Core, the reference implementation) and **Java** (Kotlin on Spring Boot), with one React frontend kit for both. Both backends follow the same language-neutral contract and pass the same conformance suite, so further backends can follow.
+Eolent is an open-source, modular application framework for building multi-tenant business applications. It supports two backends, **.NET** (C# on ASP.NET Core, the reference implementation) and **Java** (Kotlin on Spring Boot), with one React frontend kit for both. Both backends follow the same language-neutral contract, and the CI of each runs the same conformance suite against it, so further backends can follow.
 
 > **Status: alpha.** The specification is a draft (`0.1`) and the code repositories are versioned `0.x.y-alpha.N` (the packages exist from the first publication): anything may change in any release, and every breaking change is recorded: for the specification in the changelog of [`spec/README.md`](spec/README.md), for the packages in the `CHANGELOG.md` of the code repository. The [stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) says what is promised and lists the known limitations. There has been no outside security review.
 

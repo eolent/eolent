@@ -1,4 +1,4 @@
-# Multi-language approach (C#, Kotlin, Node.js)
+# Multi-language approach (.NET, Java, Node.js)
 
 Eolent does not aim to be the same framework written three times. Framework features lean on each language's idioms (dependency injection, ORM, async model), and a lowest-common-denominator design would feel foreign everywhere. Instead:
 
@@ -22,7 +22,7 @@ Black-box HTTP tests that any backend must pass, for example "tenant A cannot re
 ## Layer 3: idiomatic implementations
 
 1. .NET: the C# reference implementation (the first one), [eolent-dotnet](https://github.com/eolent/eolent-dotnet).
-2. Java: Kotlin and Spring Boot, [eolent-kotlin](https://github.com/eolent/eolent-kotlin), started on 2026-12-01 ([ADR 0014](adr/0014-kotlin-spring-implementation.md)), with PostgreSQL and MySQL. Alpha, on Maven Central, on the same version line as the .NET implementation.
+2. Java: Kotlin and Spring Boot, [eolent-kotlin](https://github.com/eolent/eolent-kotlin), started on 2026-12-01 ([ADR 0014](adr/0014-kotlin-spring-implementation.md)), with PostgreSQL and MySQL. Alpha, on Maven Central. From `0.2.0-alpha.5` it releases with the same version number as eolent-dotnet and eolent-react (see [its changelog](https://github.com/eolent/eolent-kotlin/blob/main/CHANGELOG.md)).
 3. TypeScript / Node.js later, since it shares types with the React kit.
 
 ## The frontend is already language-agnostic
