@@ -21,8 +21,8 @@ Black-box HTTP tests that any backend must pass, for example "tenant A cannot re
 
 ## Layer 3: idiomatic implementations
 
-1. C# reference implementation (the first one).
-2. Kotlin and Spring Boot, in progress since 2026-12-01 ([ADR 0014](adr/0014-kotlin-spring-implementation.md)), with PostgreSQL and MySQL.
+1. .NET: the C# reference implementation (the first one), [eolent-dotnet](https://github.com/eolent/eolent-dotnet).
+2. Java: Kotlin and Spring Boot, [eolent-kotlin](https://github.com/eolent/eolent-kotlin), started on 2026-12-01 ([ADR 0014](adr/0014-kotlin-spring-implementation.md)), with PostgreSQL and MySQL. Alpha, on Maven Central, on the same version line as the .NET implementation.
 3. TypeScript / Node.js later, since it shares types with the React kit.
 
 ## The frontend is already language-agnostic
