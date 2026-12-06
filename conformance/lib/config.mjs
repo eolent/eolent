@@ -47,3 +47,6 @@ export function needs(cfg, ...names) {
   const missing = names.filter((n) => (n.startsWith("cap:") ? !cfg.deployment.capabilities.includes(n.slice(4)) : !cfg.tokens[n]));
   return missing.length ? `not available in this run: ${missing.join(", ")}` : false;
 }
+
+// The path the host tests call: tenant-scoped and needs no permission (spec/conformance/README.md says why).
+export const accessPath = "/api/v1/me/access";

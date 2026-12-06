@@ -2,7 +2,7 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { loadConfig, needs } from "../lib/config.mjs";
+import { loadConfig, needs, accessPath } from "../lib/config.mjs";
 import { request } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
@@ -12,12 +12,12 @@ const on = !cfg.deployment.fixedTenant && "the deployment has no fixed tenant";
 
 describe("fixed tenant", () => {
   test("a host principal with the switching permission needs no tenant signal", { skip: on || needs(cfg, "hostSwitch") }, async () => {
-    const res = await request(cfg, { path: collectionPath, principal: "hostSwitch" });
+    const res = await request(cfg, { path: accessPath, principal: "hostSwitch" });
     assert.equal(res.status, 200, "the fixed tenant must be used, so TenantRequired never occurs");
   });
 
   test("a host principal without the switching permission is refused", { skip: on || needs(cfg, "host") }, async () => {
-    const res = await request(cfg, { path: collectionPath, principal: "host" });
+    const res = await request(cfg, { path: accessPath, principal: "host" });
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
   });
 

@@ -4,7 +4,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { loadConfig, needs } from "../lib/config.mjs";
+import { loadConfig, needs, accessPath } from "../lib/config.mjs";
 import { request, waitFor, newTrace } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
@@ -66,7 +66,7 @@ describe("audit", { skip: needs(cfg, "cap:audit") }, () => {
 
   test("a host principal acting within a tenant produces a tenantSwitch entry for that tenant", { skip: needs(cfg, "hostSwitch") }, async () => {
     const trace = newTrace();
-    const res = await request(cfg, { path: collectionPath, principal: "hostSwitch", headers: { "x-eolent-tenant": tenantA.id, traceparent: trace.header } });
+    const res = await request(cfg, { path: accessPath, principal: "hostSwitch", headers: { "x-eolent-tenant": tenantA.id, traceparent: trace.header } });
     assert.equal(res.status, 200);
     const entry = await findEntry(trace.traceId);
     assert.ok(entry, "no tenantSwitch entry appeared");
@@ -77,7 +77,7 @@ describe("audit", { skip: needs(cfg, "cap:audit") }, () => {
 
   test("a refused tenant switch produces a denied tenantSwitch entry in the named tenant's log", { skip: needs(cfg, "host") }, async () => {
     const trace = newTrace();
-    const res = await request(cfg, { path: collectionPath, principal: "host", headers: { "x-eolent-tenant": tenantA.id, traceparent: trace.header } });
+    const res = await request(cfg, { path: accessPath, principal: "host", headers: { "x-eolent-tenant": tenantA.id, traceparent: trace.header } });
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
     const entry = await findEntry(trace.traceId);
     assert.ok(entry, "no denied tenantSwitch entry appeared");
