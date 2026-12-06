@@ -53,7 +53,7 @@ Example:
 | `405` | The path exists but not for this method. The response carries an `Allow` header | `Eolent.MethodNotAllowed` |
 | `406` | The `Accept` header allows no representation the API can produce | `Eolent.NotAcceptable` |
 | `409` | The request conflicts with the current state of the resource, for example a duplicate | module code |
-| `409` | The operation changes roles, grants or role assignments, and the deployment takes grants from an external source (see the [permission contract](permissions.md) section 2) | `Eolent.ExternallyManaged` |
+| `409` | The operation changes roles, grants or role assignments, or invites a user and names roles, and the deployment takes grants from an external source (the full list and the order of checks: [permission contract](permissions.md) sections 1 and 2) | `Eolent.ExternallyManaged` |
 | `412` | `If-Match` does not match the current version | `Eolent.PreconditionFailed` |
 | `413` | The request body exceeds the allowed size | `Eolent.PayloadTooLarge` |
 | `415` | The request `Content-Type` is not supported for this operation | `Eolent.UnsupportedMediaType` |
