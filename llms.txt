@@ -1,6 +1,6 @@
 # Eolent
 
-> Open-source modular application framework for line-of-business and multi-tenant SaaS applications. This repository holds the language-neutral specification, the architecture decision records and the documentation.
+> Open-source modular application framework for line-of-business and multi-tenant SaaS applications, with backends on .NET (C#, the reference implementation) and on Java (Kotlin and Spring Boot) and one React frontend kit. This repository holds the language-neutral specification, the architecture decision records and the documentation.
 
 ## Contract
 
@@ -13,6 +13,13 @@
 - [Audit log](spec/audit.md): audit entries and agent-for-user fields
 - [Events](spec/events.md): the event envelope, a CloudEvents profile
 - [Localization](spec/localization.md): message files, culture fallback and llms.txt
+- [MCP tools contract](spec/tooling/README.md): the tools of `eolent mcp` that every stack's server must match
+
+## Implementations
+
+- [eolent-dotnet](https://github.com/eolent/eolent-dotnet): .NET, the C# reference implementation (NuGet `Eolent.*`)
+- [eolent-kotlin](https://github.com/eolent/eolent-kotlin): Java, the Kotlin and Spring Boot implementation (Maven Central `com.eolentislabs.eolent`)
+- [eolent-react](https://github.com/eolent/eolent-react): the React frontend kit for both backends (npm `@eolent/*`)
 
 ## Docs
 

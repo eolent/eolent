@@ -3,7 +3,7 @@
 import { test, describe, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { loadConfig, needs } from "../lib/config.mjs";
+import { loadConfig, needs, accessPath } from "../lib/config.mjs";
 import { request, listAll } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
@@ -77,24 +77,26 @@ describe("tenancy isolation", () => {
   });
 
   test("a host principal without a tenant context gets TenantRequired", { skip: hostSkip || (cfg.deployment.fixedTenant && "the deployment has a fixed tenant") }, async () => {
-    const res = await request(cfg, { path: collectionPath, principal: "host" });
+    const res = await request(cfg, { path: accessPath, principal: "host" });
     assertProblem(res, { status: 400, code: "Eolent.TenantRequired" });
   });
 
   test("a host principal without the switching permission cannot send a tenant header", { skip: hostSkip }, async () => {
-    const res = await request(cfg, { path: collectionPath, principal: "host", headers: { "x-eolent-tenant": tenantA.id } });
+    const res = await request(cfg, { path: accessPath, principal: "host", headers: { "x-eolent-tenant": tenantA.id } });
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
   });
 
   test("a host principal naming a nonexistent tenant also gets Forbidden", { skip: hostSkip }, async () => {
-    const res = await request(cfg, { path: collectionPath, principal: "host", headers: { "x-eolent-tenant": randomUUID() } });
+    const res = await request(cfg, { path: accessPath, principal: "host", headers: { "x-eolent-tenant": randomUUID() } });
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
   });
 
   test("a host principal with the switching permission needs a tenant, and acts within the one it names", { skip: needs(cfg, "hostSwitch") || (cfg.deployment.fixedTenant && "the deployment has a fixed tenant") }, async () => {
-    const without = await request(cfg, { path: collectionPath, principal: "hostSwitch" });
+    const without = await request(cfg, { path: accessPath, principal: "hostSwitch" });
     assertProblem(without, { status: 400, code: "Eolent.TenantRequired" });
-    const within = await request(cfg, { path: collectionPath, principal: "hostSwitch", headers: { "x-eolent-tenant": tenantA.id } });
+    const within = await request(cfg, { path: accessPath, principal: "hostSwitch", headers: { "x-eolent-tenant": tenantA.id } });
     assert.equal(within.status, 200);
+    assert.equal(within.json?.tenantId, tenantA.id, "the access response must name the tenant the host principal acts within");
+    assert.ok(within.json?.permissions?.includes("Tenants.Tenants.Switch"), "the access response of a host principal must include the host permissions it holds (spec/permissions.md, section 4)");
   });
 });
