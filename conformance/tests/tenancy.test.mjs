@@ -97,5 +97,6 @@ describe("tenancy isolation", () => {
     const within = await request(cfg, { path: accessPath, principal: "hostSwitch", headers: { "x-eolent-tenant": tenantA.id } });
     assert.equal(within.status, 200);
     assert.equal(within.json?.tenantId, tenantA.id, "the access response must name the tenant the host principal acts within");
+    assert.ok(within.json?.permissions?.includes("Tenants.Tenants.Switch"), "the access response of a host principal must include the host permissions it holds (spec/permissions.md, section 4)");
   });
 });
