@@ -104,7 +104,7 @@ The conformance suite checks, against a running backend, that:
 - a group grant in the interface creates one grant per permission below the group, at any depth, that exists at that time, and none for a permission whose scope does not suit the role (a host permission in a group is skipped for a tenant role)
 - the tenant administrator role cannot be assigned to an agent, and the last administrator of a tenant cannot be removed
 - where the implementation claims assignments from groups: a token with a mapped group gives the role, a later token whose `groups` claim no longer has it removes the role, also from the last administrator, a token without the `groups` claim removes nothing, a tenant principal's token never gives a host role, and an assignment made by hand is not changed
-- where the implementation claims grants from an external source: the operations that change roles, grants or role assignments answer `409 Eolent.ExternallyManaged`, and a permission taken away in the source stops passing checks within 60 seconds
+- where the implementation claims grants from an external source: the operations that change roles, grants or role assignments, and an invitation that names roles, answer `409 Eolent.ExternallyManaged` after `401` and `403` (an invitation without roles succeeds), and a permission taken away in the source stops passing checks within 60 seconds
 - an agent acting for a tenant administrator passes only the checks for permissions that were explicitly granted to the agent
 - a permission added to a group after a group grant is not held by the role that received the group grant, until it is granted; grants made earlier are unchanged
 - permissions granted in tenant A do not apply in tenant B for the same user
