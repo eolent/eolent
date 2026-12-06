@@ -1,0 +1,58 @@
+# Token contract
+
+> **Status:** draft `0.1`. Everything here can change until the first release.
+
+This contract states what an access token carries, so that an identity provider, a company's own token issuer or a proxy in front of an application can produce tokens that every implementation accepts ([ADR 0016](../docs/adr/0016-company-sign-in-and-permission-services.md)). It builds on the [API conventions](api-conventions.md) (section 6: bearer tokens are the credential), the [tenancy contract](tenancy.md) and the [permission contract](permissions.md).
+
+The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+
+## 1. Scope
+
+Implementations accept only bearer tokens. A deployment whose people sign in with a session cookie or another credential puts a proxy in front of the application that exchanges it for a token as described here.
+
+The contract covers tokens issued outside the application. Tokens an implementation issues itself (for development, tests, or its own sign-in) follow the same claims, but their keys and lifetimes are the implementation's business.
+
+## 2. Format and verification
+
+- A token is a JSON Web Token ([RFC 7519](https://www.rfc-editor.org/rfc/rfc7519)), signed with an asymmetric algorithm. The issuer publishes its keys as a JSON Web Key Set, found through OpenID Connect discovery or configured directly.
+- An implementation verifies the signature, `exp`, `iss` (the configured issuer) and `aud` (the deployment's audience), and refuses a token that fails any of them with `401 Eolent.Unauthenticated`.
+
+## 3. Claims
+
+The names below are the defaults. An implementation MAY let a deployment rename the claims marked *renamable*, for an issuer that cannot write these names.
+
+| Claim | Required | Renamable | Meaning |
+|---|---|---|---|
+| `iss` | yes | yes | The issuer. Together with `sub` it identifies the person; the identity module binds the pair to a principal |
+| `sub` | yes | yes | The issuer's stable identifier of the person or service. It is the issuer's identifier, not an Eolent principal id, unless the issuer is the application itself |
+| `aud` | yes | no | The deployment's audience |
+| `exp` | yes | no | Expiry |
+| `iat` | with `groups` | no | Issue time. Required in a token that has the `groups` claim: it orders tokens for assignments from groups (newest token wins, [permission contract](permissions.md) section 2) and bounds their lifetime (section 4). A token with `groups` and no `iat` is refused with `401` |
+| `tenant_id` | for a tenant principal | yes | The tenant a tenant principal belongs to ([tenancy contract](tenancy.md) section 2). Always present for a tenant principal, also in a deployment with a fixed tenant; absent for a host principal |
+| `principal_type` | no | no | `agent` for an agent acting for a user; absent or `user` otherwise |
+| `on_behalf_of` | with `principal_type` `agent` | no | The user the agent acts for |
+| `email` | no | yes | The person's e-mail address, used to accept an invitation |
+| `email_verified` | no | yes | `true` when the issuer has verified `email`. An address that is not verified never accepts an invitation |
+| `groups` | no | yes | An array of strings: the groups the person belongs to at the issuer, for assignments from groups ([permission contract](permissions.md) section 2) |
+
+A claim that is present but malformed (a `tenant_id` that is not a UUID, a `principal_type` with another value, a `groups` claim that is not an array of strings) makes the token invalid: it is refused with `401`, never read as if the claim were absent.
+
+Permissions are never carried in a token. Groups are an input to role assignments only; the server evaluates permissions for each request.
+
+## 4. Groups and lifetime
+
+- **Absent is not empty.** A token that has the `groups` claim says which groups the person is in, and an empty array means "in no group". A token without the claim says nothing about groups: it MUST NOT cause any assignment to be removed. So in a deployment that uses assignments from groups, the issuer MUST put the `groups` claim (empty when the person is in no group) into every token of a person whose groups it maps; otherwise a removal would never reach the application.
+- **Lifetime.** A change of group membership reaches the application only with the next token. The permission contract requires a change of what a person holds to take effect within 60 seconds, so in a deployment that uses assignments from groups the issuer MUST issue tokens that live 60 seconds or less. A deployment whose issuer cannot do this MUST NOT use assignments from groups. An implementation MAY refuse, with `401`, a token whose `exp` is more than 60 seconds after its `iat` while assignments from groups are on.
+- **A proxy that cannot read the groups** of a session MUST NOT issue a token with an empty `groups` claim, nor, while the deployment uses assignments from groups, one without the claim: it issues no token, and the request fails, for example with `503`.
+
+## 5. Service-to-service calls
+
+A service that calls the application for a person forwards a token issued for that person, or uses an agent token (`principal_type` `agent`, `on_behalf_of` the user). A service that acts as itself uses a token of a host principal. There is no credential that lets a caller choose the user it acts as.
+
+## 6. Conformance
+
+The conformance suite checks, against a running backend, that:
+
+- a token with a wrong signature, a wrong issuer, a wrong audience or a past expiry is refused with `401 Eolent.Unauthenticated`
+- a token with a present but malformed `tenant_id` or `principal_type` is refused with `401`
+- a request that sends a credential only as a cookie or another header, with no bearer token, is treated as unauthenticated
