@@ -27,19 +27,40 @@ The `eolent-saas` and `eolent-module` templates therefore ship a `CLAUDE.md` tha
 
 ### The MCP server
 
-The application's `.mcp.json` registers the server:
+The application's `.mcp.json` registers the server. From the `Eolent.Templates` release that includes [eolent-dotnet#175](https://github.com/eolent/eolent-dotnet/pull/175), it starts the server through `dnx` at the application's own Eolent version (here `0.1.0-alpha.2` as an example):
 
 ```json
 {
   "mcpServers": {
-    "eolent": { "command": "eolent", "args": ["mcp"] }
+    "eolent": {
+      "command": "dnx",
+      "args": ["Eolent.Cli@0.1.0-alpha.2", "--yes", "mcp"],
+      "env": { "DOTNET_NUGET_SIGNATURE_VERIFICATION": "true" }
+    }
   }
 }
 ```
 
-- The `eolent` tool has to be installed and on the `PATH` where the agent runs.
-- Claude Code asks you to approve a project-scoped MCP server the first time you start it in a folder. Approve it only if you trust the folder.
-- `apply_migrations` is **not** offered unless the server is started with `eolent mcp --allow-database`. Leave it off and run `eolent migrations apply` yourself when you have looked at the migration.
+- No global tool is needed: `dnx` (the .NET 10 SDK) downloads `Eolent.Cli` at that version from nuget.org the first time and runs it. The server matches the packages the application builds against as long as that version equals the `<EolentVersion>` in `Directory.Packages.props`: when you raise one, raise the other (the two lines are the place to compare; nothing checks them for you yet).
+- `DOTNET_NUGET_SIGNATURE_VERIFICATION=true` makes NuGet check the package signature, which NuGet skipped on macOS without it when this was tested; other platforms were not checked.
+- An application made from an earlier template has `{ "command": "eolent", "args": ["mcp"] }` instead: that needs the `eolent` tool installed and on the `PATH` where the agent runs. You can change it to the form above, with your application's Eolent version. With packages from a local feed, whose version is not on nuget.org, keep the `eolent mcp` form, with the `eolent` tool installed at the same version as the application's packages.
+- Claude Code reads `.mcp.json` when it starts in the folder. If the application was created during a session, continue that session in the application's folder (`claude -c`) to load the server.
+- Claude Code asks you to approve a project-scoped MCP server the first time you start it in a folder. Approve it only if you trust the folder. With the `dnx` form, approving it also means that starting the server downloads `Eolent.Cli` at the version named in `.mcp.json` from nuget.org (the first time) and runs it: `--yes` skips `dnx`'s own prompt. What checks that package is the exact version and NuGet's signature check (the `env` above); the release workflow of eolent-dotnet also attests each package it builds. The attestation covers the file of the release run, not the file nuget.org serves: nuget.org adds its repository signature (`.signature.p7s`), which changes the digest, so `gh attestation verify` on a package downloaded from nuget.org finds no attestation (checked on `Eolent.Cli` `0.2.0-alpha.2`, release run 46877918189, 2026-12-02, with the steps below: the run's file verified, the nuget.org file had no attestation, and the two had the same contents apart from `.signature.p7s`; every version is published by the same workflow, `release.yml` of eolent-dotnet, and nuget.org adds its signature to every package it accepts, so the same is expected for other versions, but only this one was checked). To check a version, here `Eolent.Cli` `0.2.0-alpha.2` (put your package and version in `PKG` and `VER`):
+  1. Find the release run of **the tag of the version you install**: `gh run list -R eolent/eolent-dotnet --workflow release.yml --branch v0.2.0-alpha.2 --json databaseId,headBranch,conclusion`. Take the run whose `headBranch` is exactly that tag and whose `conclusion` is `success`; a run of another tag attests other files.
+  2. Download its `packages` artifact into an empty folder: `gh run download <run> -R eolent/eolent-dotnet -n packages -D run`. The artifact holds two folders, `artifacts/` with the packages and `sbom/`, so the packages are in `run/artifacts/` (checked on run 46877918189).
+  3. Verify the run's file: `PKG=Eolent.Cli VER=0.2.0-alpha.2`, then `gh attestation verify run/artifacts/$PKG.$VER.nupkg --repo eolent/eolent-dotnet`.
+  4. Download the nuget.org file (the package id in lower case in the URL) and compare the contents, which are zip archives:
+
+     ```sh
+     id=$(echo "$PKG" | tr '[:upper:]' '[:lower:]')
+     curl -fsSL -o nuget.nupkg "https://api.nuget.org/v3-flatcontainer/$id/$VER/$id.$VER.nupkg"
+     unzip -q "run/artifacts/$PKG.$VER.nupkg" -d from-run && unzip -q nuget.nupkg -d from-nuget
+     rm from-nuget/.signature.p7s     # only the signature at the root, which nuget.org adds
+     diff -r from-run from-nuget && echo same
+     ```
+
+     `same` means the nuget.org file is the attested one plus nuget.org's signature. A failed command before `diff` (curl's HTTP error for a wrong package or version, `rm` finding no signature, `unzip` failing) is not a comparison result: check `PKG`, `VER` and the run, and start again in an empty folder. If `diff` prints anything, that is a difference: do not use that version, and report it ([SECURITY.md](../SECURITY.md)).
+- `apply_migrations` is **not** offered unless the server is started with `--allow-database` (`eolent mcp --allow-database`, or `"--allow-database"` added after `"mcp"` in the `args` of the `dnx` form). Leave it off and run `eolent migrations apply` yourself when you have looked at the migration.
 - The server runs on your machine with your permissions. It scaffolds code; it does not need credentials for a deployed system, and you should not give it any.
 
 Without the MCP server the same commands work from a shell, and `AGENTS.md` lists the tool beside each command. The server saves the agent from composing shell commands; it is not required.
@@ -67,7 +88,7 @@ This prompt is a starting point written for this page; it is not a measured reci
 
 ## Other agents
 
-Any agent that reads `AGENTS.md`, runs shell commands or speaks MCP can use the same surfaces. For an agent that reads neither `AGENTS.md` nor `CLAUDE.md`, put "read `AGENTS.md` first" in its own instruction file. For an MCP client other than Claude Code, add the server from `.mcp.json` in that client's configuration: the command is `eolent mcp`.
+Any agent that reads `AGENTS.md`, runs shell commands or speaks MCP can use the same surfaces. For an agent that reads neither `AGENTS.md` nor `CLAUDE.md`, put "read `AGENTS.md` first" in its own instruction file. For an MCP client other than Claude Code, add the server from `.mcp.json` in that client's configuration: use the command and arguments of the application's `.mcp.json` (the `dnx` form above, or `eolent mcp` with an installed tool).
 
 ## What this does not do
 

@@ -8,7 +8,7 @@
 #     -e EOLENT_TOKEN_HOST=... -e EOLENT_TOKEN_HOST_SWITCH=... \
 #     -v "$PWD/my-fixtures.json:/fixtures.json:ro" -e EOLENT_FIXTURES=/fixtures.json \
 #     eolent-conformance
-FROM node:22-alpine
+FROM node:25-alpine
 WORKDIR /conformance
 COPY conformance/lib ./lib
 COPY conformance/tests ./tests

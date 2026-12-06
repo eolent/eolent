@@ -1,0 +1,30 @@
+# Tooling contracts
+
+Contracts of the development tools that every stack ships, so an agent or a plugin works the same way whichever stack an application is built on.
+
+## The MCP tools of `eolent mcp` (`tools.v1.json`)
+
+[`tools.v1.json`](tools.v1.json) lists the tools that the development-time MCP server, `eolent mcp`, offers in answer to `tools/list`: for each tool its `name`, `description`, `inputSchema` (a JSON Schema of its arguments) and `annotations` (the MCP hints, such as `readOnlyHint` and `destructiveHint`). There are 12 tools: `list_modules`, `get_manifest`, `list_operations`, `search_docs`, `read_doc`, `get_module_guide`, `new_application`, `add_module`, `add_entity`, `add_migration`, `add_web_project` and `sync_web_client`.
+
+Every stack's server must offer these 12 tools, so the shared skill steps of the plugin call the same names with the same arguments on every stack.
+
+**Binding for every stack:**
+
+- each tool's `name`;
+- its `inputSchema`: the property names, each property's `type` and `default`, `required`, and the shape of nested objects (for example the items of `add_entity`'s `fields`);
+- its `annotations`.
+
+**Not binding:**
+
+- the `description` texts, of a tool and of its properties. They say what the tool does on that stack, and some are stack-specific: the file here comes from .NET, so `add_migration` speaks of an EF Core migration and `dotnet-ef`, which is not true on Kotlin. Each stack writes its own;
+- what a stack does with an input that does not apply to it: it may accept the input and ignore it, or refuse a value that does not apply, as long as its schema matches.
+
+The rules:
+
+- **Comparison.** Sort the server's `tools/list` result and this file by `name` (ordinal), remove from both the `description` key of each tool and every `description` keyword inside its `inputSchema` (at any depth, for example `inputSchema.properties.entity.description`), and compare what is left as JSON values, whatever the key order, whitespace or string escapes of the serializer: everything else, `inputSchema` and `annotations` included, must be equal. Only the `description` keyword is removed, not a property that happens to be called `description` (no tool in `v1` has one). `eolent-dotnet`, whose server produced this file, compares its whole result with a byte-identical copy, descriptions included.
+- **Not in `v1`: `apply_migrations`.** A server started with `--allow-database` also offers `apply_migrations`, a destructive tool that changes a database. It is outside this contract: it is not offered by default, and the contract is the list a server gives without that flag. `eolent-dotnet` has no approved file for it; its test checks in code that the tool is absent by default and, with the flag, present with `destructiveHint` true and `idempotentHint` false.
+- **Results are not in this file.** The tools declare no `outputSchema`, so this file fixes what a tool is called and what it takes, not the content of its result.
+- **Versioning.** The binding parts are only ever extended: a new tool or a new optional property. A rename or a removal, a changed type or a newly required property is a new version of the file (`tools.v2.json`) and a changelog entry in [`spec/README.md`](../README.md). Descriptions are fixed text in each server, never built from an application's files, so a file cannot rewrite what a tool claims to do.
+- **Where it is checked.** `eolent-dotnet` keeps a copy at `tests/Eolent.Cli.Tests/approved/tools.v1.json`, which its server's `tools/list` must match; its CI is to check that copy byte for byte against this file at the hub commit it pins (`build/hub-ref.txt`), from the eolent-dotnet pull request that follows this file's move (planned). `eolent-kotlin` is to check the binding parts of its server's `tools/list` against this file at the hub commit of its `hub-ref.txt`, from the pull request that adds its `eolent mcp` (K8e, planned). A change starts here; each stack then updates its server and its copy and bumps its pin.
+
+The file was moved here from `eolent-dotnet` unchanged (its first server, built on the official MCP C# SDK, produced it). It is serialized by that server, so some characters are written as escapes (for example `\u0027` for an apostrophe); a JSON parser reads them as the same text.
