@@ -2,7 +2,7 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { loadConfig, needs } from "../lib/config.mjs";
+import { loadConfig, needs, accessPath } from "../lib/config.mjs";
 import { request } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
@@ -38,7 +38,7 @@ describe("permissions", () => {
   });
 
   test("the access endpoint lists the caller's own permissions, sorted, and is not cacheable", async () => {
-    const res = await request(cfg, { path: "/api/v1/me/access", principal: "tenantA" });
+    const res = await request(cfg, { path: accessPath, principal: "tenantA" });
     assert.equal(res.status, 200);
     assert.equal(res.json.tenantId, cfg.fixtures.tenants.a.id);
     assert.ok(Array.isArray(res.json.permissions), "permissions must be an array");
@@ -52,7 +52,7 @@ describe("permissions", () => {
   });
 
   test("the access endpoint of a caller without the permission does not list it", { skip: limited || !permission }, async () => {
-    const res = await request(cfg, { path: "/api/v1/me/access", principal: "tenantALimited" });
+    const res = await request(cfg, { path: accessPath, principal: "tenantALimited" });
     assert.equal(res.status, 200);
     assert.ok(!res.json.permissions.includes(permission));
   });
