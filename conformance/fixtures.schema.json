@@ -28,11 +28,11 @@
         "tenantA": { "$ref": "#/$defs/principal" },
         "tenantB": { "$ref": "#/$defs/principal" },
         "host": {
-          "description": "Optional host principal that does not hold the tenant-switching permission.",
+          "description": "Optional host principal that does not hold the tenant-switching permission. It needs no tenant permission: the host tests call GET /api/v1/me/access.",
           "$ref": "#/$defs/principal"
         },
         "hostSwitch": {
-          "description": "Optional host principal that holds the tenant-switching permission.",
+          "description": "Optional host principal that holds the tenant-switching permission. It needs no tenant permission: the host tests call GET /api/v1/me/access.",
           "$ref": "#/$defs/principal"
         },
         "tenantALimited": {

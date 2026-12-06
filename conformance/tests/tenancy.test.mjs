@@ -12,6 +12,9 @@ const { collectionPath, createBody } = cfg.fixtures.resource;
 const tenantA = cfg.fixtures.tenants.a;
 const tenantB = cfg.fixtures.tenants.b;
 const hostSkip = needs(cfg, "host");
+// A host principal holds host permissions only (spec/permissions.md), so the host tests call the access endpoint, which is tenant-scoped and needs
+// no permission: a refusal can then come only from tenant resolution, not from a missing permission of the collection.
+const accessPath = "/api/v1/me/access";
 
 describe("tenancy isolation", () => {
   let created;
@@ -77,24 +80,25 @@ describe("tenancy isolation", () => {
   });
 
   test("a host principal without a tenant context gets TenantRequired", { skip: hostSkip || (cfg.deployment.fixedTenant && "the deployment has a fixed tenant") }, async () => {
-    const res = await request(cfg, { path: collectionPath, principal: "host" });
+    const res = await request(cfg, { path: accessPath, principal: "host" });
     assertProblem(res, { status: 400, code: "Eolent.TenantRequired" });
   });
 
   test("a host principal without the switching permission cannot send a tenant header", { skip: hostSkip }, async () => {
-    const res = await request(cfg, { path: collectionPath, principal: "host", headers: { "x-eolent-tenant": tenantA.id } });
+    const res = await request(cfg, { path: accessPath, principal: "host", headers: { "x-eolent-tenant": tenantA.id } });
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
   });
 
   test("a host principal naming a nonexistent tenant also gets Forbidden", { skip: hostSkip }, async () => {
-    const res = await request(cfg, { path: collectionPath, principal: "host", headers: { "x-eolent-tenant": randomUUID() } });
+    const res = await request(cfg, { path: accessPath, principal: "host", headers: { "x-eolent-tenant": randomUUID() } });
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
   });
 
   test("a host principal with the switching permission needs a tenant, and acts within the one it names", { skip: needs(cfg, "hostSwitch") || (cfg.deployment.fixedTenant && "the deployment has a fixed tenant") }, async () => {
-    const without = await request(cfg, { path: collectionPath, principal: "hostSwitch" });
+    const without = await request(cfg, { path: accessPath, principal: "hostSwitch" });
     assertProblem(without, { status: 400, code: "Eolent.TenantRequired" });
-    const within = await request(cfg, { path: collectionPath, principal: "hostSwitch", headers: { "x-eolent-tenant": tenantA.id } });
+    const within = await request(cfg, { path: accessPath, principal: "hostSwitch", headers: { "x-eolent-tenant": tenantA.id } });
     assert.equal(within.status, 200);
+    assert.equal(within.json?.tenantId, tenantA.id, "the access response must name the tenant the host principal acts within");
   });
 });

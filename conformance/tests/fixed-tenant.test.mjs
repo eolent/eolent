@@ -8,16 +8,19 @@ import { assertProblem } from "../lib/problem.mjs";
 
 const cfg = loadConfig();
 const { collectionPath } = cfg.fixtures.resource;
+// A host principal holds host permissions only (spec/permissions.md), so the host tests call the access endpoint, which is tenant-scoped and needs
+// no permission: a refusal can then come only from tenant resolution.
+const accessPath = "/api/v1/me/access";
 const on = !cfg.deployment.fixedTenant && "the deployment has no fixed tenant";
 
 describe("fixed tenant", () => {
   test("a host principal with the switching permission needs no tenant signal", { skip: on || needs(cfg, "hostSwitch") }, async () => {
-    const res = await request(cfg, { path: collectionPath, principal: "hostSwitch" });
+    const res = await request(cfg, { path: accessPath, principal: "hostSwitch" });
     assert.equal(res.status, 200, "the fixed tenant must be used, so TenantRequired never occurs");
   });
 
   test("a host principal without the switching permission is refused", { skip: on || needs(cfg, "host") }, async () => {
-    const res = await request(cfg, { path: collectionPath, principal: "host" });
+    const res = await request(cfg, { path: accessPath, principal: "host" });
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
   });
 

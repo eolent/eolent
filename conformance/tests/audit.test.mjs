@@ -12,6 +12,8 @@ const cfg = loadConfig();
 const { collectionPath, createBody, updateBody } = cfg.fixtures.resource;
 const tenantA = cfg.fixtures.tenants.a;
 const logPath = "/api/v1/audit-logs";
+// A host principal holds host permissions only (spec/permissions.md): the host tests call the access endpoint, which is tenant-scoped and needs no permission.
+const accessPath = "/api/v1/me/access";
 
 // Finds the entry with this trace id in tenant A's log, as tenant A's administrator.
 const findEntry = (traceId) =>
@@ -66,7 +68,7 @@ describe("audit", { skip: needs(cfg, "cap:audit") }, () => {
 
   test("a host principal acting within a tenant produces a tenantSwitch entry for that tenant", { skip: needs(cfg, "hostSwitch") }, async () => {
     const trace = newTrace();
-    const res = await request(cfg, { path: collectionPath, principal: "hostSwitch", headers: { "x-eolent-tenant": tenantA.id, traceparent: trace.header } });
+    const res = await request(cfg, { path: accessPath, principal: "hostSwitch", headers: { "x-eolent-tenant": tenantA.id, traceparent: trace.header } });
     assert.equal(res.status, 200);
     const entry = await findEntry(trace.traceId);
     assert.ok(entry, "no tenantSwitch entry appeared");
@@ -77,7 +79,7 @@ describe("audit", { skip: needs(cfg, "cap:audit") }, () => {
 
   test("a refused tenant switch produces a denied tenantSwitch entry in the named tenant's log", { skip: needs(cfg, "host") }, async () => {
     const trace = newTrace();
-    const res = await request(cfg, { path: collectionPath, principal: "host", headers: { "x-eolent-tenant": tenantA.id, traceparent: trace.header } });
+    const res = await request(cfg, { path: accessPath, principal: "host", headers: { "x-eolent-tenant": tenantA.id, traceparent: trace.header } });
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
     const entry = await findEntry(trace.traceId);
     assert.ok(entry, "no denied tenantSwitch entry appeared");
