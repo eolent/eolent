@@ -28,8 +28,9 @@ export const TOKENS = {
   "token-a": { id: "2c4e6a80-1f3b-4d5c-8e7a-9b0c1d2e3f40", tenant: TENANT_A, permissions: ALL },
   "token-b": { id: "3d5f7b91-2a4c-4e6d-9f8b-0c1d2e3f4051", tenant: TENANT_B, permissions: ALL },
   "token-a-limited": { id: "4e608ca2-3b5d-4f7e-8a9c-1d2e3f405162", tenant: TENANT_A, permissions: [] },
-  "token-host": { id: "5f719db3-4c6e-408f-9bad-2e3f40516273", tenant: null, level: "host", permissions: ALL },
-  "token-host-switch": { id: "60822ec4-5d7f-4190-8cbe-3f4051627384", tenant: null, level: "host", switch: true, permissions: ["Tenants.Tenants.Switch", ...ALL] }
+  // Host principals hold host permissions only (spec/permissions.md), never the collection's or the audit log's.
+  "token-host": { id: "5f719db3-4c6e-408f-9bad-2e3f40516273", tenant: null, level: "host", permissions: [] },
+  "token-host-switch": { id: "60822ec4-5d7f-4190-8cbe-3f4051627384", tenant: null, level: "host", switch: true, permissions: ["Tenants.Tenants.Switch"] }
 };
 
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

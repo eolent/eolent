@@ -47,6 +47,7 @@ Package names, namespaces, module names and version numbers are the first things
 | NuGet packages and .NET root namespace | `Eolent.<Module>` is the package that references a module's layers and is what applications install; the layer packages `Eolent.<Module>.<Layer>` are published separately where other modules need only a contract (for example `.Contracts`) | `Eolent.Kernel`, `Eolent.Identity`, `Eolent.Identity.Contracts` |
 | .NET projects of a module | `Eolent.<Module>.Domain`, `.Application`, `.Contracts`, `.Infrastructure`, `.Api` | `Eolent.Identity.Application` |
 | npm packages | `@eolent/<name>`, lowercase, hyphen-separated | `@eolent/core`, `@eolent/api-client` |
+| Maven artifacts and Kotlin packages ([ADR 0014](0014-kotlin-spring-implementation.md)) | group `com.eolentislabs.eolent`, artifacts `eolent-<name>`, packages `com.eolentislabs.eolent.<name>`; a module's layers are `eolent-<module>-domain`, `-application`, `-contracts`, `-infrastructure`, `-api` | `eolent-kernel`, `eolent-identity-application` |
 | Module name in the manifest | lowercase segments separated by dots (as defined by the manifest schema) | `identity`, `tenants` |
 | Entities | PascalCase, singular | `User`, `Role` |
 | Permissions | PascalCase segments separated by dots, by convention `Module.Resource.Action` | `Identity.Users.Create` |

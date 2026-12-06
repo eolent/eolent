@@ -21,7 +21,8 @@ Use a small number of repositories, split by toolchain and release cadence, with
 | `eolent/eolent-erp-sample-<stack>` | Applications built on add-on modules |
 | `eolent/eolent-claude-plugin` | The Claude Code plugin marketplace and the `eolent` plugin |
 | `eolent/.github` | Organisation profile and shared community files |
-| `eolent/eolent-node`, `eolent/eolent-java` | Added only after the specification is stable |
+| `eolent/eolent-kotlin` | Kotlin and Spring Boot implementation ([ADR 0014](0014-kotlin-spring-implementation.md)) |
+| `eolent/eolent-node` | Added only after the specification is stable |
 
 The flagship repository is language-neutral because the contract is the product. Implementations are named by language, so adding another does not force a rename.
 
