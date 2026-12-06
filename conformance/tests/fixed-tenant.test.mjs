@@ -2,15 +2,12 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { loadConfig, needs } from "../lib/config.mjs";
+import { loadConfig, needs, accessPath } from "../lib/config.mjs";
 import { request } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
 const cfg = loadConfig();
 const { collectionPath } = cfg.fixtures.resource;
-// A host principal holds host permissions only (spec/permissions.md), so the host tests call the access endpoint, which is tenant-scoped and needs
-// no permission: a refusal can then come only from tenant resolution.
-const accessPath = "/api/v1/me/access";
 const on = !cfg.deployment.fixedTenant && "the deployment has no fixed tenant";
 
 describe("fixed tenant", () => {

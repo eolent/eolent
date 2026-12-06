@@ -3,7 +3,7 @@
 import { test, describe, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { loadConfig, needs } from "../lib/config.mjs";
+import { loadConfig, needs, accessPath } from "../lib/config.mjs";
 import { request, listAll } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
@@ -12,9 +12,6 @@ const { collectionPath, createBody } = cfg.fixtures.resource;
 const tenantA = cfg.fixtures.tenants.a;
 const tenantB = cfg.fixtures.tenants.b;
 const hostSkip = needs(cfg, "host");
-// A host principal holds host permissions only (spec/permissions.md), so the host tests call the access endpoint, which is tenant-scoped and needs
-// no permission: a refusal can then come only from tenant resolution, not from a missing permission of the collection.
-const accessPath = "/api/v1/me/access";
 
 describe("tenancy isolation", () => {
   let created;

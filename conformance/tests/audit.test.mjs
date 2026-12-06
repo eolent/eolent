@@ -4,7 +4,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { loadConfig, needs } from "../lib/config.mjs";
+import { loadConfig, needs, accessPath } from "../lib/config.mjs";
 import { request, waitFor, newTrace } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
@@ -12,8 +12,6 @@ const cfg = loadConfig();
 const { collectionPath, createBody, updateBody } = cfg.fixtures.resource;
 const tenantA = cfg.fixtures.tenants.a;
 const logPath = "/api/v1/audit-logs";
-// A host principal holds host permissions only (spec/permissions.md): the host tests call the access endpoint, which is tenant-scoped and needs no permission.
-const accessPath = "/api/v1/me/access";
 
 // Finds the entry with this trace id in tenant A's log, as tenant A's administrator.
 const findEntry = (traceId) =>

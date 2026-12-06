@@ -47,3 +47,8 @@ export function needs(cfg, ...names) {
   const missing = names.filter((n) => (n.startsWith("cap:") ? !cfg.deployment.capabilities.includes(n.slice(4)) : !cfg.tokens[n]));
   return missing.length ? `not available in this run: ${missing.join(", ")}` : false;
 }
+
+// A host principal holds host permissions only (spec/permissions.md), so the host tests call the access endpoint, which is tenant-scoped and needs
+// no permission (spec/permissions.md, section 4): a refusal can then come only from tenant resolution, not from a missing permission of a collection.
+// If a deployment ever gates this endpoint further, the host tests fail rather than skip, so the change is noticed.
+export const accessPath = "/api/v1/me/access";
