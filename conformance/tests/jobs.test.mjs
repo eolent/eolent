@@ -60,15 +60,22 @@ describe("jobs", { skip: needs(cfg, "cap:jobs") }, () => {
   });
 
   test("starting a job that has a run in progress returns 409 Jobs.Runs.AlreadyRunning", async () => {
-    const first = await start(jobs.slow, "tenantA");
-    assert.equal(first.status, 202, `starting the slow job: ${first.status} ${first.text.slice(0, 200)}`);
-    const second = await start(jobs.slow, "tenantA");
-    assertProblem(second, { status: 409, code: "Jobs.Runs.AlreadyRunning" });
-    // The slow job of another tenant is not in progress, so tenant B can start its own.
-    const other = await start(jobs.slow, "tenantB");
-    assert.equal(other.status, 202, `tenant B's run must not be blocked by tenant A's: ${other.status}`);
-    await finished(first.json.id, "tenantA");
-    await finished(other.json.id, "tenantB");
+    const started = [];
+    try {
+      const first = await start(jobs.slow, "tenantA");
+      assert.equal(first.status, 202, `starting the slow job: ${first.status} ${first.text.slice(0, 200)}`);
+      started.push([first.json.id, "tenantA"]);
+      const second = await start(jobs.slow, "tenantA");
+      if (second.status === 202) started.push([second.json.id, "tenantA"]);
+      assertProblem(second, { status: 409, code: "Jobs.Runs.AlreadyRunning" });
+      // The slow job of another tenant is not in progress, so tenant B can start its own.
+      const other = await start(jobs.slow, "tenantB");
+      if (other.status === 202) started.push([other.json.id, "tenantB"]);
+      assert.equal(other.status, 202, `tenant B's run must not be blocked by tenant A's: ${other.status}`);
+    } finally {
+      // Every run started here ends before the next test, also when an assertion failed.
+      for (const [id, principal] of started) await finished(id, principal);
+    }
   });
 
   test("starting a job without its run permission returns 403 Forbidden", async () => {
@@ -137,7 +144,7 @@ describe("jobs", { skip: needs(cfg, "cap:jobs") }, () => {
   });
 
   test("a holiday override of one tenant is not seen by another", async () => {
-    const res = await request(cfg, { method: "POST", path: "/api/v1/holidays", principal: "tenantA", body: { date: "2027-12-30", calendar: "workingDays", kind: "add" } });
+    const res = await request(cfg, { method: "POST", path: "/api/v1/holidays", principal: "tenantA", body: { date: "2027-12-30", calendar: "workingDays:CZ", kind: "add" } });
     assert.equal(res.status, 201, `creating the override: ${res.status} ${res.text.slice(0, 200)}`);
     const own = await request(cfg, { path: "/api/v1/holidays", principal: "tenantA" });
     assert.ok(own.json?.items?.some((h) => h.id === res.json.id), "the tenant does not list its own override");

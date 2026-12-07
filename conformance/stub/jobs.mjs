@@ -25,6 +25,8 @@ const JOBS = {
   "Conformance.Jobs.HostTouch": { tenancy: "host", runPermission: "Conformance.Jobs.HostRun", durationMs: 50, maxAttempts: 1 }
 };
 const NIL = "00000000-0000-0000-0000-000000000000";
+// The built-in calendars of spec/jobs.md, section 6; the stub registers no calendars of its own.
+const CALENDARS = new Set(["workingDays", "workingDays:CZ", "workingDays:US"]);
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 
 // Which path a request names, or undefined when it is not the jobs module's.
@@ -108,7 +110,7 @@ export function createJobs({ fault, record }) {
         }
         const errors = [];
         if (!dateRe.test(body?.date ?? "")) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/date", detail: "A date, YYYY-MM-DD." });
-        if (typeof body?.calendar !== "string" || body.calendar === "") errors.push({ code: "Eolent.Validation.Required", pointer: "/calendar", detail: "Required." });
+        if (!CALENDARS.has(body?.calendar)) errors.push({ code: "Eolent.Validation.UnknownValue", pointer: "/calendar", detail: "Not a calendar of the deployment." });
         if (!["add", "remove"].includes(body?.kind)) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/kind", detail: "add or remove." });
         if (errors.length) return validation(errors);
         const h = { id: randomUUID(), tenantId: tenant, date: body.date, calendar: body.calendar, kind: body.kind };
