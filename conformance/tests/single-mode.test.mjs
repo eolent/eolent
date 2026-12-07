@@ -58,11 +58,11 @@ describe("single mode", { skip: !single && "the deployment is multi" }, () => {
   });
 
   test("no host-only operation is served", { skip: !hostOnly.length && "the fixtures name no deployment.hostOnlyPaths" }, async () => {
+    // With a token only: the contract does not say whether an unauthenticated request to a path that is not served
+    // gets 404 or 401 (spec/error-format.md requires 404 for an unknown path, and the suite checks it with a token).
     for (const path of hostOnly) {
-      for (const principal of ["tenantA", undefined]) {
-        const res = await request(cfg, { path, principal });
-        assertProblem(res, { status: 404, code: "Eolent.NotFound" });
-      }
+      const res = await request(cfg, { path, principal: "tenantA" });
+      assertProblem(res, { status: 404, code: "Eolent.NotFound" });
     }
   });
 });
