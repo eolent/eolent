@@ -54,3 +54,13 @@ test("job durations are ISO 8601", () => {
   assert.equal(validate(withJob({ name: "X.A.B", tenancy: "host", timeout: "PT" })), false);
   assert.equal(validate(withJob({ name: "X.A.B", tenancy: "host", timeout: "P" })), false);
 });
+
+const withSetting = (setting) => ({ manifestVersion: "0.2", name: "x", version: "0.1.0", settings: [setting] });
+
+test("a secret setting is global or tenant and has no default (ADR 0020)", () => {
+  assert.equal(validate(withSetting({ name: "X.Register.ApiKey", valueType: "secret", scope: "tenant" })), true);
+  assert.equal(validate(withSetting({ name: "X.Register.ApiKey", valueType: "secret" })), true);
+  assert.equal(validate(withSetting({ name: "X.Register.ApiKey", valueType: "secret", scope: "user" })), false);
+  assert.equal(validate(withSetting({ name: "X.Register.ApiKey", valueType: "secret", default: "abc" })), false);
+  assert.equal(validate(withSetting({ name: "X.Register.Url", valueType: "string", scope: "user", default: "https://example.org" })), true);
+});

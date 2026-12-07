@@ -127,7 +127,7 @@ The conformance suite checks, through the API, against the conformance stub and 
 - starting a job creates one run; a second request with the same `Idempotency-Key` returns the first run;
 - starting a job that has a run in progress returns `409 Jobs.Runs.AlreadyRunning`; starting one without its `runPermission` returns `403`;
 - a principal of tenant A sees no runs of tenant B, and gets `404` for a run of tenant B by its identifier;
-- runs of `host` jobs are not listed and not reachable for tenant principals;
+- runs of `host` jobs are not listed and not reachable for tenant principals, also in a `single` deployment;
 - a run of a `perTenant` job leaves an audit entry in its tenant with `actor.type` `system` and `x-component` naming the job;
 - a job that fails every attempt ends `failed` after `maxAttempts` attempts and publishes `jobs.run.failed`;
 - a holiday override of tenant A does not change the working days of tenant B;

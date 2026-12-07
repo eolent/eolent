@@ -133,7 +133,7 @@ Rules:
 - for `create`, `changes` contains one item per property that has a value, with `new` only, except that a secret property is recorded with `redacted` `true` and no `new`
 - for `update`, `changes` contains one item per property whose value changed, and none for a property whose value did not change
 - for `delete` and `restore`, `changes` MAY be absent. A soft delete is recorded as `delete` and its restore as `restore`
-- a property MUST be recorded with `redacted` `true`, never with its value, when its name, compared without case, ends with `password`, `secret`, `token`, `apikey` or `privatekey`, and also when the entity lists it in `sensitiveProperties` in the manifest. An implementation MAY treat more properties as secret
+- a property MUST be recorded with `redacted` `true`, never with its value, when its name, compared without case, ends with `password`, `secret`, `token`, `apikey` or `privatekey`, and also when the entity lists it in `sensitiveProperties` in the manifest. The change of a setting whose `valueType` is `secret` is always recorded with `redacted` `true`, whatever its name ([settings contract](settings.md), section 2). An implementation MAY treat more properties as secret
 - `path` uses the property names of the API representation, not storage names, so entries read the same in every implementation
 
 An implementation MAY cap the number of items in one entry. When it does, it sets the entry property `changesTruncated` to `true`, as the error format does with `errorsTruncated`; otherwise the property is absent and the list is complete.
