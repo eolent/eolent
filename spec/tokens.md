@@ -28,7 +28,7 @@ The names below are the defaults. An implementation MAY let a deployment rename 
 | `aud` | yes | no | The deployment's audience |
 | `exp` | yes | no | Expiry |
 | `iat` | with `groups` | no | Issue time. Required in a token that has the `groups` claim: it orders tokens for assignments from groups (newest token wins, [permission contract](permissions.md) section 2) and bounds their lifetime (section 4). A token with `groups` and no `iat` is refused with `401` |
-| `tenant_id` | for a tenant principal | yes | The tenant a tenant principal belongs to ([tenancy contract](tenancy.md) section 2). Always present for a tenant principal, also in a deployment with a fixed tenant; absent for a host principal |
+| `tenant_id` | for a tenant principal in a `multi` deployment | yes | The tenant a tenant principal belongs to ([tenancy contract](tenancy.md) section 2). In a `multi` deployment: always present for a tenant principal, also with a fixed tenant; absent for a host principal. In a `single` deployment ([tenancy contract](tenancy.md) section 2a) it MAY be absent, and a value other than the built-in tenant is refused with `401` |
 | `principal_type` | no | no | `agent` for an agent acting for a user; absent or `user` otherwise |
 | `on_behalf_of` | with `principal_type` `agent` | no | The user the agent acts for |
 | `email` | no | yes | The person's e-mail address, used to accept an invitation |
@@ -47,7 +47,7 @@ Permissions are never carried in a token. Groups are an input to role assignment
 
 ## 5. Service-to-service calls
 
-A service that calls the application for a person forwards a token issued for that person, or uses an agent token (`principal_type` `agent`, `on_behalf_of` the user). A service that acts as itself uses a token of a host principal. There is no credential that lets a caller choose the user it acts as.
+A service that calls the application for a person forwards a token issued for that person, or uses an agent token (`principal_type` `agent`, `on_behalf_of` the user). A service that acts as itself uses a token of a host principal, or, in a `single` deployment, which has no host principals, a token of its own principal of the built-in tenant. There is no credential that lets a caller choose the user it acts as.
 
 ## 6. Conformance
 
@@ -55,4 +55,5 @@ The conformance suite checks, against a running backend, that:
 
 - a token with a wrong signature, a wrong issuer, a wrong audience or a past expiry is refused with `401 Eolent.Unauthenticated`
 - a token with a present but malformed `tenant_id` or `principal_type` is refused with `401`
+- in a `single` deployment, a token without `tenant_id` is accepted and a token whose `tenant_id` is not the built-in tenant is refused with `401`
 - a request that sends a credential only as a cookie or another header, with no bearer token, is treated as unauthenticated

@@ -64,6 +64,14 @@ test("operation tenancy must match its entity", () => {
   assert.match(problems((m) => (m.entities[0].tenancy = "none"))[0], /but its entity/);
 });
 
+test("a boundTenant entity has tenantScoped operations", () => {
+  assert.deepEqual(problems((m) => (m.entities[0].tenancy = "boundTenant")), []);
+  assert.match(problems((m) => {
+    m.entities[0].tenancy = "boundTenant";
+    m.operations[0].tenancy = "none";
+  })[0], /but its entity .* has "boundTenant"/);
+});
+
 test("cyclic permission parents are reported without hanging", () => {
   assert.match(problems((m) => (m.permissions[0].parent = "BillingCore.Invoices.Read")).join("\n"), /cyclic parent chain/);
 });

@@ -68,7 +68,12 @@ export function checkManifest(m) {
     if (o.entity !== undefined) {
       const ent = entityList.get(o.entity);
       if (!ent) out.push(`operation "${o.operationId}" names undeclared entity "${o.entity}"`);
-      else if ((ent.tenancy ?? "tenantScoped") !== (o.tenancy ?? "tenantScoped")) out.push(`operation "${o.operationId}" has tenancy "${o.tenancy ?? "tenantScoped"}" but its entity "${o.entity}" has "${ent.tenancy ?? "tenantScoped"}"`);
+      else {
+        // A boundTenant entity (ADR 0017) is tenant data without a tenant column: its operations are tenantScoped.
+        const entityTenancy = ent.tenancy ?? "tenantScoped";
+        const expected = entityTenancy === "boundTenant" ? "tenantScoped" : entityTenancy;
+        if (expected !== (o.tenancy ?? "tenantScoped")) out.push(`operation "${o.operationId}" has tenancy "${o.tenancy ?? "tenantScoped"}" but its entity "${o.entity}" has "${entityTenancy}"`);
+      }
     }
   }
   for (const t of m.agentTools ?? []) {

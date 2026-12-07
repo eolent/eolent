@@ -14,6 +14,7 @@ rules:
 
 - **Status:** Accepted
 - **Date:** 2026-11-19
+- **Amended:** 2026-12-07 by [ADR 0017](0017-single-and-multi-tenant-deployments.md): deployments are `single` or `multi`, and bound-tenant entities are isolated by comparing the current tenant with the bound tenant, in every isolation mode
 - **Amended:** 2026-12-01, context: the tier 1 databases named here are those of `eolent-dotnet`; tiers are per implementation ([ADR 0014](0014-kotlin-spring-implementation.md))
 
 ## Context
