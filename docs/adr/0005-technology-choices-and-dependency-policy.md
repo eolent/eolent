@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-18
+- **Amended:** 2026-12-07, job engine row and licence check table: Eolent's own scheduler on both stacks instead of Quartz.NET ([ADR 0019](0019-background-jobs-and-the-scheduler.md)); Quartz.NET is not used
 - **Amended:** 2026-12-01, rule 1: a second kind of named exception, for the Jakarta EE API jars that a JVM implementation needs at run time ([ADR 0014](0014-kotlin-spring-implementation.md)); the JVM licence table is in ADR 0014
 - **Amended:** 2026-11-20, rule 4: the re-check step moved into the release checklist, and each code repository must run a licence scan in CI from its bootstrap
 - **Amended:** 2026-11-20, licence check table: rows for the kernel's JSON Schema validator (adopted), its dependency injection packages (adopted) and JsonSchema.Net (rejected)
@@ -47,7 +48,7 @@
 | Concern | Decision | Exit option |
 |---|---|---|
 | Domain events, outbox, job scheduling | Own small abstractions in the kernel (domain event publisher, transactional outbox, job scheduler interface) | Nothing to exit: the code is ours. A broker or bus can be added behind the same interfaces |
-| Job engine behind the scheduler interface | Quartz.NET | Another engine behind the scheduler interface, for example a database-polling worker written for Eolent |
+| Job engine behind the scheduler interface | Eolent's own scheduler on both stacks: each occurrence is claimed by a unique insert of its run row ([ADR 0019](0019-background-jobs-and-the-scheduler.md); it was Quartz.NET until 2026-12-07) | Another engine behind the scheduler interface, for example Quartz.NET |
 | Message broker integration | Not part of the kernel. An optional module may be added later, for example on Wolverine | Optional and separate, so no core change is needed |
 | Authentication | OpenIddict embedded in the identity module by default | Any OIDC/JWT-compliant provider, such as Keycloak, Microsoft Entra ID or ZITADEL, because Eolent validates standard tokens only |
 | Reference identity provider (reference setup only) | ZITADEL ([AGPL-3.0](https://github.com/zitadel/zitadel/blob/main/LICENSE)), planned as a separate service started from the compose file of the reference setup (plan item GL4a, not yet built), with a planned organisation, users, roles and client. An organisation is to map to a tenant: the setup's claim mapping is planned to give the tokens the `tenant_id` claim that [the tenancy spec](../../spec/tenancy.md) asks for, whose value is the **Eolent tenant id** (the tenant's UUID), not ZITADEL's own organisation id; the mapping from organisation to tenant id is part of the reference setup. No Eolent package depends on ZITADEL, references its code or its client libraries, or is distributed with it; Eolent validates standard OIDC/JWT tokens only | Any OIDC/JWT provider (Keycloak, Microsoft Entra ID, Auth0 or another) that can put the same claims into a token; only the compose file and the claim mapping of the reference setup change, no package does |
@@ -71,7 +72,7 @@ Checked against the licence metadata published on NuGet and npm for the latest s
 
 | Library | Version checked | Licence found | Status |
 |---|---|---|---|
-| Quartz.NET | 4.7.3 | Apache-2.0 | Adopted |
+| Quartz.NET | 4.7.3 | Apache-2.0 | Not used ([ADR 0019](0019-background-jobs-and-the-scheduler.md)); the licence would permit it |
 | OpenIddict | 7.9.0 | Apache-2.0 | Adopted |
 | FluentValidation | 12.2.0 | Apache-2.0 | Adopted |
 | Serilog | 4.4.0 | Apache-2.0 | Adopted |
