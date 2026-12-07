@@ -287,7 +287,7 @@
             },
             "timeZone": { "description": "IANA time zone name.", "type": "string", "default": "UTC" },
             "calendar": {
-              "description": "\"workingDays\", \"workingDays:<country>\" (ISO 3166-1 alpha-2) or a calendar the application registers (spec/jobs.md, section 6).",
+              "description": "\"workingDays\", \"workingDays:<country>\" (ISO 3166-1 alpha-2) or a calendar the application registers (spec/jobs.md, section 6). Names starting with workingDays are reserved for the built-in calendars; the manifest checks enforce it.",
               "type": "string",
               "pattern": "^[a-z][A-Za-z0-9]*(:[A-Za-z0-9-]+)?$"
             }

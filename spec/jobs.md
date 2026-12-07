@@ -44,7 +44,7 @@ A module declares its jobs in the manifest's `jobs` array ([module.schema.json](
 | `missedRuns` | no | `runOnce` (default) or `skip`: what happens to occurrences that fell while no instance of the application was running (section 3) |
 | `runPermission` | no | A permission declared by the same module that lets a person start the job (section 5). Its `scope` MUST be `host` for a `host` job and `tenant` for a `perTenant` or `boundTenant` job. Without it, people cannot start the job |
 
-The manifest checks (`scripts/manifest-checks.mjs`) enforce the name prefix, unique names within a module, and that `runPermission` is declared in the module with the scope that matches `tenancy`.
+The manifest checks (`scripts/manifest-checks.mjs`) enforce the name prefix, unique names within a module, that `runPermission` is declared in the module with the scope that matches `tenancy`, and that a calendar whose name starts with `workingDays` is one of the built-in calendars of section 6.
 
 ## 3. Schedules
 
@@ -75,13 +75,13 @@ Every occurrence is a **run**: a row of the jobs module.
 
 Rules:
 
-- **One run per occurrence.** For a scheduled job the key of a run is (job, tenant, `scheduledAt`). However many instances the application has, each key has at most one run. An instance claims an occurrence by inserting its run under a unique constraint on that key; an instance whose insert fails does not run it. A run started by a person or by code has its own key.
+- **One run per occurrence.** For a scheduled job the key of a run is (job, `tenantKey`, `scheduledAt`). `tenantKey` is the run's tenant id, or the nil UUID for a `host` job: it is never NULL, because unique constraints treat NULL differently on different databases (two NULLs are distinct on PostgreSQL and MySQL), so a NULL tenant would let two instances claim the same host occurrence. The nil UUID is never a tenant's id ([tenancy contract](tenancy.md), section 2a). However many instances the application has, each key has at most one run. An instance claims an occurrence by inserting its run under a unique constraint on that key; an instance whose insert fails does not run it. A run started by a person or by code has its own key.
 - **Attempts stay on the run.** A retry, and the takeover of an attempt whose instance stopped (detected by a heartbeat older than the job's `timeout`), are changes of the same run that succeed only when its `status` and `attempt` still have the values the instance read, so two instances never run the same attempt. A history of attempts, where kept, is a child of the run, never a second run.
 - **No overlap.** At most one run of a job per tenant (or one for a `host` job) is `running` or `retryWaiting` at a time. A scheduled occurrence that falls while one is is recorded as `skipped`. A person who starts a job in that state gets `409 Jobs.Runs.AlreadyRunning`.
-- **Suspended tenants.** A `perTenant` job gets no run for a tenant whose status is `suspended`. A tenant created after an occurrence gets runs from the next one.
+- **Suspended tenants.** A `perTenant` or `boundTenant` job gets no scheduled run for a tenant whose status is `suspended`. Starting a run by hand is a `tenantScoped` operation, so in a suspended tenant it follows the [tenancy contract](tenancy.md): a tenant user gets `Eolent.TenantSuspended`, and only a host principal acting within the tenant through the switching permission (section 2 of that contract) can start one, for example to repair data before the tenant is reactivated. A tenant created after an occurrence gets runs from the next one.
 - **Failure.** After the last failed attempt the run is `failed` and the event of section 7 is published.
 - **Retention.** Runs are removed after a period the deployment configures, by the jobs module's own `host` job `Jobs.Runs.Prune`.
-- **`single` deployments** ([tenancy contract](tenancy.md), section 2a). `perTenant` and `boundTenant` jobs run once, in the built-in tenant. `host` jobs run as in a `multi` deployment. Because there are no host principals, the host operations of section 5 are not offered: the runs of `host` jobs are listed by the tenant operations under `Jobs.Runs.Read`, and `host` jobs cannot be started or paused by a person.
+- **`single` deployments** ([tenancy contract](tenancy.md), section 2a). `perTenant` and `boundTenant` jobs run once, in the built-in tenant. `host` jobs run as in a `multi` deployment. Because there are no host principals, the host operations of section 5 are not offered, and the tenant operations do not list or reach `host` jobs or their runs either, as in a `multi` deployment. `host` jobs cannot be started or paused by a person; their failures are still published as `jobs.host-run.failed` and visible in the logs and traces.
 
 ## 5. The jobs module
 
@@ -110,8 +110,8 @@ The platform module `jobs` ([example manifest](examples/jobs.module.json)) owns 
 | `workingDays:CZ` | Monday to Friday, without the public holidays of Czechia |
 | `workingDays:US` | Monday to Friday, without the United States federal holidays on their observed days (a holiday on a Saturday is observed on the Friday before, on a Sunday on the Monday after). State holidays are not included |
 
-- Country codes are ISO 3166-1 alpha-2. More countries are added to this table as implementations support them; an implementation MUST support every calendar in the table.
-- The public holidays of each country in the table come from the conformance data for the current and the next year, and every implementation MUST give exactly those days. The implementations take the data from a maintained library and check it against those lists in their tests.
+- Country codes are ISO 3166-1 alpha-2. More countries are added to this table as implementations support them; an implementation MUST support every calendar in the table. Names that start with `workingDays` are reserved for this table: the manifest checks reject any other such name.
+- The public holidays of each country in the table, for the current and the next year, are pinned in the conformance data, and every implementation MUST give exactly those days. The implementations take the data from a maintained library and check it against those lists in their tests. The lists are added with the conformance tests of section 8, before the first implementation of this contract, and are extended each year.
 - **Application calendars.** An application MAY register further calendars in code, with names of the form `<name>` or `<name>:<qualifier>` (letters, digits, and hyphens in the qualifier) that do not start with `workingDays`. A manifest that names a calendar the application does not register fails at startup, not at the first occurrence.
 - **Holiday overrides.** The entity `Holiday` of the jobs module (tenant-scoped) has `date`, `calendar` and `kind` (`add`: the day is not a working day; `remove`: the day is a working day although the calendar says otherwise). An override applies to the runs of `perTenant` and `boundTenant` jobs in its tenant. `host` jobs use the calendars without tenant overrides.
 

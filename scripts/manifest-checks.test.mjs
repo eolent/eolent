@@ -115,4 +115,8 @@ test("job names, duplicates and run permissions (ADR 0019)", () => {
   assert.match(withJobs((m) => (m.jobs[0].runPermission = "BillingCore.HostJobs"))[0], /must be "tenant"/);
   assert.match(withJobs((m) => (m.jobs[1].runPermission = "BillingCore.Jobs"))[0], /must be "host"/);
   assert.match(withJobs((m) => (m.jobs[2].runPermission = "BillingCore.HostJobs"))[0], /must be "tenant"/);
+  assert.deepEqual(withJobs((m) => (m.jobs[0].schedule = { cron: "0 6 * * *", calendar: "workingDays:US" })), []);
+  assert.deepEqual(withJobs((m) => (m.jobs[0].schedule = { cron: "0 6 * * *", calendar: "plantShifts:north" })), []);
+  assert.match(withJobs((m) => (m.jobs[0].schedule = { cron: "0 6 * * *", calendar: "workingDays:DE" }))[0], /reserved for the built-in calendars/);
+  assert.match(withJobs((m) => (m.jobs[0].schedule = { cron: "0 6 * * *", calendar: "workingDaysX" }))[0], /reserved for the built-in calendars/);
 });

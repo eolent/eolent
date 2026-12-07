@@ -11,6 +11,9 @@ function camelModule(name) {
   const joined = name.split(/[.-]/).filter(Boolean).map((p, i) => (i === 0 ? p : p[0].toUpperCase() + p.slice(1))).join("");
   return joined;
 }
+// The built-in working-day calendars of spec/jobs.md, section 6.
+const BUILT_IN_CALENDARS = new Set(["workingDays", "workingDays:CZ", "workingDays:US"]);
+
 export function checkManifest(m) {
   const out = [];
   const prefix = pascalModule(m.name) + ".";
@@ -89,6 +92,8 @@ export function checkManifest(m) {
   }
   // A job's run permission is declared here, with the scope that matches the job's tenancy (spec/jobs.md, section 2).
   for (const j of m.jobs ?? []) {
+    const cal = j.schedule?.calendar;
+    if (cal !== undefined && cal.startsWith("workingDays") && !BUILT_IN_CALENDARS.has(cal)) out.push(`job "${j.name}" names calendar "${cal}"; names starting with "workingDays" are reserved for the built-in calendars (${[...BUILT_IN_CALENDARS].join(", ")})`);
     if (j.runPermission === undefined) continue;
     const p = perms.get(j.runPermission);
     if (!p) {
