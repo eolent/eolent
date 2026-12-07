@@ -12,7 +12,7 @@ rules:
   - id: ADR-0022-R3
     severity: error
     appliesTo: ['src/**/*.cs', 'src/**/*.kt']
-    text: A credential set at global scope or in the deployment's configuration must not be sent to an outside address that a tenant can set.
+    text: A credential set at global scope or in the deployment's configuration, a stored connection of a person, or a token obtained by token exchange for a person must not be sent to an outside address that a tenant can set.
   - id: ADR-0022-R4
     severity: error
     appliesTo: ['packages/**/src/**/*.ts', 'packages/**/src/**/*.tsx', 'apps/**/src/**/*.ts', 'apps/**/src/**/*.tsx']
@@ -38,9 +38,9 @@ Today the browser holds the person's access token for the application ([token co
 
 3. **The application's access token stays with the application.** It is sent only to the application's own API, with one exception: as the subject token of an OAuth 2.0 token exchange ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693)) at the token endpoint of the issuer that issued it. The issuer is not another audience: it already holds what the token says. A call that needs the person's identity at another service uses a token issued for that service.
 
-4. **Three server credentials.** The server authenticates to an outside service with (a) the application's own credential, a secret setting, when the service does not decide by person; (b) a token for that service obtained by token exchange, with the person as subject and the application as actor, when the identity provider supports it and the service decides by person; or (c) a stored connection per person, the refresh token of the person's consent kept encrypted like a secret setting, for a service that does not trust the application's identity provider. The application's own credential plus a user id it chooses is never used to act for a person.
+4. **Three server credentials.** The server authenticates to an outside service with (a) the application's own credential, a secret setting, when the service does not decide by person; (b) a token for that service obtained by token exchange, with the person as subject and the application as actor, when the identity provider supports it and the service decides by person; or (c) a stored connection per person, for a service that does not trust the application's identity provider. The application's own credential plus a user id it chooses is never used to act for a person. A stored connection is a row of the module that owns it, not a setting (the settings contract has no per-person secrets): the person sees and revokes it, and its refresh token is encrypted with the same key ring and kept out of API responses, logs, traces, events, audit entries and errors under the same rules as a secret setting ([settings contract](../../spec/settings.md) section 2).
 
-5. **A credential goes only to an address set at the same scope or above.** A credential set at global scope, or in the deployment's configuration, is sent only to an address that tenants cannot change. A tenant that sets an address uses its own tenant credential with it. The address checks of ADR 0021 (decision 5) apply on top; they stop internal targets, not public hosts.
+5. **A credential goes only to an address that whoever could misuse it cannot change.** A credential set at global scope, or in the deployment's configuration, is sent only to an address that tenants cannot change. A person's credentials (a stored connection, or a token obtained by exchange for that person) are also sent only to an address that tenants cannot change, from the deployment's configuration or a global setting, since a tenant administrator who could set the address would receive the credentials of every person of the tenant. A tenant that sets an address uses only its own tenant credential with it. The address checks of ADR 0021 (decision 5) apply on top; they stop internal targets, not public hosts.
 
 6. **No generic proxy.** There is no operation that forwards a request to an address or with a body chosen by its caller. Each use is its own operation that names what to look up, never where to call.
 
