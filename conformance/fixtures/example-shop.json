@@ -36,6 +36,8 @@
     "source": { "tokenEnv": "EOLENT_TOKEN_EXTERNAL", "subject": "conformance-external-member", "resource": "widgets", "verb": "create", "permission": "Widgets.Widgets.Create" }
   },
   "deployment": {
+    "tenancy": "multi",
+    "hostOnlyPaths": ["/api/v1/tenants"],
     "fixedTenant": false,
     "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants"],
     "culture": "cs"
