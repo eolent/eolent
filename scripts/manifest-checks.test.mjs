@@ -96,3 +96,27 @@ test("a tenant-scoped parent may group host-scoped children", () => {
   m.permissions[0].scope = "tenant";
   assert.deepEqual(checkManifest(m), []);
 });
+
+test("job names, duplicates and run permissions (ADR 0019)", () => {
+  const withJobs = (mutate) =>
+    problems((m) => {
+      m.permissions.push({ name: "BillingCore.Jobs", scope: "tenant" }, { name: "BillingCore.HostJobs", scope: "host" });
+      m.jobs = [
+        { name: "BillingCore.Reminders.Send", tenancy: "perTenant", runPermission: "BillingCore.Jobs" },
+        { name: "BillingCore.Archive.Prune", tenancy: "host", runPermission: "BillingCore.HostJobs" },
+        { name: "BillingCore.Ledger.Close", tenancy: "boundTenant" }
+      ];
+      mutate(m);
+    });
+  assert.deepEqual(withJobs(() => {}), []);
+  assert.match(withJobs((m) => (m.jobs[0].name = "Other.Reminders.Send"))[0], /job "Other.Reminders.Send" must start with "BillingCore\."/);
+  assert.match(withJobs((m) => m.jobs.push({ ...m.jobs[0] }))[0], /duplicate job/);
+  assert.match(withJobs((m) => (m.jobs[0].runPermission = "BillingCore.Nope"))[0], /undeclared permission/);
+  assert.match(withJobs((m) => (m.jobs[0].runPermission = "BillingCore.HostJobs"))[0], /must be "tenant"/);
+  assert.match(withJobs((m) => (m.jobs[1].runPermission = "BillingCore.Jobs"))[0], /must be "host"/);
+  assert.match(withJobs((m) => (m.jobs[2].runPermission = "BillingCore.HostJobs"))[0], /must be "tenant"/);
+  assert.deepEqual(withJobs((m) => (m.jobs[0].schedule = { cron: "0 6 * * *", calendar: "workingDays:US" })), []);
+  assert.deepEqual(withJobs((m) => (m.jobs[0].schedule = { cron: "0 6 * * *", calendar: "plantShifts:north" })), []);
+  assert.match(withJobs((m) => (m.jobs[0].schedule = { cron: "0 6 * * *", calendar: "workingDays:DE" }))[0], /reserved for the built-in calendars/);
+  assert.match(withJobs((m) => (m.jobs[0].schedule = { cron: "0 6 * * *", calendar: "workingDaysX" }))[0], /reserved for the built-in calendars/);
+});
