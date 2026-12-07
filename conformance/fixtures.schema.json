@@ -79,7 +79,7 @@
         "createBody": { "description": "A body that creates a row. Use {marker} in a string property so the row can be recognised in a list.", "type": "object" },
         "tableKey": { "description": "The table's own primary key column, in snake case as in the database. It must never appear in the API; the tests also look for its camelCase form.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
         "reference": {
-          "description": "A property of the entity that refers to another imported entity, and that entity's collection. The bound tenant must have at least one row there.",
+          "description": "A property of the entity that refers to another imported entity of the same module, and that entity's collection. Like every imported entity (ADR 0018, decision 6), it is bound to boundTenant, and the tests check that tenant B's list of it is empty too. The bound tenant must have at least one row there.",
           "type": "object",
           "required": ["property", "collectionPath"],
           "additionalProperties": false,
