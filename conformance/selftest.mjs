@@ -14,9 +14,11 @@ import { createPermissionService } from "./permission-service/server.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const expectations = JSON.parse(readFileSync(join(here, "selftest-expectations.json"), "utf8"));
 const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v]) => [k, v === "$shape" ? expectations.shapeTests : v]));
+// Faults of a single deployment run against the stub with --single and the fixtures example-single.
+const singleFaults = expectations.singleFaults;
 
-const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "jobs"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|jobs)$/;
+const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs"].map((f) => join(here, "tests", `${f}.test.mjs`));
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs)$/;
 
 function runSuite(port, fixtures, permissionPort) {
   return new Promise((resolve) => {
@@ -30,6 +32,8 @@ function runSuite(port, fixtures, permissionPort) {
       EOLENT_TOKEN_HOST: "token-host",
       EOLENT_TOKEN_HOST_SWITCH: "token-host-switch",
       EOLENT_TOKEN_EXTERNAL: "token-external",
+      EOLENT_TOKEN_NO_TENANT_CLAIM: "token-no-claim",
+      EOLENT_TOKEN_OTHER_TENANT_CLAIM: "token-other-claim",
       EOLENT_GROUP_TOKEN_URL: `http://127.0.0.1:${port}/conformance/group-tokens`,
       EOLENT_PERMISSION_SERVICE_URL: `http://127.0.0.1:${permissionPort}`,
       EOLENT_REQUIRE_ALL_PRINCIPALS: "1",
@@ -65,14 +69,18 @@ const failures = [];
 const failedTests = (out) => [...out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1].trim()).filter((n) => !suites.test(n) && !n.endsWith(".mjs"));
 const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail|skipped) (\d+)$/gm)].map((m) => [m[1], Number(m[2])]));
 
-// 1. The correct stub passes, in a deployment without a fixed tenant but with an imported module, and in one with a
-// fixed tenant and no imported module. The number of skipped tests is fixed, so a wiring mistake cannot make tests
-// disappear: 3 fixed-tenant tests are skipped in the first run, and in the second the 2 tests that need a tenant signal
-// and the 13 tests of assignments from groups and external grants, which its fixtures do not claim; the two
-// imported-module suites are skipped whole there and add no tests to either count.
+// 1. The correct stub passes in three deployments: multi without a fixed tenant but with an imported module; multi
+// with a fixed tenant and no imported module; and single. The number of skipped tests is fixed, so a wiring mistake
+// cannot make tests disappear. Skipped in the first run: the 3 fixed-tenant tests. In the second: the 2 tests that
+// need a tenant signal, the 13 tests of assignments from groups and external grants, which its fixtures do not
+// claim, and the host-only check, since those fixtures name no host-only path. In the third: the 3 fixed-tenant
+// tests, the 13 of groups and external grants, the 3 audit tests that need tenant B or a host principal, and the
+// host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single mode in a
+// multi deployment) add no tests to any count.
 const runs = [
-  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 78, skipped: 3 },
-  { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true }, pass: 47, skipped: 15 }
+  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 80, skipped: 3 },
+  { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true }, pass: 48, skipped: 16 },
+  { name: "single", fixtures: "example-single", options: { single: true }, pass: 36, skipped: 20 }
 ];
 let goodNames = new Set();
 for (const run of runs) {
@@ -87,13 +95,18 @@ for (const run of runs) {
 }
 
 // 2. Every title that a fault expects must exist, so renaming a test cannot silently break the self-test.
-for (const title of new Set(Object.values(faults).flat())) {
+for (const title of new Set([...Object.values(faults), ...Object.values(singleFaults)].flat())) {
   if (!goodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
 }
 
-// 3. Each faulty stub fails on exactly the expected tests.
-for (const [fault, expected] of Object.entries(faults)) {
-  const r = await withStub({ fault }, (port, permissionPort) => runSuite(port, "example-shop", permissionPort));
+// 3. Each faulty stub fails on exactly the expected tests: the faults of a multi deployment with the fixtures
+// example-shop, and those of a single deployment with example-single.
+const faultRuns = [
+  ...Object.entries(faults).map(([fault, expected]) => ({ fault, expected, options: { fault }, fixtures: "example-shop", label: fault })),
+  ...Object.entries(singleFaults).map(([fault, expected]) => ({ fault, expected, options: { fault, single: true }, fixtures: "example-single", label: `${fault} (single)` }))
+];
+for (const { expected, options, fixtures, label: fault } of faultRuns) {
+  const r = await withStub(options, (port, permissionPort) => runSuite(port, fixtures, permissionPort));
   const failed = failedTests(r.out);
   if (r.code === 0) {
     failures.push(`fault "${fault}" was not detected`);
