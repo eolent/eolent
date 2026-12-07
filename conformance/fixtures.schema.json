@@ -156,9 +156,28 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
+      }
+    },
+    "jobs": {
+      "description": "Required when the deployment claims the capability jobs (spec/jobs.md). Names jobs that the deployment provides for the conformance run, by their manifest name. Tenant A's and tenant B's principals hold Jobs.Runs.Read, Jobs.Calendars.Manage and the run permission of every job here except restricted; the host principal holds Jobs.HostRuns.Read and the run permission of the host job.",
+      "type": "object",
+      "required": ["succeeds", "slow", "fails", "restricted"],
+      "additionalProperties": false,
+      "properties": {
+        "succeeds": { "description": "A perTenant job that makes at least one audited change and succeeds within the wait time.", "$ref": "#/$defs/jobName" },
+        "slow": { "description": "A perTenant job whose run lasts at least two seconds, so a second start finds it in progress.", "$ref": "#/$defs/jobName" },
+        "fails": {
+          "description": "A perTenant job that fails every attempt, with a backoff short enough that all its attempts end within the wait time.",
+          "type": "object",
+          "required": ["name", "maxAttempts"],
+          "additionalProperties": false,
+          "properties": { "name": { "$ref": "#/$defs/jobName" }, "maxAttempts": { "type": "integer", "minimum": 2, "maximum": 20 } }
+        },
+        "restricted": { "description": "A perTenant job whose run permission tenant A's principal does not hold.", "$ref": "#/$defs/jobName" },
+        "host": { "description": "Optional. A host job that succeeds; its run is started by the host principal.", "$ref": "#/$defs/jobName" }
       }
     },
     "importedModule": {
@@ -207,6 +226,7 @@
     }
   },
   "$defs": {
+    "jobName": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)+$" },
     "subject": { "description": "The sub of the principal's tokens.", "type": "string", "minLength": 1 },
     "tenant": {
       "type": "object",

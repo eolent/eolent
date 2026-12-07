@@ -35,9 +35,16 @@
     },
     "source": { "tokenEnv": "EOLENT_TOKEN_EXTERNAL", "subject": "conformance-external-member", "resource": "widgets", "verb": "create", "permission": "Widgets.Widgets.Create" }
   },
+  "jobs": {
+    "succeeds": "Conformance.Jobs.Touch",
+    "slow": "Conformance.Jobs.Slow",
+    "fails": { "name": "Conformance.Jobs.Fail", "maxAttempts": 3 },
+    "restricted": "Conformance.Jobs.Restricted",
+    "host": "Conformance.Jobs.HostTouch"
+  },
   "deployment": {
     "fixedTenant": false,
-    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants"],
+    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs"],
     "culture": "cs"
   }
 }

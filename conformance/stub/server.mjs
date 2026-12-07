@@ -1,7 +1,7 @@
 // A minimal stub of an Eolent backend, used only to prove the conformance runner itself.
 // It implements just enough of the specification for the conformance categories (tenancy isolation, problem
 // details, permissions, API conventions, localization, fixed tenant, audit, bound tenant, imported entities,
-// assignments from groups and external grants) and can be told to break one rule on purpose, so the runner can be
+// assignments from groups, external grants and jobs) and can be told to break one rule on purpose, so the runner can be
 // shown to fail.
 //
 //   node conformance/stub/server.mjs [--port 8080] [--fault <name>] [--fixed-tenant] [--permission-service <url>]
@@ -25,18 +25,20 @@
 //   external:     externalNot409, external409BeforeForbidden, externalInvitationWithoutRoles409,
 //                 externalRemovalIgnored, externalOutagePasses
 //   shop:         see shop.mjs (the imported module, bound to tenant A)
+//   jobs:         see jobs.mjs (the jobs module and its conformance jobs)
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createShop, shopRoute, shopAllowed, shopPermission, SHOP_PERMISSIONS } from "./shop.mjs";
+import { createJobs, jobsRoute, jobsAllowed, jobsPermission, JOBS_TENANT_PERMISSIONS, JOBS_HOST_PERMISSIONS } from "./jobs.mjs";
 
 export const TENANT_A = "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10";
 export const TENANT_B = "c2d4e6f8-1a3b-4c5d-9e7f-0a1b2c3d4e5f";
 // A third tenant, whose only administrator is the group member's assignment from groups.
 export const TENANT_C = "d3e5f7a9-2b4c-4d6e-8f0a-1b2c3d4e5f60";
 
-const ALL = ["Widgets.Widgets.Create", "Widgets.Widgets.Read", "Widgets.Widgets.Update", "Audit.AuditLogs.Read", "Identity.Roles.Manage", "Identity.Users.Invite", ...SHOP_PERMISSIONS];
+const ALL = ["Widgets.Widgets.Create", "Widgets.Widgets.Read", "Widgets.Widgets.Update", "Audit.AuditLogs.Read", "Identity.Roles.Manage", "Identity.Users.Invite", ...SHOP_PERMISSIONS, ...JOBS_TENANT_PERMISSIONS];
 
 // Assignments from groups: the deployment's mapping of groups to roles, and what each role holds.
 const GROUPS = {
@@ -55,7 +57,7 @@ export const TOKENS = {
   "token-b": { id: "3d5f7b91-2a4c-4e6d-9f8b-0c1d2e3f4051", tenant: TENANT_B, permissions: ALL },
   "token-a-limited": { id: "4e608ca2-3b5d-4f7e-8a9c-1d2e3f405162", tenant: TENANT_A, permissions: [] },
   // Host principals hold host permissions only (spec/permissions.md), never the collection's or the audit log's.
-  "token-host": { id: "5f719db3-4c6e-408f-9bad-2e3f40516273", tenant: null, level: "host", permissions: [] },
+  "token-host": { id: "5f719db3-4c6e-408f-9bad-2e3f40516273", tenant: null, level: "host", permissions: JOBS_HOST_PERMISSIONS },
   "token-host-switch": { id: "60822ec4-5d7f-4190-8cbe-3f4051627384", tenant: null, level: "host", switch: true, permissions: ["Tenants.Tenants.Switch"] },
   // A user of tenant A whose grants come from the permission service.
   "token-external": { id: "71933fd5-6e80-41a1-9dcf-405162738495", tenant: TENANT_A, external: "conformance-external-member", permissions: [] }
@@ -141,6 +143,7 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, per
     return permissions;
   }
   const shop = createShop({ fault, boundTenant: TENANT_A });
+  const jobs = createJobs({ fault, record: (entry) => record(entry) });
 
   function record(entry) {
     if (fault === "noAudit") return;
@@ -203,6 +206,7 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, per
       }
 
       const shopPath = shopRoute(path);
+      const jobsPath = jobsRoute(path);
 
       // Stub only: a direct SQL write to the shop's tables, sent by stub/sql.mjs (EOLENT_SQL_COMMAND).
       if (path === "/__stub/sql" && req.method === "POST") {
@@ -234,8 +238,8 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, per
         });
       }
 
-      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !roles && !users && !shopPath) return problem(404, "Eolent.NotFound", "Not found");
-      const allowed = shopPath ? shopAllowed(shopPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
+      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !roles && !users && !shopPath && !jobsPath) return problem(404, "Eolent.NotFound", "Not found");
+      const allowed = shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
       if (!allowed.includes(req.method)) {
         return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, fault === "no405Allow" ? {} : { allow: allowed.join(", ") });
       }
@@ -262,6 +266,19 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, per
       }
       const actor = { type: "user", id: principal.id, ...(principal.level ? { level: principal.level } : {}) };
       const kindOf = req.method === "POST" ? "create" : req.method === "PATCH" ? "update" : "read";
+      const parsedBody = () => {
+        try {
+          return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        } catch {
+          return undefined;
+        }
+      };
+
+      // The host operations of the jobs module (tenancy none): only a host principal with the host permission.
+      if (jobsPath?.host) {
+        if (principal.tenant !== null || !principal.permissions.includes(jobsPermission(jobsPath, req.method))) return problem(403, "Eolent.Forbidden", "Forbidden");
+        return jobs.handle({ route: jobsPath, req, tenant: null, principal, actor, body: parsedBody(), json, problem, validation });
+      }
 
       // Tenancy
       const header = req.headers["x-eolent-tenant"];
@@ -312,7 +329,7 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, per
       if (managedWrite && fault === "external409BeforeForbidden") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
 
       // Permissions
-      const need = access ? undefined : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
+      const need = access ? undefined : jobsPath ? jobsPermission(jobsPath, req.method) : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
       const refused = need && (!principal.permissions.includes(need) || (shopPath && shop.createRefused(shopPath, req.method, tenant)));
       if (refused && fault !== "noPermissionCheck") {
         if (fault !== "noDeniedAudit") {
@@ -331,6 +348,8 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, per
           "cache-control": fault === "accessCacheable" ? "public, max-age=60" : "private, no-store"
         });
       }
+
+      if (jobsPath) return jobs.handle({ route: jobsPath, req, tenant, principal, actor, body: parsedBody(), json, problem, validation });
 
       if (shopPath) {
         let body;

@@ -1,6 +1,6 @@
 # Conformance suite
 
-> **Status:** the runner, the fixtures format and eight categories (tenancy isolation, error format, permissions, API conventions, localization, audit, bound tenant and imported entities, plus a fixed-tenant check), and the two optional categories of [ADR 0016](../../docs/adr/0016-company-sign-in-and-permission-services.md) (assignments from groups, external grants), exist in [`conformance/`](../../conformance). Tokens, single mode, events and manifest consistency are planned.
+> **Status:** the runner, the fixtures format and eight categories (tenancy isolation, error format, permissions, API conventions, localization, audit, bound tenant and imported entities, plus a fixed-tenant check), the two optional categories of [ADR 0016](../../docs/adr/0016-company-sign-in-and-permission-services.md) (assignments from groups, external grants) and the jobs category ([jobs contract](../jobs.md)), exist in [`conformance/`](../../conformance). Tokens, single mode, events and manifest consistency are planned.
 
 The conformance suite is a set of black-box HTTP tests. It runs against any backend that claims to follow the Eolent specification, regardless of language. It runs from a container image or directly with Node.js 20 or later (the image and CI use Node.js 22), configured with the base URL of a test deployment.
 
@@ -21,6 +21,7 @@ The conformance suite is a set of black-box HTTP tests. It runs against any back
 | Tokens | planned | Bearer tokens only: wrong signature, issuer, audience or expiry and malformed claims are refused with `401`; a credential sent only as a cookie or another header is not accepted ([token contract](../tokens.md)) |
 | Assignments from groups | runs when the deployment claims `groups` | A mapped group gives the role, a later token without the group removes it (also from the last administrator), a token without the `groups` claim removes nothing, an older token cannot give back what a newer one removed, a host role from a host token only, never from a tenant token, hand-made assignments untouched, a `system` actor in the audit log ([permission contract](../permissions.md) section 2) |
 | External grants | runs when the deployment claims `externalGrants` | Role-changing operations and an invitation that names roles answer `409 Eolent.ExternallyManaged`, after `401` and `403` (a caller without the operation's permission gets `403`), and an invitation without roles succeeds; with the suite's permission service as the source, a permission removed at the source stops passing within 60 seconds and a source that cannot answer gives `503 Eolent.Unavailable` once nothing fresh is cached (a request may pass on a cached answer for up to 60 seconds), never a pass or a `403` after that |
+| Jobs | runs when the deployment claims `jobs` | Starting a job creates one run and a repeated `Idempotency-Key` returns it; a second start while a run is in progress is `409 Jobs.Runs.AlreadyRunning`; a job without its run permission is `403`; another tenant neither lists a run nor finds it by identifier; host jobs and their runs are invisible to tenant principals; a run's change is audited in its tenant with the `system` actor naming the job; a failing job ends `failed` after `maxAttempts` attempts with an error summary and no stack trace; a holiday override of one tenant is not seen by another ([jobs contract](../jobs.md) section 8). The event `jobs.run.failed` needs the event sink (Events) |
 | Events | planned, needs the conformance event sink | Published events use the CloudEvents envelope with tenant, trace and actor context, are recorded with the change, and match the manifest |
 | Manifest consistency | planned | The permissions, entities and events exposed at run time match each module's manifest |
 
@@ -32,6 +33,8 @@ conformance/
   lib/                configuration, HTTP client and the problem details assertions
   fixtures/           fixtures files that describe a test deployment
     sample-shop/      the database of an existing application, for the imported-entities category
+  data/
+    holidays.json     the pinned public holidays of the built-in working-day calendars, for implementations' own tests
   fixtures.schema.json  JSON Schema for a fixtures file
   stub/               a minimal stub backend, used only to test the runner
   permission-service/ a permission service that the suite controls, for the external grants category
@@ -47,6 +50,7 @@ conformance/
 | `EOLENT_REQUIRE_ALL_PRINCIPALS` | Set to `1` to fail, instead of skipping tests, when an optional principal or its token is missing. CI sets it |
 | `EOLENT_AUDIT_WAIT_MS` | How long the audit tests wait for an entry, default `60000`. Audit is asynchronous ([audit log](../audit.md)) |
 | `EOLENT_REQUEST_TIMEOUT_MS` | Timeout of each request in milliseconds, default `10000` |
+| `EOLENT_JOBS_WAIT_MS` | How long the jobs tests wait for a run to end, default `60000` |
 | `EOLENT_GRANTS_WAIT_MS` | How long the groups and external grants tests wait for a change of what a principal holds, default `65000`: the 60 seconds an implementation may cache effective permissions, and a margin |
 | `EOLENT_GROUP_TOKEN_URL` | The deployment's endpoint for tokens with a `groups` claim, for assignments from groups (see below) |
 | `EOLENT_PERMISSION_SERVICE_URL` | The suite's permission service that the deployment asks, for the external grants tests that change the source (see below) |
@@ -70,6 +74,12 @@ A fixtures file ([schema](../../conformance/fixtures.schema.json)) names two ten
 **Imported module.** The optional `importedModule` describes a module whose entities are mapped onto the tables of an existing database and bound to tenant A, such as the [sample shop](../../conformance/fixtures/sample-shop/README.md) ([`example-shop.json`](../../conformance/fixtures/example-shop.json)): a collection with list, create, get and update, a body to create a row, the table's own key column, a property that refers to another imported entity of the module (bound to tenant A too, like every imported entity), optionally a tenant-scoped collection whose create refers to the entity (`referrer`), and optionally a SQL statement that changes a row as the other application would (`directUpdate`). Tenant B's principal holds every permission of the module, so each refusal in tenant B can come only from the bound tenant. Placeholders in its strings (`{marker}`, `{ref}`, `{id}`, `{value}`) are described in the [schema](../../conformance/fixtures.schema.json).
 
 The tests create entities and do not remove them, and the list checks read every page (up to 100 pages of 200 items), so use a test deployment that is reset between runs; one that accumulates more than that fails the list checks, with a message that says so, because a list that cannot be read in full proves nothing and a skipped test would look like a pass.
+
+### Jobs
+
+The category runs only when `deployment.capabilities` claims `jobs`, and the fixtures then name, in `jobs` ([schema](../../conformance/fixtures.schema.json)), jobs that the deployment provides for the run: a `perTenant` job that makes an audited change and succeeds (`succeeds`), one whose run lasts at least two seconds (`slow`), one that fails every attempt with its `maxAttempts` and a short backoff (`fails`), one whose run permission tenant A's principal does not hold (`restricted`), and optionally a `host` job that the host principal starts (`host`). Tenant A's and tenant B's principals hold `Jobs.Runs.Read`, `Jobs.Calendars.Manage` and the run permissions of the jobs except `restricted`; the host principal holds `Jobs.HostRuns.Read` and the host job's run permission (host permissions only, so it still holds no permission of the collection). A conformance build of an application registers these jobs; they never belong in a production manifest.
+
+**Working-day calendars.** The black-box suite cannot see which days a calendar treats as working days. [`conformance/data/holidays.json`](../../conformance/data/holidays.json) pins the public holidays of each built-in calendar for the current and the next year, with its sources, and each implementation checks its holiday library against that file in its own tests ([jobs contract](../jobs.md) section 6). The validation of this repository re-derives every date from the rules it comes from.
 
 ### Assignments from groups and external grants
 

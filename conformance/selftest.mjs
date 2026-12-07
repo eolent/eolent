@@ -15,8 +15,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const expectations = JSON.parse(readFileSync(join(here, "selftest-expectations.json"), "utf8"));
 const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v]) => [k, v === "$shape" ? expectations.shapeTests : v]));
 
-const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source)$/;
+const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "jobs"].map((f) => join(here, "tests", `${f}.test.mjs`));
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|jobs)$/;
 
 function runSuite(port, fixtures, permissionPort) {
   return new Promise((resolve) => {
@@ -35,6 +35,7 @@ function runSuite(port, fixtures, permissionPort) {
       EOLENT_REQUIRE_ALL_PRINCIPALS: "1",
       EOLENT_AUDIT_WAIT_MS: "2500",
       EOLENT_GRANTS_WAIT_MS: "2500",
+      EOLENT_JOBS_WAIT_MS: "5000",
       EOLENT_SQL_COMMAND: `"${process.execPath}" "${join(here, "stub", "sql.mjs")}"`
     };
     const child = spawn(process.execPath, ["--test", "--test-reporter=tap", ...testFiles], { env });
@@ -70,7 +71,7 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 // and the 13 tests of assignments from groups and external grants, which its fixtures do not claim; the two
 // imported-module suites are skipped whole there and add no tests to either count.
 const runs = [
-  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 69, skipped: 3 },
+  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 78, skipped: 3 },
   { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true }, pass: 47, skipped: 15 }
 ];
 let goodNames = new Set();

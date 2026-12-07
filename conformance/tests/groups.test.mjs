@@ -90,7 +90,8 @@ describe("assignments from groups", () => {
     assert.ok(await becomes(await member([g.role.group]), g.role.permission, true));
     const entry = await waitFor(cfg, async () => {
       const res = await request(cfg, { path: "/api/v1/audit-logs?filter[actor.type]=system", principal: "tenantA" });
-      return res.status === 200 && res.json.items.find((e) => e.actor?.type === "system" && Date.parse(e.occurredAt) >= since);
+      // A job's changes are system entries too; they carry x-jobRun (spec/jobs.md, section 7) and are not reconciliations.
+      return res.status === 200 && res.json.items.find((e) => e.actor?.type === "system" && e.actor?.["x-jobRun"] === undefined && Date.parse(e.occurredAt) >= since);
     });
     assert.ok(entry, "the change must be recorded in the tenant's log with a system actor");
   });

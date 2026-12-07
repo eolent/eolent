@@ -29,9 +29,13 @@
     "an unsupported filter property returns an UnknownValue item for the parameter",
     "an unsupported language falls back and still names the language used",
     "another tenant cannot see the entry, and its identifier looks like a nonexistent one",
+    "another tenant does not see a run, and its identifier looks like a nonexistent one",
     "another tenant reading or changing a bound-tenant row gets the answer for a nonexistent one",
     "another tenant's create is refused with 403 Forbidden and writes no row",
     "another tenant's entity looks exactly like a nonexistent one",
+    "host jobs and their runs are invisible to tenant principals",
+    "starting a job that has a run in progress returns 409 Jobs.Runs.AlreadyRunning",
+    "starting a job without its run permission returns 403 Forbidden",
     "the operations that change roles, and an invitation that names roles, answer 409 ExternallyManaged",
     "the resources operation needs no authentication and rejects a malformed culture",
     "the same key and body return the original result, another body returns 422",
@@ -129,7 +133,8 @@
       "a refused request produces a denied entry, and the response is the same 403",
       "a refused tenant switch produces a denied tenantSwitch entry in the named tenant's log",
       "an update records exactly the changed property with its old and new value",
-      "another tenant cannot see the entry, and its identifier looks like a nonexistent one"
+      "another tenant cannot see the entry, and its identifier looks like a nonexistent one",
+      "a run's changes are audited in its tenant with the system actor naming the job"
     ],
     "noDeniedAudit": [
       "a refused request produces a denied entry, and the response is the same 403",
@@ -140,7 +145,8 @@
       "a refused tenant switch produces a denied tenantSwitch entry in the named tenant's log"
     ],
     "auditLeakAcrossTenants": [
-      "another tenant cannot see the entry, and its identifier looks like a nonexistent one"
+      "another tenant cannot see the entry, and its identifier looks like a nonexistent one",
+      "a run's changes are audited in its tenant with the system actor naming the job"
     ],
     "auditWritable": [
       "the log has no operation that creates, changes or deletes an entry"
@@ -220,6 +226,31 @@
     ],
     "externalOutagePasses": [
       "a source that cannot answer gives 503 Unavailable, never a pass"
+    ],
+    "jobsIdempotencyIgnored": [
+      "starting a job creates one run, and the same Idempotency-Key returns that run"
+    ],
+    "jobsRunsLeak": [
+      "another tenant does not see a run, and its identifier looks like a nonexistent one",
+      "host jobs and their runs are invisible to tenant principals"
+    ],
+    "jobsHostRunsVisible": [
+      "host jobs and their runs are invisible to tenant principals"
+    ],
+    "jobsRunPermissionIgnored": [
+      "starting a job without its run permission returns 403 Forbidden"
+    ],
+    "jobsOverlapAllowed": [
+      "starting a job that has a run in progress returns 409 Jobs.Runs.AlreadyRunning"
+    ],
+    "jobsNoSystemAudit": [
+      "a run's changes are audited in its tenant with the system actor naming the job"
+    ],
+    "jobsNoRetry": [
+      "a job that fails every attempt ends failed after maxAttempts attempts"
+    ],
+    "holidaysLeak": [
+      "a holiday override of one tenant is not seen by another"
     ]
   }
 }
