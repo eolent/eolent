@@ -54,6 +54,99 @@
         "sortProperty": { "description": "A property that the list can be sorted by.", "type": "string" }
       }
     },
+    "groups": {
+      "description": "Assignments from groups (spec/permissions.md, section 2), needed when the deployment claims the capability groups. The tokens come from the deployment's group token endpoint (EOLENT_GROUP_TOKEN_URL), for the subjects named here.",
+      "type": "object",
+      "required": ["member", "role", "administrator"],
+      "additionalProperties": false,
+      "properties": {
+        "member": {
+          "description": "A user of tenant A, and of the administrator's tenant, signed in by its subject (bound or provisioned on its first token), with no role assigned by hand.",
+          "type": "object",
+          "required": ["subject"],
+          "additionalProperties": false,
+          "properties": { "subject": { "$ref": "#/$defs/subject" } }
+        },
+        "role": {
+          "description": "A group mapped to a tenant role of tenant A that holds the permission; the member holds it only through that role.",
+          "type": "object",
+          "required": ["group", "permission"],
+          "additionalProperties": false,
+          "properties": { "group": { "type": "string", "minLength": 1 }, "permission": { "type": "string" } }
+        },
+        "administrator": {
+          "description": "A group mapped to the tenant administrator role, and a tenant whose only administrator is the member's assignment from this group, so removing the group removes the last administrator. The member holds resource.permission only as an administrator.",
+          "type": "object",
+          "required": ["group", "tenantId"],
+          "additionalProperties": false,
+          "properties": { "group": { "type": "string", "minLength": 1 }, "tenantId": { "type": "string", "format": "uuid" } }
+        },
+        "handAssigned": {
+          "description": "Optional: a user of tenant A who holds the role of groups.role by an assignment by hand.",
+          "type": "object",
+          "required": ["subject"],
+          "additionalProperties": false,
+          "properties": { "subject": { "$ref": "#/$defs/subject" } }
+        },
+        "host": {
+          "description": "Optional: a group mapped to a host role, and a GET path of a host operation that only this role allows (200 with it, 403 without). The host principal is the host operator registered with the subject (by default the member's), and the same subject also signs in as a tenant A user, so the suite can check that its tenant tokens give no host role.",
+          "type": "object",
+          "required": ["group", "probePath"],
+          "additionalProperties": false,
+          "properties": {
+            "group": { "type": "string", "minLength": 1 },
+            "probePath": { "type": "string", "pattern": "^/api/v1/" },
+            "subject": { "$ref": "#/$defs/subject" }
+          }
+        }
+      }
+    },
+    "externalGrants": {
+      "description": "Grants from an external source (spec/permissions.md, section 2), needed when the deployment claims the capability externalGrants. A string \"{unique}\" in a body is replaced by a new identifier on each request. tenantA calls these operations and must hold their permissions (for example as the tenant administrator).",
+      "type": "object",
+      "required": ["invitation"],
+      "additionalProperties": false,
+      "properties": {
+        "managedOperations": {
+          "description": "Operations that change roles, the permissions of roles or role assignments, each answered with 409 Eolent.ExternallyManaged.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["method", "path"],
+            "additionalProperties": false,
+            "properties": {
+              "method": { "enum": ["POST", "PUT", "PATCH", "DELETE"] },
+              "path": { "type": "string", "pattern": "^/api/v1/" },
+              "body": { "type": "object" }
+            }
+          }
+        },
+        "invitation": {
+          "description": "The invitation of a user: a body that names roles (409) and one that names none (201).",
+          "type": "object",
+          "required": ["path", "withRoles", "withoutRoles"],
+          "additionalProperties": false,
+          "properties": {
+            "path": { "type": "string", "pattern": "^/api/v1/" },
+            "withRoles": { "type": "object" },
+            "withoutRoles": { "type": "object" }
+          }
+        },
+        "source": {
+          "description": "Optional: a user of tenant A whose grants the deployment takes from the permission service of conformance/permission-service (EOLENT_PERMISSION_SERVICE_URL), asked for the subject, resource and verb given here, which the deployment maps to the permission (a permission that resource.createBody's create needs, such as resource.permission). Nothing else gives the user that permission.",
+          "type": "object",
+          "required": ["tokenEnv", "subject", "resource", "verb", "permission"],
+          "additionalProperties": false,
+          "properties": {
+            "tokenEnv": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+            "subject": { "$ref": "#/$defs/subject" },
+            "resource": { "type": "string", "minLength": 1 },
+            "verb": { "type": "string", "minLength": 1 },
+            "permission": { "type": "string" }
+          }
+        }
+      }
+    },
     "deployment": {
       "type": "object",
       "additionalProperties": false,
@@ -63,7 +156,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -114,6 +207,7 @@
     }
   },
   "$defs": {
+    "subject": { "description": "The sub of the principal's tokens.", "type": "string", "minLength": 1 },
     "tenant": {
       "type": "object",
       "required": ["id"],

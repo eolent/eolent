@@ -5,6 +5,11 @@
 //   EOLENT_REQUIRE_ALL_PRINCIPALS   set to 1 to fail, instead of skipping tests, when an optional principal or its token is missing (optional)
 //   EOLENT_AUDIT_WAIT_MS   how long the audit tests wait for an entry to appear, default 60000 (optional)
 //   EOLENT_REQUEST_TIMEOUT_MS   timeout of each request in milliseconds, default 10000 (optional)
+//   EOLENT_GRANTS_WAIT_MS   how long the groups and external grants tests wait for a change of what a principal holds,
+//                     default 65000: the 60 seconds that the permission contract allows, and a margin (optional)
+//   EOLENT_GROUP_TOKEN_URL   the deployment's endpoint that issues tokens with a groups claim (category "groups")
+//   EOLENT_PERMISSION_SERVICE_URL   the permission service of conformance/permission-service that the deployment asks
+//                     (category "external grants", the tests that change the source)
 //   tokens            read from the environment variables that the fixtures name in tokenEnv
 //   the command named in importedModule.directUpdate.commandEnv, which runs one SQL statement against the database (optional)
 
@@ -39,13 +44,31 @@ export function loadConfig(env = process.env) {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error("EOLENT_REQUEST_TIMEOUT_MS must be a positive number");
   const auditWaitMs = Number(env.EOLENT_AUDIT_WAIT_MS ?? 60000);
   if (!Number.isFinite(auditWaitMs) || auditWaitMs <= 0) throw new Error("EOLENT_AUDIT_WAIT_MS must be a positive number");
+  const grantsWaitMs = Number(env.EOLENT_GRANTS_WAIT_MS ?? 65000);
+  if (!Number.isFinite(grantsWaitMs) || grantsWaitMs <= 0) throw new Error("EOLENT_GRANTS_WAIT_MS must be a positive number");
   const deployment = { fixedTenant: false, capabilities: [], ...(fixtures.deployment ?? {}) };
+  const claims = (name) => deployment.capabilities.includes(name);
+  // The two optional categories need settings beyond the tokens. A deployment that claims one must describe it in the
+  // fixtures; a missing setting skips the tests that need it, or fails the run under EOLENT_REQUIRE_ALL_PRINCIPALS.
+  const groupTokenUrl = env.EOLENT_GROUP_TOKEN_URL?.replace(/\/+$/, "");
+  const permissionServiceUrl = env.EOLENT_PERMISSION_SERVICE_URL?.replace(/\/+$/, "");
+  const source = fixtures.externalGrants?.source;
+  const externalToken = source ? env[source.tokenEnv] : undefined;
+  if (claims("groups")) {
+    if (!fixtures.groups) throw new Error('the deployment claims "groups" but the fixtures have no "groups" section');
+    if (!groupTokenUrl && strict) throw new Error('the deployment claims "groups" but EOLENT_GROUP_TOKEN_URL is not set');
+  }
+  if (claims("externalGrants")) {
+    if (!fixtures.externalGrants) throw new Error('the deployment claims "externalGrants" but the fixtures have no "externalGrants" section');
+    if (source && strict && !permissionServiceUrl) throw new Error("the fixtures name an external grant source but EOLENT_PERMISSION_SERVICE_URL is not set");
+    if (source && strict && !externalToken) throw new Error(`externalGrants.source: environment variable ${source.tokenEnv} is not set`);
+  }
   // The command that writes to the database directly (importedModule.directUpdate). Without it the test that needs it
   // is skipped, or, with EOLENT_REQUIRE_ALL_PRINCIPALS, the run fails: a skipped test must not look like a pass.
   const direct = fixtures.importedModule?.directUpdate;
   const sqlCommand = direct ? env[direct.commandEnv] : undefined;
   if (direct && !sqlCommand && strict) throw new Error(`importedModule.directUpdate: environment variable ${direct.commandEnv} is not set`);
-  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, deployment, sqlCommand };
+  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, deployment, sqlCommand, groupTokenUrl, permissionServiceUrl, externalToken };
 }
 
 // Why a test is skipped, or false when it can run.

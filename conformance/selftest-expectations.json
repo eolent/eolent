@@ -17,6 +17,7 @@
     "a reference to a bound-tenant row from another tenant's data is an UnknownValue",
     "a refused request produces a denied entry, and the response is the same 403",
     "a refused tenant switch produces a denied tenantSwitch entry in the named tenant's log",
+    "a source that cannot answer gives 503 Unavailable, never a pass",
     "a tenant header naming a nonexistent tenant is also a tenant mismatch",
     "a tenant header that differs from the token is a tenant mismatch",
     "a tenant header that is not a UUID is a validation error",
@@ -31,8 +32,10 @@
     "another tenant reading or changing a bound-tenant row gets the answer for a nonexistent one",
     "another tenant's create is refused with 403 Forbidden and writes no row",
     "another tenant's entity looks exactly like a nonexistent one",
+    "the operations that change roles, and an invitation that names roles, answer 409 ExternallyManaged",
     "the resources operation needs no authentication and rejects a malformed culture",
-    "the same key and body return the original result, another body returns 422"
+    "the same key and body return the original result, another body returns 422",
+    "without a token the answer is 401, and without the operation's permission 403, not 409"
   ],
   "faults": {
     "crossTenantRead": [
@@ -86,7 +89,8 @@
       "a caller without the permission of a change is refused with 403 Forbidden",
       "a caller without the permission of a read is refused with 403 Forbidden",
       "a refused request produces a denied entry, and the response is the same 403",
-      "another tenant's create is refused with 403 Forbidden and writes no row"
+      "another tenant's create is refused with 403 Forbidden and writes no row",
+      "without a token the answer is 401, and without the operation's permission 403, not 409"
     ],
     "accessCacheable": [
       "the access endpoint lists the caller's own permissions, sorted, and is not cacheable"
@@ -119,6 +123,7 @@
       "the resources operation serves the culture, with a region falling back to its language"
     ],
     "noAudit": [
+      "a change from groups is audited with a system actor",
       "a create produces an entry with the actor, tenant, resource and trace id",
       "a host principal acting within a tenant produces a tenantSwitch entry for that tenant",
       "a refused request produces a denied entry, and the response is the same 403",
@@ -166,6 +171,55 @@
     ],
     "versionIgnoresDirectWrites": [
       "a change made directly in the database changes the version, and an edit with the old one gets 412"
+    ],
+    "groupsIgnored": [
+      "a change from groups is audited with a system actor",
+      "a group removal takes the administrator role, also from the tenant's last administrator",
+      "a host principal's group gives a host role, and a later token without it takes it away",
+      "a mapped group gives the role, and a later token without the group takes it away",
+      "a token issued no later than the last one reconciled changes nothing",
+      "a token without the groups claim removes nothing"
+    ],
+    "groupsNoRemoval": [
+      "a change from groups is audited with a system actor",
+      "a group removal takes the administrator role, also from the tenant's last administrator",
+      "a host principal's group gives a host role, and a later token without it takes it away",
+      "a mapped group gives the role, and a later token without the group takes it away",
+      "a tenant principal's token never gives a host role",
+      "a token issued no later than the last one reconciled changes nothing"
+    ],
+    "groupsAbsentRemoves": [
+      "a token without the groups claim removes nothing"
+    ],
+    "groupsOlderTokenWins": [
+      "a token issued no later than the last one reconciled changes nothing"
+    ],
+    "groupsLastAdminKept": [
+      "a group removal takes the administrator role, also from the tenant's last administrator"
+    ],
+    "groupsHandAssignmentRemoved": [
+      "a role assigned by hand stays when the group goes"
+    ],
+    "groupsHostFromTenant": [
+      "a tenant principal's token never gives a host role"
+    ],
+    "groupsNoAudit": [
+      "a change from groups is audited with a system actor"
+    ],
+    "externalNot409": [
+      "the operations that change roles, and an invitation that names roles, answer 409 ExternallyManaged"
+    ],
+    "external409BeforeForbidden": [
+      "without a token the answer is 401, and without the operation's permission 403, not 409"
+    ],
+    "externalInvitationWithoutRoles409": [
+      "an invitation without roles succeeds"
+    ],
+    "externalRemovalIgnored": [
+      "a permission removed at the source stops passing within 60 seconds"
+    ],
+    "externalOutagePasses": [
+      "a source that cannot answer gives 503 Unavailable, never a pass"
     ]
   }
 }
