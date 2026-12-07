@@ -42,9 +42,10 @@
     "restricted": "Conformance.Jobs.Restricted",
     "host": "Conformance.Jobs.HostTouch"
   },
+  "secretSettings": { "name": "Conformance.Register.ApiKey" },
   "deployment": {
     "fixedTenant": false,
-    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs"],
+    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings"],
     "culture": "cs"
   },
   "importedModule": {

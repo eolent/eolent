@@ -61,6 +61,7 @@ export function loadConfig(env = process.env) {
     if (!fixtures.groups) throw new Error('the deployment claims "groups" but the fixtures have no "groups" section');
     if (!groupTokenUrl && strict) throw new Error('the deployment claims "groups" but EOLENT_GROUP_TOKEN_URL is not set');
   }
+  if (claims("secretSettings") && !fixtures.secretSettings) throw new Error('the deployment claims "secretSettings" but the fixtures have no "secretSettings" section');
   if (claims("jobs") && !fixtures.jobs) throw new Error('the deployment claims "jobs" but the fixtures have no "jobs" section');
   if (claims("externalGrants")) {
     if (!fixtures.externalGrants) throw new Error('the deployment claims "externalGrants" but the fixtures have no "externalGrants" section');

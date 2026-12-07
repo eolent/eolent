@@ -156,7 +156,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -179,6 +179,13 @@
         "restricted": { "description": "A perTenant job whose run permission tenant A's principal does not hold.", "$ref": "#/$defs/jobName" },
         "host": { "description": "Optional. A host job that succeeds; its run is started by the host principal.", "$ref": "#/$defs/jobName" }
       }
+    },
+    "secretSettings": {
+      "description": "Required when the deployment claims the capability secretSettings (spec/settings.md). Names a declared setting with valueType secret and scope tenant. Tenant A's and tenant B's principals hold Settings.Settings.Read and Settings.Settings.Manage; the host principal holds Settings.HostSettings.Read and Settings.HostSettings.Manage.",
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": { "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)+$" } }
     },
     "importedModule": {
       "description": "Optional. An imported module whose entities are mapped onto tables of an existing database and bound to tenant A (ADR 0017, ADR 0018), such as the sample shop in fixtures/sample-shop. Runs the bound-tenant and imported-entity categories. In the strings of createBody, referrer.body and directUpdate.statement, {marker} is replaced with a fresh value of 8 hexadecimal digits and {ref} with the id of a row of reference.collectionPath; {id} and {value} are described where they are used.",
