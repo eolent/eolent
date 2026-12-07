@@ -51,7 +51,7 @@ The one singleton resource is `me`, the current caller, with sub-resources such 
 - Resource identifiers are UUIDs, serialised as lowercase hyphenated strings, with `format: uuid` in the description.
 - Timestamps are [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) strings in UTC, with `format: date-time`. Dates without a time use `format: date`.
 - In responses, an optional value that is absent is omitted or `null`, and clients MUST treat both the same. In `PATCH` request bodies the difference is meaningful, as defined by JSON Merge Patch: an absent property is left unchanged and an explicit `null` clears the value. In `POST` and `PUT` request bodies, an omitted optional property and `null` are treated the same.
-- Every persisted resource includes `id`, `createdAt` and `updatedAt`. Resources that support optimistic concurrency also include a `version` string, which is their concurrency token, see section 7.
+- Every persisted resource includes `id`, `createdAt` and `updatedAt`, except that a resource of an imported entity, mapped onto a table of an existing database ([ADR 0018](../docs/adr/0018-imported-entities.md)), MAY omit `createdAt` and `updatedAt` when the table has no columns that hold them; its OpenAPI description then does not declare them. Resources that support optimistic concurrency also include a `version` string, which is their concurrency token, see section 7.
 
 ## 5. Pagination, sorting and filtering
 
