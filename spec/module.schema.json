@@ -141,8 +141,8 @@
         "name": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
         "description": { "type": "string" },
         "tenancy": {
-          "description": "Whether instances belong to a tenant.",
-          "enum": ["none", "tenantScoped"],
+          "description": "Whether instances belong to a tenant: tenantScoped (each row records its tenant), boundTenant (every row belongs to the one tenant the deployment configures for the module; no tenant column; its operations are tenantScoped, ADR 0017) or none (not tenant data).",
+          "enum": ["none", "tenantScoped", "boundTenant"],
           "default": "tenantScoped"
         },
         "softDelete": { "type": "boolean", "default": false },
