@@ -2,7 +2,7 @@
 # each rule's `source`. Do not edit by hand: edit the document and run `node scripts/generate-standards.mjs`.
 # ReviewBot reads this file; CI fails when it is out of date.
 version: 1
-generatedFrom: sha256:34412ca1afba
+generatedFrom: sha256:4d651383ad97
 rules:
   - id: ADR-0004-R1
     severity: warning
@@ -133,3 +133,24 @@ rules:
       - apps/**/*.tsx
     text: Development aids such as the test-token picker and the API address box are rendered only behind a development-build check, so that a production build cannot show them.
     source: docs/adr/0010-frontend-interface-conventions.md
+  - id: ADR-0021-R1
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+    text: An endpoint that receives calls from an outside service must verify the sender's signature or shared secret before it processes the request, and must answer 401 without processing when verification fails.
+    source: docs/adr/0021-webhooks-in-and-out.md
+  - id: ADR-0021-R2
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+    text: An endpoint that receives calls from an outside service must take the tenant from the endpoint's configuration, never from the request body alone.
+    source: docs/adr/0021-webhooks-in-and-out.md
+  - id: ADR-0021-R3
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+    text: An outgoing request to an address that a tenant or an operator can set must be refused when the address resolves to a private, loopback or link-local network.
+    source: docs/adr/0021-webhooks-in-and-out.md
