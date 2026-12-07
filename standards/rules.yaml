@@ -2,7 +2,7 @@
 # each rule's `source`. Do not edit by hand: edit the document and run `node scripts/generate-standards.mjs`.
 # ReviewBot reads this file; CI fails when it is out of date.
 version: 1
-generatedFrom: sha256:18c1523be420
+generatedFrom: sha256:336c04adfd7e
 rules:
   - id: ADR-0004-R1
     severity: warning
@@ -200,3 +200,35 @@ rules:
       - src/**/*.kt
     text: An outgoing request to an address that a tenant or an operator can set must be refused when the address resolves to a private, loopback, link-local or unspecified address, and the connection must use the address that passed the check.
     source: docs/adr/0021-webhooks-in-and-out.md
+  - id: ADR-0022-R1
+    severity: error
+    appliesTo:
+      - packages/**/src/**/*.ts
+      - packages/**/src/**/*.tsx
+      - src/**/*.cs
+      - src/**/*.kt
+    text: An access token of the application must be sent only to the application's own API, or as the subject token of a token exchange at the token endpoint of the issuer that issued it, never to any other address.
+    source: docs/adr/0022-calls-to-outside-services.md
+  - id: ADR-0022-R2
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+    text: An operation must not call an outside address taken from its request, nor forward its caller's request body or headers to an outside service unchanged.
+    source: docs/adr/0022-calls-to-outside-services.md
+  - id: ADR-0022-R3
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+    text: A credential set at global scope or in the deployment's configuration must not be sent to an outside address that a tenant can set.
+    source: docs/adr/0022-calls-to-outside-services.md
+  - id: ADR-0022-R4
+    severity: error
+    appliesTo:
+      - packages/**/src/**/*.ts
+      - packages/**/src/**/*.tsx
+      - apps/**/src/**/*.ts
+      - apps/**/src/**/*.tsx
+    text: Frontend code must not contain a credential for an outside service, except a key that the service issues for browsers, and must read such a key from a setting rather than from source code.
+    source: docs/adr/0022-calls-to-outside-services.md
