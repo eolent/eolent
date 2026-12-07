@@ -56,7 +56,7 @@ describe("jobs", { skip: needs(cfg, "cap:jobs") }, () => {
     const run = await finished(res.json.id, "tenantA");
     assert.ok(run, "the run did not end within the wait time");
     assert.equal(run.status, "succeeded", `the run ended ${run.status}: ${run.error ?? ""}`);
-    if (run.tenantId !== undefined) assert.equal(run.tenantId, tenantA.id);
+    assert.equal(run.tenantId, tenantA.id, "a run of a perTenant job names its tenant (spec/jobs.md, section 4)");
   });
 
   test("starting a job that has a run in progress returns 409 Jobs.Runs.AlreadyRunning", async () => {

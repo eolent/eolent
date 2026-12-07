@@ -15,7 +15,8 @@
 import { randomUUID, randomBytes } from "node:crypto";
 
 export const JOBS_TENANT_PERMISSIONS = ["Jobs.Runs.Read", "Jobs.Schedules.Manage", "Jobs.Calendars.Manage", "Conformance.Jobs.Run"];
-export const JOBS_HOST_PERMISSIONS = ["Jobs.HostRuns.Read", "Jobs.HostSchedules.Manage", "Conformance.Jobs.HostRun"];
+// What the fixtures contract gives the host principal (spec/conformance/README.md, jobs).
+export const JOBS_HOST_PERMISSIONS = ["Jobs.HostRuns.Read", "Conformance.Jobs.HostRun"];
 
 const JOBS = {
   "Conformance.Jobs.Touch": { tenancy: "perTenant", runPermission: "Conformance.Jobs.Run", durationMs: 50, maxAttempts: 1 },
