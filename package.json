@@ -8,6 +8,7 @@
     "conformance:selftest": "node conformance/selftest.mjs",
     "conformance:stub": "node conformance/stub/server.mjs",
     "conformance:permission-service": "node conformance/permission-service/server.mjs",
+    "conformance:webhook-receiver": "node conformance/webhook-receiver/server.mjs",
     "standards:generate": "node scripts/generate-standards.mjs"
   },
   "engines": {

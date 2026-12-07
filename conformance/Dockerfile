@@ -17,4 +17,4 @@ COPY conformance/lib ./lib
 COPY conformance/tests ./tests
 COPY conformance/fixtures ./fixtures
 USER node
-CMD ["node", "--test", "tests/tenancy.test.mjs", "tests/problem-details.test.mjs", "tests/permissions.test.mjs", "tests/api-conventions.test.mjs", "tests/localization.test.mjs", "tests/fixed-tenant.test.mjs", "tests/audit.test.mjs", "tests/bound-tenant.test.mjs", "tests/imported-entities.test.mjs", "tests/groups.test.mjs", "tests/external-grants.test.mjs", "tests/jobs.test.mjs", "tests/secret-settings.test.mjs"]
+CMD ["node", "--test", "tests/tenancy.test.mjs", "tests/problem-details.test.mjs", "tests/permissions.test.mjs", "tests/api-conventions.test.mjs", "tests/localization.test.mjs", "tests/fixed-tenant.test.mjs", "tests/audit.test.mjs", "tests/bound-tenant.test.mjs", "tests/imported-entities.test.mjs", "tests/groups.test.mjs", "tests/external-grants.test.mjs", "tests/jobs.test.mjs", "tests/secret-settings.test.mjs", "tests/webhooks.test.mjs", "tests/incoming-webhooks.test.mjs"]

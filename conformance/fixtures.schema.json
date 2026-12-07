@@ -156,7 +156,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -186,6 +186,27 @@
       "required": ["name"],
       "additionalProperties": false,
       "properties": { "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)+$" } }
+    },
+    "webhooks": {
+      "description": "Required when the deployment claims the capability webhooks (spec/events.md, section 9). Tenant A's and tenant B's principals hold Webhooks.Subscriptions.Manage, and the host principal Webhooks.HostSubscriptions.Manage. The deployment delivers to the suite's webhook receiver at EOLENT_WEBHOOK_RECEIVER_URL and exempts that address from its check of private targets.",
+      "type": "object",
+      "required": ["eventType", "privateUrl"],
+      "additionalProperties": false,
+      "properties": {
+        "eventType": { "description": "The type of the event that creating the fixtures resource publishes.", "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$" },
+        "privateUrl": { "description": "A target on a private, loopback or link-local address that the deployment does not exempt, so a subscription to it must be refused.", "type": "string" }
+      }
+    },
+    "incomingWebhooks": {
+      "description": "Required when the deployment claims the capability incomingWebhooks (spec/events.md, section 10). An endpoint provided for the conformance run, registered to tenant A, that verifies Standard Webhooks signatures. A verified notification {\"type\": \"conformance.ping\", \"data\": {\"marker\": \"<m>\", \"tenantId\": \"<uuid>\"}} creates one row that tenant A finds at effectPath; it ignores the tenantId in the body.",
+      "type": "object",
+      "required": ["path", "secretEnv", "effectPath"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "pattern": "^/" },
+        "secretEnv": { "description": "The environment variable that holds the endpoint's whsec_ secret, a test value.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+        "effectPath": { "description": "A list path, with {marker} in it, that returns the rows a notification created.", "type": "string", "pattern": "^/api/v1/.*\\{marker\\}" }
+      }
     },
     "importedModule": {
       "description": "Optional. An imported module whose entities are mapped onto tables of an existing database and bound to tenant A (ADR 0017, ADR 0018), such as the sample shop in fixtures/sample-shop. Runs the bound-tenant and imported-entity categories. In the strings of createBody, referrer.body and directUpdate.statement, {marker} is replaced with a fresh value of 8 hexadecimal digits and {ref} with the id of a row of reference.collectionPath; {id} and {value} are described where they are used.",

@@ -8,6 +8,7 @@
 //   EOLENT_GRANTS_WAIT_MS   how long the groups and external grants tests wait for a change of what a principal holds,
 //                     default 65000: the 60 seconds that the permission contract allows, and a margin (optional)
 //   EOLENT_JOBS_WAIT_MS   how long the jobs tests wait for a run to end, default 60000 (optional)
+//   EOLENT_WEBHOOK_RECEIVER_URL   the suite's webhook receiver as the deployment reaches it (category "webhooks")
 //   EOLENT_GROUP_TOKEN_URL   the deployment's endpoint that issues tokens with a groups claim (category "groups")
 //   EOLENT_PERMISSION_SERVICE_URL   the permission service of conformance/permission-service that the deployment asks
 //                     (category "external grants", the tests that change the source)
@@ -61,6 +62,16 @@ export function loadConfig(env = process.env) {
     if (!fixtures.groups) throw new Error('the deployment claims "groups" but the fixtures have no "groups" section');
     if (!groupTokenUrl && strict) throw new Error('the deployment claims "groups" but EOLENT_GROUP_TOKEN_URL is not set');
   }
+  const webhookReceiverUrl = env.EOLENT_WEBHOOK_RECEIVER_URL?.replace(/\/+$/, "");
+  if (claims("webhooks")) {
+    if (!fixtures.webhooks) throw new Error('the deployment claims "webhooks" but the fixtures have no "webhooks" section');
+    if (!webhookReceiverUrl) throw new Error('the deployment claims "webhooks" but EOLENT_WEBHOOK_RECEIVER_URL is not set');
+  }
+  const incomingWebhookSecret = fixtures.incomingWebhooks ? env[fixtures.incomingWebhooks.secretEnv] : undefined;
+  if (claims("incomingWebhooks")) {
+    if (!fixtures.incomingWebhooks) throw new Error('the deployment claims "incomingWebhooks" but the fixtures have no "incomingWebhooks" section');
+    if (!incomingWebhookSecret) throw new Error(`incomingWebhooks: environment variable ${fixtures.incomingWebhooks.secretEnv} is not set`);
+  }
   if (claims("secretSettings") && !fixtures.secretSettings) throw new Error('the deployment claims "secretSettings" but the fixtures have no "secretSettings" section');
   if (claims("jobs") && !fixtures.jobs) throw new Error('the deployment claims "jobs" but the fixtures have no "jobs" section');
   if (claims("externalGrants")) {
@@ -73,7 +84,7 @@ export function loadConfig(env = process.env) {
   const direct = fixtures.importedModule?.directUpdate;
   const sqlCommand = direct ? env[direct.commandEnv] : undefined;
   if (direct && !sqlCommand && strict) throw new Error(`importedModule.directUpdate: environment variable ${direct.commandEnv} is not set`);
-  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, jobsWaitMs, deployment, sqlCommand, groupTokenUrl, permissionServiceUrl, externalToken };
+  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, jobsWaitMs, webhookReceiverUrl, incomingWebhookSecret, deployment, sqlCommand, groupTokenUrl, permissionServiceUrl, externalToken };
 }
 
 // Why a test is skipped, or false when it can run.
