@@ -1,7 +1,7 @@
 // A minimal stub of an Eolent backend, used only to prove the conformance runner itself.
 // It implements just enough of the specification for the conformance categories (tenancy isolation, problem
-// details, permissions, API conventions, localization, fixed tenant and audit) and can be told to break one rule
-// on purpose, so the runner can be shown to fail.
+// details, permissions, API conventions, localization, fixed tenant, audit, bound tenant and imported entities)
+// and can be told to break one rule on purpose, so the runner can be shown to fail.
 //
 //   node conformance/stub/server.mjs [--port 8080] [--fault <name>] [--fixed-tenant]
 //
@@ -14,15 +14,17 @@
 //   conventions:  ignoreCursor, noLimitValidation, noTotalCount, noEtag, noIfMatchRequired, idempotencyIgnored
 //   localization: noContentLanguage, wrongResourcesCulture
 //   audit:        noAudit, noDeniedAudit, noSwitchAudit, auditLeakAcrossTenants, auditWritable, wrongTraceId
+//   shop:         see shop.mjs (the imported module, bound to tenant A)
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { createShop, shopRoute, shopAllowed, shopPermission, SHOP_PERMISSIONS } from "./shop.mjs";
 
 export const TENANT_A = "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10";
 export const TENANT_B = "c2d4e6f8-1a3b-4c5d-9e7f-0a1b2c3d4e5f";
 
-const ALL = ["Widgets.Widgets.Create", "Widgets.Widgets.Read", "Widgets.Widgets.Update", "Audit.AuditLogs.Read"];
+const ALL = ["Widgets.Widgets.Create", "Widgets.Widgets.Read", "Widgets.Widgets.Update", "Audit.AuditLogs.Read", ...SHOP_PERMISSIONS];
 // token -> principal. A tenant of null is a host principal; "switch" means it holds the tenant-switching permission.
 export const TOKENS = {
   "token-a": { id: "2c4e6a80-1f3b-4d5c-8e7a-9b0c1d2e3f40", tenant: TENANT_A, permissions: ALL },
@@ -43,6 +45,7 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150 } = 
   const widgets = []; // { id, tenantId, name, version }
   const audit = []; // entries
   const idempotency = new Map(); // key -> { hash, status, body }
+  const shop = createShop({ fault, boundTenant: TENANT_A });
 
   function record(entry) {
     if (fault === "noAudit") return;
@@ -81,6 +84,14 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150 } = 
       const auditList = path === "/api/v1/audit-logs";
       const auditItem = /^\/api\/v1\/audit-logs\/([^/]+)$/.exec(path);
       const resources = /^\/api\/v1\/localization\/resources\/([^/]+)$/.exec(path);
+      const shopPath = shopRoute(path);
+
+      // Stub only: a direct SQL write to the shop's tables, sent by stub/sql.mjs (EOLENT_SQL_COMMAND).
+      if (path === "/__stub/sql" && req.method === "POST") {
+        const ok = shop.sql(Buffer.concat(chunks).toString("utf8"));
+        res.writeHead(ok ? 204 : 400);
+        return res.end();
+      }
 
       // The public localization operation: no authentication, no tenant.
       if (resources) {
@@ -105,8 +116,8 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150 } = 
         });
       }
 
-      if (!collection && !item && !access && !auditList && !auditItem) return problem(404, "Eolent.NotFound", "Not found");
-      const allowed = collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : ["GET"];
+      if (!collection && !item && !access && !auditList && !auditItem && !shopPath) return problem(404, "Eolent.NotFound", "Not found");
+      const allowed = shopPath ? shopAllowed(shopPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : ["GET"];
       if (!allowed.includes(req.method)) {
         return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, fault === "no405Allow" ? {} : { allow: allowed.join(", ") });
       }
@@ -157,8 +168,9 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150 } = 
       }
 
       // Permissions
-      const need = access ? undefined : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
-      if (need && !principal.permissions.includes(need) && fault !== "noPermissionCheck") {
+      const need = access ? undefined : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
+      const refused = need && (!principal.permissions.includes(need) || (shopPath && shop.createRefused(shopPath, req.method, tenant)));
+      if (refused && fault !== "noPermissionCheck") {
         if (fault !== "noDeniedAudit") {
           record({ tenantId: tenant, actor, kind: auditList || auditItem ? "read" : kindOf, outcome: "denied", operation: auditList ? "auditAuditLogsList" : undefined, traceId });
         }
@@ -169,6 +181,14 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150 } = 
         return json(200, { tenantId: tenant, permissions: [...new Set(principal.permissions)].sort(), features: {} }, {
           "cache-control": fault === "accessCacheable" ? "public, max-age=60" : "private, no-store"
         });
+      }
+
+      if (shopPath) {
+        let body;
+        if (req.method === "POST" || req.method === "PATCH") {
+          try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { body = undefined; }
+        }
+        return shop.handle({ route: shopPath, req, url, tenant, body, json, problem, validation });
       }
 
       if (auditList || auditItem) {
