@@ -1,9 +1,14 @@
 // A minimal stub of an Eolent backend, used only to prove the conformance runner itself.
 // It implements just enough of the specification for the conformance categories (tenancy isolation, problem
-// details, permissions, API conventions, localization, fixed tenant and audit) and can be told to break one rule
-// on purpose, so the runner can be shown to fail.
+// details, permissions, API conventions, localization, fixed tenant, audit, assignments from groups and external
+// grants) and can be told to break one rule on purpose, so the runner can be shown to fail.
 //
-//   node conformance/stub/server.mjs [--port 8080] [--fault <name>] [--fixed-tenant]
+//   node conformance/stub/server.mjs [--port 8080] [--fault <name>] [--fixed-tenant] [--permission-service <url>]
+//
+// Like a deployment's own test token issuer, it issues tokens with a groups claim at POST /conformance/group-tokens
+// (lib/groups.mjs describes the endpoint). The principal of token-external takes its grants from the permission
+// service of conformance/permission-service at --permission-service; the identity operations POST /api/v1/roles and
+// POST /api/v1/users behave as in a deployment that takes its grants from an external source.
 //
 // Faults, by area:
 //   tenancy:      crossTenantRead, crossTenantList, ignoreTenantHeader, nonUuidHeaderAccepted, unknownTenantNotMismatch,
@@ -14,6 +19,10 @@
 //   conventions:  ignoreCursor, noLimitValidation, noTotalCount, noEtag, noIfMatchRequired, idempotencyIgnored
 //   localization: noContentLanguage, wrongResourcesCulture
 //   audit:        noAudit, noDeniedAudit, noSwitchAudit, auditLeakAcrossTenants, auditWritable, wrongTraceId
+//   groups:       groupsIgnored, groupsNoRemoval, groupsAbsentRemoves, groupsOlderTokenWins, groupsLastAdminKept,
+//                 groupsHandAssignmentRemoved, groupsHostFromTenant, groupsNoAudit
+//   external:     externalNot409, external409BeforeForbidden, externalInvitationWithoutRoles409,
+//                 externalRemovalIgnored, externalOutagePasses
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
@@ -21,8 +30,22 @@ import { fileURLToPath } from "node:url";
 
 export const TENANT_A = "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10";
 export const TENANT_B = "c2d4e6f8-1a3b-4c5d-9e7f-0a1b2c3d4e5f";
+// A third tenant, whose only administrator is the group member's assignment from groups.
+export const TENANT_C = "d3e5f7a9-2b4c-4d6e-8f0a-1b2c3d4e5f60";
 
-const ALL = ["Widgets.Widgets.Create", "Widgets.Widgets.Read", "Widgets.Widgets.Update", "Audit.AuditLogs.Read"];
+const ALL = ["Widgets.Widgets.Create", "Widgets.Widgets.Read", "Widgets.Widgets.Update", "Audit.AuditLogs.Read", "Identity.Roles.Manage", "Identity.Users.Invite"];
+
+// Assignments from groups: the deployment's mapping of groups to roles, and what each role holds.
+const GROUPS = {
+  "conformance-readers": { scope: "tenant", role: "reader" },
+  "conformance-admins": { scope: "tenant", role: "administrator" },
+  "conformance-host-operators": { scope: "host", role: "tenantReader" }
+};
+const ROLES = { reader: ["Widgets.Widgets.Read"], administrator: ALL, tenantReader: ["Tenants.Tenants.Read"] };
+const HAND_MEMBER = "conformance-hand-member"; // holds the reader role in tenant A by an assignment by hand
+
+// Grants from an external source: the mapping of the source's resources and verbs to permissions.
+const EXTERNAL = [{ resource: "widgets", verb: "create", permission: "Widgets.Widgets.Create" }];
 // token -> principal. A tenant of null is a host principal; "switch" means it holds the tenant-switching permission.
 export const TOKENS = {
   "token-a": { id: "2c4e6a80-1f3b-4d5c-8e7a-9b0c1d2e3f40", tenant: TENANT_A, permissions: ALL },
@@ -30,7 +53,9 @@ export const TOKENS = {
   "token-a-limited": { id: "4e608ca2-3b5d-4f7e-8a9c-1d2e3f405162", tenant: TENANT_A, permissions: [] },
   // Host principals hold host permissions only (spec/permissions.md), never the collection's or the audit log's.
   "token-host": { id: "5f719db3-4c6e-408f-9bad-2e3f40516273", tenant: null, level: "host", permissions: [] },
-  "token-host-switch": { id: "60822ec4-5d7f-4190-8cbe-3f4051627384", tenant: null, level: "host", switch: true, permissions: ["Tenants.Tenants.Switch"] }
+  "token-host-switch": { id: "60822ec4-5d7f-4190-8cbe-3f4051627384", tenant: null, level: "host", switch: true, permissions: ["Tenants.Tenants.Switch"] },
+  // A user of tenant A whose grants come from the permission service.
+  "token-external": { id: "71933fd5-6e80-41a1-9dcf-405162738495", tenant: TENANT_A, external: "conformance-external-member", permissions: [] }
 };
 
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39,10 +64,79 @@ const messages = {
   cs: { "Eolent.NotFound.Title": "Nenalezeno", "Eolent.Validation.Title": "Požadavek není platný" }
 };
 
-export function createStub({ fault, fixedTenant = false, auditDelayMs = 150 } = {}) {
+export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, permissionServiceUrl } = {}) {
   const widgets = []; // { id, tenantId, name, version }
   const audit = []; // entries
   const idempotency = new Map(); // key -> { hash, status, body }
+  const issued = new Map(); // token with a groups claim -> its payload
+  const assignments = new Map(); // "<tenant or host>|<subject>" -> { iat, external: Set of roles, hand: Set of roles }
+  const allowedOnce = new Set(); // externalRemovalIgnored: what the source ever allowed
+  let lastIssuedAt = 0;
+
+  const stateOf = (tenant, subject) => {
+    const key = `${tenant ?? "host"}|${subject}`;
+    if (!assignments.has(key)) {
+      const hand = new Set(tenant === TENANT_A && subject === HAND_MEMBER ? ["reader"] : []);
+      assignments.set(key, { iat: -Infinity, external: new Set(), hand });
+    }
+    return assignments.get(key);
+  };
+
+  // Reconciles the external assignments of a token's principal with its groups (spec/permissions.md, section 2).
+  function reconcile(p, traceId) {
+    if (p.groups === undefined && fault !== "groupsAbsentRemoves") return;
+    const st = stateOf(p.tenant, p.sub);
+    if (p.iat <= st.iat && fault !== "groupsOlderTokenWins") return;
+    st.iat = Math.max(st.iat, p.iat);
+    if (fault === "groupsIgnored") return;
+    const groups = p.groups ?? [];
+    const scope = p.tenant === null ? "host" : "tenant";
+    const wanted = new Set(groups.filter((x) => GROUPS[x]?.scope === scope).map((x) => GROUPS[x].role));
+    if (fault === "groupsHostFromTenant" && scope === "tenant") {
+      for (const x of groups) if (GROUPS[x]?.scope === "host") stateOf(null, p.sub).external.add(GROUPS[x].role);
+    }
+    const added = [...wanted].filter((r) => !st.external.has(r) && !st.hand.has(r));
+    const held = fault === "groupsHandAssignmentRemoved" ? new Set([...st.external, ...st.hand]) : st.external;
+    let removed = [...held].filter((r) => !wanted.has(r));
+    if (fault === "groupsNoRemoval") removed = [];
+    if (fault === "groupsLastAdminKept") removed = removed.filter((r) => r !== "administrator");
+    for (const r of added) st.external.add(r);
+    for (const r of removed) {
+      st.external.delete(r);
+      st.hand.delete(r);
+    }
+    if ((added.length || removed.length) && fault !== "groupsNoAudit") {
+      record({ tenantId: p.tenant, actor: { type: "system", "x-component": "conformance-stub" }, kind: "update", outcome: "succeeded", resource: { type: "Identity.RoleAssignment" }, traceId });
+    }
+  }
+
+  // The principal of a token with a groups claim: what it holds is its assignments, by hand and from groups.
+  function groupPrincipal(p) {
+    const st = stateOf(p.tenant, p.sub);
+    const permissions = [...st.external, ...st.hand].flatMap((r) => ROLES[r]);
+    const id = createHash("sha1").update(`${p.tenant}|${p.sub}`).digest("hex").replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/, "$1-$2-4$3-8$4-$5");
+    return { id, tenant: p.tenant, ...(p.tenant === null ? { level: "host" } : {}), permissions };
+  }
+
+  // The permissions of a principal whose grants come from the permission service; null when it cannot answer.
+  async function fromSource(subject) {
+    const permissions = [];
+    for (const row of EXTERNAL) {
+      let allowed;
+      try {
+        const q = new URLSearchParams({ subject, tenant: TENANT_A, resource: row.resource, verb: row.verb });
+        const res = await fetch(`${permissionServiceUrl}/check?${q}`, { signal: AbortSignal.timeout(2000) });
+        if (!res.ok) throw new Error(`the permission service answered ${res.status}`);
+        allowed = (await res.json()).allowed === true;
+      } catch {
+        if (fault !== "externalOutagePasses") return null;
+        allowed = true;
+      }
+      if (allowed) allowedOnce.add(row.permission);
+      if (allowed || (fault === "externalRemovalIgnored" && allowedOnce.has(row.permission))) permissions.push(row.permission);
+    }
+    return permissions;
+  }
 
   function record(entry) {
     if (fault === "noAudit") return;
@@ -73,7 +167,7 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150 } = 
 
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
-    req.on("end", () => {
+    req.on("end", async () => {
       const path = url.pathname;
       const collection = path === "/api/v1/widgets";
       const item = /^\/api\/v1\/widgets\/([^/]+)$/.exec(path);
@@ -81,6 +175,28 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150 } = 
       const auditList = path === "/api/v1/audit-logs";
       const auditItem = /^\/api\/v1\/audit-logs\/([^/]+)$/.exec(path);
       const resources = /^\/api\/v1\/localization\/resources\/([^/]+)$/.exec(path);
+      const tenantsList = path === "/api/v1/tenants";
+      const roles = path === "/api/v1/roles";
+      const users = path === "/api/v1/users";
+
+      // The test token issuer's endpoint for tokens with a groups claim (lib/groups.mjs). Its iat only grows, so a
+      // runner never waits for the next second.
+      if (path === "/conformance/group-tokens" && req.method === "POST") {
+        let b;
+        try {
+          b = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        } catch {
+          return json(400, { error: "not JSON" });
+        }
+        if (typeof b?.subject !== "string" || ![TENANT_A, TENANT_B, TENANT_C, null].includes(b.tenantId ?? null)) return json(400, { error: "unknown subject or tenant" });
+        lastIssuedAt = Math.max(Math.floor(Date.now() / 1000), lastIssuedAt + 1);
+        const payload = { sub: b.subject, tenant: b.tenantId ?? null, iat: lastIssuedAt, ...("groups" in b ? { groups: b.groups } : {}) };
+        const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+        const claims = { sub: payload.sub, ...(payload.tenant ? { tenant_id: payload.tenant } : {}), iat: payload.iat, exp: payload.iat + 60, ...("groups" in payload ? { groups: payload.groups } : {}) };
+        const token = `${part({ alg: "none", typ: "JWT" })}.${part(claims)}.${randomBytes(8).toString("hex")}`;
+        issued.set(token, payload);
+        return json(200, { token });
+      }
 
       // The public localization operation: no authentication, no tenant.
       if (resources) {
@@ -105,18 +221,31 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150 } = 
         });
       }
 
-      if (!collection && !item && !access && !auditList && !auditItem) return problem(404, "Eolent.NotFound", "Not found");
-      const allowed = collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : ["GET"];
+      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !roles && !users) return problem(404, "Eolent.NotFound", "Not found");
+      const allowed = collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
       if (!allowed.includes(req.method)) {
         return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, fault === "no405Allow" ? {} : { allow: allowed.join(", ") });
       }
 
       // Authentication
       const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1];
-      const principal = token ? TOKENS[token] : undefined;
+      const grouped = token ? issued.get(token) : undefined;
+      if (grouped) reconcile(grouped, traceId);
+      let principal = token ? (TOKENS[token] ?? (grouped && groupPrincipal(grouped))) : undefined;
       if (!principal) {
         const headers = fault === "noWwwAuthenticate" ? {} : { "www-authenticate": "Bearer" };
         return problem(401, "Eolent.Unauthenticated", "Authentication required", {}, headers);
+      }
+      if (principal.external) {
+        const permissions = permissionServiceUrl ? await fromSource(principal.external) : null;
+        if (permissions === null) return problem(503, "Eolent.Unavailable", "Service unavailable", {}, { "retry-after": "2" });
+        principal = { ...principal, permissions };
+      }
+
+      // A host operation (tenancy none): only a host principal with the host permission.
+      if (tenantsList) {
+        if (principal.tenant !== null || !principal.permissions.includes("Tenants.Tenants.Read")) return problem(403, "Eolent.Forbidden", "Forbidden");
+        return json(200, { items: [], nextCursor: null });
       }
       const actor = { type: "user", id: principal.id, ...(principal.level ? { level: principal.level } : {}) };
       const kindOf = req.method === "POST" ? "create" : req.method === "PATCH" ? "update" : "read";
@@ -156,13 +285,31 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150 } = 
         record({ tenantId: tenant, actor, kind: "tenantSwitch", outcome: "succeeded", traceId });
       }
 
+      // Grants from an external source: the identity operations that would change roles answer 409 after the checks of
+      // authentication, tenancy and the operation's permission, and so does an invitation that names roles.
+      let identityBody;
+      if (roles || users) {
+        try {
+          identityBody = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+        } catch {
+          identityBody = {};
+        }
+      }
+      const managedWrite = roles || (users && (fault === "externalInvitationWithoutRoles409" || (Array.isArray(identityBody?.roleIds) && identityBody.roleIds.length > 0)));
+      if (managedWrite && fault === "external409BeforeForbidden") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
+
       // Permissions
-      const need = access ? undefined : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
+      const need = access ? undefined : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
       if (need && !principal.permissions.includes(need) && fault !== "noPermissionCheck") {
         if (fault !== "noDeniedAudit") {
           record({ tenantId: tenant, actor, kind: auditList || auditItem ? "read" : kindOf, outcome: "denied", operation: auditList ? "auditAuditLogsList" : undefined, traceId });
         }
         return problem(403, "Eolent.Forbidden", "Forbidden");
+      }
+
+      if (roles || users) {
+        if (managedWrite && fault !== "externalNot409") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
+        return json(201, { id: randomUUID(), ...(users ? { email: identityBody?.email } : {}) });
       }
 
       if (access) {
@@ -268,5 +415,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     return i === -1 ? undefined : process.argv[i + 1];
   };
   const port = Number(arg("--port") ?? 8080);
-  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant") }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
+  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), permissionServiceUrl: arg("--permission-service") }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
 }

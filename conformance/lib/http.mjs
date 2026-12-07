@@ -1,8 +1,10 @@
 // A small HTTP client for the conformance tests.
 
-export async function request(cfg, { method = "GET", path, principal, headers = {}, body, rawBody }) {
+// A principal names a token of the fixtures; token is a token itself (one that a test was issued).
+export async function request(cfg, { method = "GET", path, principal, token, headers = {}, body, rawBody }) {
   const h = { accept: "application/json, application/problem+json", ...headers };
   if (principal) h.authorization = `Bearer ${cfg.tokens[principal]}`;
+  else if (token) h.authorization = `Bearer ${token}`;
   let payload;
   if (rawBody !== undefined) {
     payload = rawBody;
@@ -38,9 +40,10 @@ export async function listAll(cfg, path, principal, { maxPages = 100 } = {}) {
   return { res: undefined, items, truncated: true };
 }
 
-// Polls until fn returns a truthy value or the audit wait time (EOLENT_AUDIT_WAIT_MS) has passed.
-export async function waitFor(cfg, fn, { intervalMs = 200 } = {}) {
-  const deadline = Date.now() + cfg.auditWaitMs;
+// Polls until fn returns a truthy value or the wait time has passed: the audit wait time (EOLENT_AUDIT_WAIT_MS) unless
+// another is given.
+export async function waitFor(cfg, fn, { intervalMs = 200, waitMs = cfg.auditWaitMs } = {}) {
+  const deadline = Date.now() + waitMs;
   for (;;) {
     const value = await fn();
     if (value) return value;

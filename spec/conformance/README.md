@@ -1,6 +1,6 @@
 # Conformance suite
 
-> **Status:** the runner, the fixtures format and six categories (tenancy isolation, error format, permissions, API conventions, localization and audit, plus a fixed-tenant check) exist in [`conformance/`](../../conformance). Events and manifest consistency are planned.
+> **Status:** the runner, the fixtures format and six categories (tenancy isolation, error format, permissions, API conventions, localization and audit), a fixed-tenant check and the two optional categories of [ADR 0016](../../docs/adr/0016-company-sign-in-and-permission-services.md) (assignments from groups, external grants) exist in [`conformance/`](../../conformance). Tokens, single mode, bound tenant, events and manifest consistency are planned.
 
 The conformance suite is a set of black-box HTTP tests. It runs against any backend that claims to follow the Eolent specification, regardless of language. It runs from a container image or directly with Node.js 20 or later (the image and CI use Node.js 22), configured with the base URL of a test deployment.
 
@@ -18,8 +18,8 @@ The conformance suite is a set of black-box HTTP tests. It runs against any back
 | Bound tenant | planned, runs when the deployment has a bound-tenant entity | Another tenant sees no rows, gets the not-found answer by identifier, `403` on create (no row written) and `UnknownValue` for a reference ([tenancy contract](../tenancy.md) section 4) |
 | Audit | runs, through the audit log API | Entries for changes, denied attempts and tenant switches appear within the wait time, with actor, tenant, change set and trace id; isolation of the log; the log is read-only |
 | Tokens | planned | Bearer tokens only: wrong signature, issuer, audience or expiry and malformed claims are refused with `401`; a credential sent only as a cookie or another header is not accepted ([token contract](../tokens.md)) |
-| Assignments from groups | planned, runs when the deployment claims it | A mapped group gives the role, a later token without the group removes it (also from the last administrator), a token without the `groups` claim removes nothing, no host role from a tenant token, hand-made assignments untouched ([permission contract](../permissions.md) section 2) |
-| External grants | planned, runs when the deployment claims it | Role-changing operations and an invitation that names roles answer `409 Eolent.ExternallyManaged`, after `401` and `403` (a caller without the operation's permission gets `403`), and an invitation without roles succeeds; a permission removed at the source stops passing within 60 seconds. The `503` on an unreachable source needs a way to make the source fail and is not covered |
+| Assignments from groups | runs when the deployment claims `groups` | A mapped group gives the role, a later token without the group removes it (also from the last administrator), a token without the `groups` claim removes nothing, an older token cannot give back what a newer one removed, a host role from a host token only, never from a tenant token, hand-made assignments untouched, a `system` actor in the audit log ([permission contract](../permissions.md) section 2) |
+| External grants | runs when the deployment claims `externalGrants` | Role-changing operations and an invitation that names roles answer `409 Eolent.ExternallyManaged`, after `401` and `403` (a caller without the operation's permission gets `403`), and an invitation without roles succeeds; with the suite's permission service as the source, a permission removed at the source stops passing within 60 seconds and a source that cannot answer gives `503 Eolent.Unavailable`, never a pass |
 | Events | planned, needs the conformance event sink | Published events use the CloudEvents envelope with tenant, trace and actor context, are recorded with the change, and match the manifest |
 | Manifest consistency | planned | The permissions, entities and events exposed at run time match each module's manifest |
 
@@ -32,6 +32,7 @@ conformance/
   fixtures/           fixtures files that describe a test deployment
   fixtures.schema.json  JSON Schema for a fixtures file
   stub/               a minimal stub backend, used only to test the runner
+  permission-service/ a permission service that the suite controls, for the external grants category
   selftest.mjs        proves the runner: passes on the stub, fails on stubs that break one rule
   Dockerfile          runner image
 ```
@@ -44,6 +45,9 @@ conformance/
 | `EOLENT_REQUIRE_ALL_PRINCIPALS` | Set to `1` to fail, instead of skipping tests, when an optional principal or its token is missing. CI sets it |
 | `EOLENT_AUDIT_WAIT_MS` | How long the audit tests wait for an entry, default `60000`. Audit is asynchronous ([audit log](../audit.md)) |
 | `EOLENT_REQUEST_TIMEOUT_MS` | Timeout of each request in milliseconds, default `10000` |
+| `EOLENT_GRANTS_WAIT_MS` | How long the groups and external grants tests wait for a change of what a principal holds, default `65000`: the 60 seconds an implementation may cache effective permissions, and a margin |
+| `EOLENT_GROUP_TOKEN_URL` | The deployment's endpoint for tokens with a `groups` claim, for assignments from groups (see below) |
+| `EOLENT_PERMISSION_SERVICE_URL` | The suite's permission service that the deployment asks, for the external grants tests that change the source (see below) |
 | `EOLENT_FIXTURES` | Path to a fixtures file, default `conformance/fixtures/example.json` |
 | the variables named in `tokenEnv` | Bearer tokens of the principals in the fixtures file |
 
@@ -62,9 +66,16 @@ A fixtures file ([schema](../../conformance/fixtures.schema.json)) names two ten
 
 The tests create entities and do not remove them, and the list checks read every page (up to 100 pages of 200 items), so use a test deployment that is reset between runs; one that accumulates more than that fails the list checks, with a message that says so, because a list that cannot be read in full proves nothing and a skipped test would look like a pass.
 
+### Assignments from groups and external grants
+
+These categories run only when `deployment.capabilities` claims `groups` or `externalGrants`, and the fixtures then describe them in `groups` and `externalGrants` ([schema](../../conformance/fixtures.schema.json)). A deployment usually runs the suite a second time with these settings, because in a deployment that takes its grants from an external source the other categories' principals hold what the source says.
+
+- **Tokens with groups.** Assignments change only with a new token, so the suite asks the deployment for them: `EOLENT_GROUP_TOKEN_URL` is an endpoint of the deployment's own test token issuer, never of a production deployment. `POST` with `{"subject": "...", "tenantId": "<uuid>" or null, "groups": [...]}` answers `200 {"token": "<JWT>"}`: a token of that subject (its `sub`), of that tenant (`null`: a host principal's token, with no tenant claim), with the `groups` claim exactly as given (left out: a token without the claim), an `iat` of the time it was issued, and a lifetime of 60 seconds or less. Only a token issued later than the last one reconciled changes anything, so the suite waits for the next second when the endpoint repeats an `iat`. The fixtures name a member (a user of tenant A who holds nothing by hand), a group mapped to a role and the permission that role holds, a group mapped to the tenant administrator role with a tenant whose only administrator is the member's assignment from it (so its removal takes the last administrator), and optionally a user who holds the role by hand and a group mapped to a host role with a host operation that only that role allows. What a principal holds is read from `GET /api/v1/me/access` and from that host operation.
+- **The permission service.** `conformance/permission-service/server.mjs` (`npm run conformance:permission-service -- --port 8099`) answers `GET /check?subject=&resource=&verb=` with `{"allowed": true|false}` (the tenant and issuer parameters are accepted and not used), and the suite changes its answers through `POST /control/allow`, `/control/deny` and `/control/failing`. Point the deployment's external grant source at it (for example a check URI `http://<host>:8099/check?subject={subject}&tenant={tenant}&resource={resource}&verb={verb}` with the answer at `/allowed`) and map the fixtures' `externalGrants.source` resource and verb to its permission. `--allow subject:resource:verb` gives permanent answers at start, for the principals of the other categories. It has no authentication: run it only on a test network.
+
 ### Self-test
 
-`npm run conformance:selftest` starts the stub backend, runs the suite and checks that it passes, then starts stubs that each break one rule (about 30 faults, such as reading another tenant's entity, listing across tenants, ignoring or mishandling the tenant header, a wrong problem type, a missing `Cache-Control`, `Allow` or `WWW-Authenticate` header, a missing validation item, or accepting an empty body) and checks that the suite fails on exactly the tests that cover that rule. CI runs it for every change.
+`npm run conformance:selftest` starts the stub backend, runs the suite and checks that it passes, then starts stubs that each break one rule (about 45 faults, such as reading another tenant's entity, listing across tenants, ignoring or mishandling the tenant header, a wrong problem type, a missing `Cache-Control`, `Allow` or `WWW-Authenticate` header, a missing validation item, accepting an empty body, a group removal that is not applied, or a source outage that passes) and checks that the suite fails on exactly the tests that cover that rule. CI runs it for every change.
 
 ## Running against a database matrix
 
