@@ -17,7 +17,7 @@ A setting is read for a context: the deployment, a tenant, or a user in a tenant
 A setting with `valueType` `secret` holds a credential that an operator sets at run time, for example an outside service's API key.
 
 - **Declaration.** The value is a string. `scope` MUST be `global` or `tenant`. There is no `default`. The manifest schema enforces both.
-- **Storage.** The value MUST be encrypted by the application before it is stored, with a key that is not stored in the same database. Keys are kept as a key ring: new values use the current key, older keys stay readable until no value uses them, and old values are re-encrypted with the current key before an old key is removed.
+- **Storage.** The value MUST be encrypted by the application before it is stored, so that a database dump or backup alone does not reveal it. Keys are kept as a key ring: new values use the current key, older keys stay readable until no value uses them, and old values are re-encrypted with the current key before an old key is removed. The key ring MUST be stored apart from the encrypted values, or protected by a key that is stored apart from them (for example in a platform key store), and the deployment MUST back it up whenever it backs up the database, so that no value is left unreadable after a restore.
 - **API.** No operation returns the value, to any principal. A read returns `isSet` (boolean) and `updatedAt` (the time of the last change, absent when never set). A write sets a new value; a clear removes the value at that level, so the next level applies. A write of an empty string is `400 Eolent.Validation`.
 - **Code.** The module's code reads the value through the implementation's settings interface, in the tenant context of the call, as for any other setting.
 - **Never recorded.** The value MUST NOT appear in audit entries, events, logs, traces, error responses or exception messages. A change of a secret setting is audited like a change of any setting, with the setting's change recorded with `redacted` `true` and no `old` or `new`, whatever its name ([audit log contract](audit.md), section 5).
@@ -25,7 +25,7 @@ A setting with `valueType` `secret` holds a credential that an operator sets at 
 
 ## 3. Conformance
 
-The conformance suite checks, once the settings module's operations are specified:
+These checks are not binding yet: they need the operations of the settings module, which are not specified. They are added to the conformance suite together with those operations, and then check that:
 
 - a read of a secret setting returns `isSet` and `updatedAt` and never the value, for a tenant principal and for a host principal;
 - after a write, the audit entry of the change has `redacted` `true` and no value;
