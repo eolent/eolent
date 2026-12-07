@@ -19,10 +19,10 @@
     { "name": "Jobs.HostSchedules.Manage", "displayName": "Pause and resume host job schedules", "parent": "Jobs.HostSchedules", "scope": "host" }
   ],
   "entities": [
-    { "name": "JobRun", "tenancy": "tenantScoped", "auditing": true, "description": "A run of a perTenant or boundTenant job. Starting one by hand is an audited action; the scheduler's bookkeeping of a run is not a change of data." },
-    { "name": "HostJobRun", "tenancy": "none", "auditing": true, "description": "A run of a host job; audited like JobRun." },
-    { "name": "JobSchedule", "tenancy": "tenantScoped", "auditing": true, "description": "The schedule of a job in a tenant; pausing and resuming are audited actions, with the job's name as the resource id." },
-    { "name": "HostJobSchedule", "tenancy": "none", "auditing": true, "description": "The schedule of a host job; audited like JobSchedule." },
+    { "name": "JobRun", "tenancy": "tenantScoped", "auditing": false, "description": "A run of a perTenant or boundTenant job. The run is the record of itself and is not audited; starting it by hand is audited on its job's JobSchedule." },
+    { "name": "HostJobRun", "tenancy": "none", "auditing": false, "description": "A run of a host job; not audited, like JobRun." },
+    { "name": "JobSchedule", "tenancy": "tenantScoped", "auditing": true, "description": "A job in a tenant, as the resource of the audited actions run, pause and resume; the resource id is the job's name. It has no rows of its own that the audit log records as changes." },
+    { "name": "HostJobSchedule", "tenancy": "none", "auditing": true, "description": "A host job, as the resource of the audited actions run, pause and resume; like JobSchedule." },
     { "name": "Holiday", "tenancy": "tenantScoped", "auditing": true }
   ],
   "events": [
