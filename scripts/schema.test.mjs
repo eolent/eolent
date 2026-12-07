@@ -28,6 +28,33 @@ test("auditing false alone is accepted", () => {
   assert.equal(validate(manifest({ name: "A", auditing: false })), true);
 });
 
+const withJob = (job) => ({ manifestVersion: "0.2", name: "x", version: "0.1.0", jobs: [job] });
+
+test("a job with a schedule, calendar, timeout and retry is accepted", () => {
+  const job = {
+    name: "X.Rates.Load",
+    tenancy: "perTenant",
+    schedule: { cron: "45 14 * * 1-5", timeZone: "Europe/Prague", calendar: "workingDays:CZ" },
+    timeout: "PT5M",
+    retry: { maxAttempts: 5, backoff: "PT2M" },
+    missedRuns: "skip"
+  };
+  assert.equal(validate(withJob(job)), true, JSON.stringify(validate.errors));
+});
+
+test("a job needs a tenancy and a five-field cron", () => {
+  assert.equal(validate(withJob({ name: "X.A.B" })), false);
+  assert.equal(validate(withJob({ name: "X.A.B", tenancy: "perTenant", schedule: { cron: "0 0 14 * * *" } })), false);
+  assert.equal(validate(withJob({ name: "X.A.B", tenancy: "everywhere" })), false);
+});
+
+test("job durations are ISO 8601", () => {
+  assert.equal(validate(withJob({ name: "X.A.B", tenancy: "host", timeout: "P1DT2H" })), true);
+  assert.equal(validate(withJob({ name: "X.A.B", tenancy: "host", timeout: "5m" })), false);
+  assert.equal(validate(withJob({ name: "X.A.B", tenancy: "host", timeout: "PT" })), false);
+  assert.equal(validate(withJob({ name: "X.A.B", tenancy: "host", timeout: "P" })), false);
+});
+
 const withSetting = (setting) => ({ manifestVersion: "0.2", name: "x", version: "0.1.0", settings: [setting] });
 
 test("a secret setting is global or tenant and has no default (ADR 0020)", () => {
