@@ -16,7 +16,7 @@ const g = cfg.fixtures.groups;
 const off = needs(cfg, "cap:groups") || (!cfg.groupTokenUrl && "not available in this run: EOLENT_GROUP_TOKEN_URL");
 const tenantA = cfg.fixtures.tenants.a.id;
 
-const member = (groups, tenantId = tenantA) => groupToken(cfg, { subject: g.member.subject, tenantId, groups });
+const member = (groups, tenantId = tenantA, subject = g.member.subject) => groupToken(cfg, { subject, tenantId, groups });
 const host = (groups) => groupToken(cfg, { subject: g.host.subject ?? g.member.subject, tenantId: null, groups });
 
 // Whether the token's principal holds the permission, by the access endpoint.
@@ -58,10 +58,10 @@ describe("assignments from groups", () => {
   test("a group removal takes the administrator role, also from the tenant's last administrator", { skip: off }, async () => {
     // The fixtures' tenant has no administrator but the member's assignment from groups, so this removal takes the last one.
     const permission = cfg.fixtures.resource.permission;
-    const tenantId = g.administrator.tenantId;
+    const { tenantId, subject = g.member.subject } = g.administrator;
     assert.ok(permission, "the fixtures must name resource.permission, which a tenant administrator holds");
-    assert.ok(await becomes(await member([g.administrator.group], tenantId), permission, true), "the administrators' group must give the administrator role");
-    assert.ok(await becomes(await member([], tenantId), permission, false), "a later token without the group must take the administrator role away, even from the last administrator");
+    assert.ok(await becomes(await member([g.administrator.group], tenantId, subject), permission, true), "the administrators' group must give the administrator role");
+    assert.ok(await becomes(await member([], tenantId, subject), permission, false), "a later token without the group must take the administrator role away, even from the last administrator");
   });
 
   test("a role assigned by hand stays when the group goes", { skip: off || (!g?.handAssigned && "the fixtures have no groups.handAssigned") }, async () => {

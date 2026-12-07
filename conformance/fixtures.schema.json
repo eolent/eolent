@@ -75,11 +75,15 @@
           "properties": { "group": { "type": "string", "minLength": 1 }, "permission": { "type": "string" } }
         },
         "administrator": {
-          "description": "A group mapped to the tenant administrator role, and a tenant whose only administrator is the member's assignment from this group, so removing the group removes the last administrator. The member holds resource.permission only as an administrator.",
+          "description": "A group mapped to the tenant administrator role, and a tenant whose only administrator is the member's assignment from this group, so removing the group removes the last administrator. The member holds resource.permission only as an administrator. The member is the user of that tenant with the subject given here, by default groups.member's: a deployment whose test tokens carry the principal id as their subject names its user of that tenant.",
           "type": "object",
           "required": ["group", "tenantId"],
           "additionalProperties": false,
-          "properties": { "group": { "type": "string", "minLength": 1 }, "tenantId": { "type": "string", "format": "uuid" } }
+          "properties": {
+            "group": { "type": "string", "minLength": 1 },
+            "tenantId": { "type": "string", "format": "uuid" },
+            "subject": { "$ref": "#/$defs/subject" }
+          }
         },
         "handAssigned": {
           "description": "Optional: a user of tenant A who holds the role of groups.role by an assignment by hand.",
