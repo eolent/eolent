@@ -4,7 +4,10 @@
 // source stops passing within 60 seconds and that a source that cannot answer gives 503. It is a test fixture: it
 // has no authentication and keeps everything in memory, so never expose it outside a test network.
 //
-//   node conformance/permission-service/server.mjs [--port 8099] [--allow subject:resource:verb]...
+//   node conformance/permission-service/server.mjs [--port 8099] [--host 127.0.0.1] [--allow subject:resource:verb]...
+//
+// It listens on the loopback interface unless --host names another (for a deployment under test that runs on another
+// machine or in a container): anybody who reaches it can change what is granted.
 //
 // The question, asked by the deployment:
 //   GET /check?subject=<sub>&resource=<resource>&verb=<verb>[&tenant=<id>][&issuer=<iss>]
@@ -73,6 +76,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const at = args.indexOf("--port");
   const port = at === -1 ? 8099 : Number(args[at + 1]);
+  const hostAt = args.indexOf("--host");
+  const host = hostAt === -1 ? "127.0.0.1" : args[hostAt + 1];
   const allow = [];
   args.forEach((a, i) => {
     if (a !== "--allow") return;
@@ -80,5 +85,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!subject || !resource || !verb) throw new Error(`--allow needs subject:resource:verb, got "${args[i + 1]}"`);
     allow.push({ subject, resource, verb });
   });
-  createPermissionService({ allow }).listen(port, () => console.log(`permission service listening on http://localhost:${port}`));
+  createPermissionService({ allow }).listen(port, host, () => console.log(`permission service listening on http://${host}:${port}`));
 }
