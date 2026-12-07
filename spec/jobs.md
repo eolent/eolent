@@ -117,7 +117,7 @@ The platform module `jobs` ([example manifest](examples/jobs.module.json)) owns 
 
 ## 7. Audit and events
 
-- **Audit.** Changes a job makes are audited with `actor.type` `system`; `actor` carries `x-component` with the job's `name` and `x-jobRun` with the run's `id`. Starting, pausing and resuming are changes made by the caller and are audited with the caller as the actor. Changes to holiday overrides are audited like any entity change.
+- **Audit.** Changes a job makes are audited with `actor.type` `system`; `actor` carries `x-component` with the job's `name` and `x-jobRun` with the run's `id`. Starting, pausing and resuming are changes made by the caller and are audited with the caller as the actor: as `action` entries (`run`, `pause`, `resume`) on the resource `Jobs.JobRun` with the run's id, or `Jobs.JobSchedule` with the job's name as the id (`Jobs.HostJobRun` and `Jobs.HostJobSchedule` for `host` jobs, host entries). The scheduler's own updates of a run (attempts, heartbeats, its end) are not audited: they are bookkeeping, and the run is the record of them. Changes to holiday overrides are audited like any entity change.
 - **Events.** The jobs module publishes `jobs.run.failed` (entity `JobRun`, tenant-scoped, so the event carries `tenantid`) when a run of a `perTenant` or `boundTenant` job ends `failed`, and `jobs.host-run.failed` (entity `HostJobRun`, not tenant-scoped) for a `host` job. The `data` of both has `jobRunId`, `job`, `scheduledAt`, `attempt` and `error`, with the same rule for `error` as in section 4.
 
 ## 8. Conformance
