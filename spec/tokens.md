@@ -28,7 +28,7 @@ The names below are the defaults. An implementation MAY let a deployment rename 
 | `aud` | yes | no | The deployment's audience |
 | `exp` | yes | no | Expiry |
 | `iat` | with `groups` | no | Issue time. Required in a token that has the `groups` claim: it orders tokens for assignments from groups (newest token wins, [permission contract](permissions.md) section 2) and bounds their lifetime (section 4). A token with `groups` and no `iat` is refused with `401` |
-| `tenant_id` | for a tenant principal | yes | The tenant a tenant principal belongs to ([tenancy contract](tenancy.md) section 2). In a `multi` deployment: always present for a tenant principal, also with a fixed tenant; absent for a host principal. In a `single` deployment ([tenancy contract](tenancy.md) section 2a) it MAY be absent, and a value other than the built-in tenant is refused with `401` |
+| `tenant_id` | for a tenant principal in a `multi` deployment | yes | The tenant a tenant principal belongs to ([tenancy contract](tenancy.md) section 2). In a `multi` deployment: always present for a tenant principal, also with a fixed tenant; absent for a host principal. In a `single` deployment ([tenancy contract](tenancy.md) section 2a) it MAY be absent, and a value other than the built-in tenant is refused with `401` |
 | `principal_type` | no | no | `agent` for an agent acting for a user; absent or `user` otherwise |
 | `on_behalf_of` | with `principal_type` `agent` | no | The user the agent acts for |
 | `email` | no | yes | The person's e-mail address, used to accept an invitation |
