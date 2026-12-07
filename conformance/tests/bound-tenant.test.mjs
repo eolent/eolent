@@ -39,8 +39,8 @@ describe("bound tenant", { skip: !mod && "the fixtures have no importedModule" }
   });
 
   test("another tenant reading or changing a bound-tenant row gets the answer for a nonexistent one", async () => {
-    const before = await request(cfg, { path: `${mod.collectionPath}/${created.id}`, principal: "tenantA" });
-    const etag = before.headers.get("etag");
+    const rowBefore = await request(cfg, { path: `${mod.collectionPath}/${created.id}`, principal: "tenantA" });
+    const etag = rowBefore.headers.get("etag");
     const headers = { ...merge, ...(etag ? { "if-match": etag } : {}) };
     const update = fill(mod.createBody, { marker: newMarker(), ref });
     for (const [method, body] of [["GET"], ["PATCH", update]]) {
@@ -50,17 +50,21 @@ describe("bound tenant", { skip: !mod && "the fixtures have no importedModule" }
       const b = assertProblem(missing, { status: 404, code: "Eolent.NotFound" });
       assert.deepEqual([a.type, a.title, a.status, a.code], [b.type, b.title, b.status, b.code], `${method}: the answers differ`);
     }
-    const after = await request(cfg, { path: `${mod.collectionPath}/${created.id}`, principal: "tenantA" });
-    assert.deepEqual(after.json, before.json, "tenant B's update changed the row");
+    const rowAfter = await request(cfg, { path: `${mod.collectionPath}/${created.id}`, principal: "tenantA" });
+    assert.deepEqual(rowAfter.json, rowBefore.json, "tenant B's update changed the row");
   });
 
   test("another tenant's create is refused with 403 Forbidden and writes no row", async () => {
     const marker = newMarker();
     const res = await request(cfg, { method: "POST", path: mod.collectionPath, principal: "tenantB", body: fill(mod.createBody, { marker, ref }) });
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
-    const { items, truncated } = await listAll(cfg, mod.collectionPath, "tenantA");
-    assert.ok(!truncated, "the list has more pages than the runner reads");
-    assert.ok(!items.some((i) => JSON.stringify(i).includes(marker)), "the refused create wrote a row that the bound tenant sees");
+    // The table has no tenant column, so a row written by the refused create would be in the bound tenant's list;
+    // tenant B's list is checked too, for an implementation that keeps such a row apart.
+    for (const principal of ["tenantA", "tenantB"]) {
+      const { items, truncated } = await listAll(cfg, mod.collectionPath, principal);
+      assert.ok(!truncated, "the list has more pages than the runner reads");
+      assert.ok(!items.some((i) => JSON.stringify(i).includes(marker)), `the refused create wrote a row that ${principal} sees`);
+    }
   });
 
   test("a reference to a bound-tenant row from another tenant's data is an UnknownValue", { skip: !mod?.referrer && "the fixtures have no importedModule.referrer" }, async () => {

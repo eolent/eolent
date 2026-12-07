@@ -56,6 +56,8 @@ describe("imported entities", { skip: !mod && "the fixtures have no importedModu
     for (const row of [...items, one.json]) {
       for (const k of Object.keys(row)) assert.ok(!names.has(k), `a row has the property "${k}", the table's own key`);
     }
+    // A black-box test can only see plain forms of the key: a cursor that is a bare number, or whose base64url form
+    // decodes to one or names the key column. An encoded or encrypted key inside a cursor is not detected.
     const { cursors } = await pageByOne(mod.collectionPath);
     assert.ok(cursors.length > 0, "the list must have more than one page at limit=1");
     for (const c of cursors) {
@@ -76,12 +78,12 @@ describe("imported entities", { skip: !mod && "the fixtures have no importedModu
   test("pages of one item return every row once, in the order of the full list", async () => {
     // Other test files may create rows meanwhile, so the pages must hold every row of a list read before them, and be
     // in the order of a list read after them.
-    const before = (await listAll(cfg, mod.collectionPath, "tenantA")).items.map((i) => i.id);
+    const listBefore = (await listAll(cfg, mod.collectionPath, "tenantA")).items.map((i) => i.id);
     const { ids } = await pageByOne(mod.collectionPath);
-    const after = (await listAll(cfg, mod.collectionPath, "tenantA")).items.map((i) => i.id);
+    const listAfter = (await listAll(cfg, mod.collectionPath, "tenantA")).items.map((i) => i.id);
     assert.equal(new Set(ids).size, ids.length, "a row appeared on two pages");
-    for (const id of before) assert.ok(ids.includes(id), `the row ${id} of the full list is missing from the pages`);
-    const positions = ids.map((id) => after.indexOf(id));
+    for (const id of listBefore) assert.ok(ids.includes(id), `the row ${id} of the full list is missing from the pages`);
+    const positions = ids.map((id) => listAfter.indexOf(id));
     assert.ok(positions.every((p) => p >= 0), "a row of the pages is missing from the full list");
     assert.ok(positions.every((p, i) => i === 0 || p > positions[i - 1]), "paging by one must give the rows in the order of the full list");
     assert.ok(ids.includes(created.id), "the row created earlier is missing from the pages");
@@ -92,17 +94,17 @@ describe("imported entities", { skip: !mod && "the fixtures have no importedModu
     { skip: !mod?.directUpdate ? "the fixtures have no importedModule.directUpdate" : !cfg.sqlCommand ? `not available in this run: ${mod.directUpdate.commandEnv}` : needs(cfg, "cap:concurrency") },
     async () => {
       const path = `${mod.collectionPath}/${created.id}`;
-      const before = await request(cfg, { path, principal: "tenantA" });
-      const oldTag = before.headers.get("etag");
+      const rowBefore = await request(cfg, { path, principal: "tenantA" });
+      const oldTag = rowBefore.headers.get("etag");
       assert.ok(oldTag, "an imported row must have an ETag when the deployment claims concurrency");
       const value = `changed in SQL ${newMarker()}`;
       runSql(cfg, fill(mod.directUpdate.statement, { id: created.id, value }));
-      const after = await request(cfg, { path, principal: "tenantA" });
-      assert.equal(after.json?.[mod.directUpdate.property], value, "the direct change is not visible through the API; check the SQL command");
-      assert.notEqual(after.headers.get("etag"), oldTag, "a direct change in the database must change the version");
+      const rowAfter = await request(cfg, { path, principal: "tenantA" });
+      assert.equal(rowAfter.json?.[mod.directUpdate.property], value, "the direct change is not visible through the API; check the SQL command");
+      assert.notEqual(rowAfter.headers.get("etag"), oldTag, "a direct change in the database must change the version");
       const stale = await request(cfg, { method: "PATCH", path, principal: "tenantA", body: fill(mod.createBody, { marker: newMarker(), ref }), headers: { ...merge, "if-match": oldTag } });
       assertProblem(stale, { status: 412, code: "Eolent.PreconditionFailed" });
-      const current = await request(cfg, { method: "PATCH", path, principal: "tenantA", body: { [mod.directUpdate.property]: `changed through the API ${newMarker()}` }, headers: { ...merge, "if-match": after.headers.get("etag") } });
+      const current = await request(cfg, { method: "PATCH", path, principal: "tenantA", body: { [mod.directUpdate.property]: `changed through the API ${newMarker()}` }, headers: { ...merge, "if-match": rowAfter.headers.get("etag") } });
       assert.equal(current.status, 200, `an edit with the current version must succeed: ${current.status} ${current.text.slice(0, 200)}`);
     }
   );

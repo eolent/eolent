@@ -48,7 +48,7 @@ conformance/
 | `EOLENT_REQUEST_TIMEOUT_MS` | Timeout of each request in milliseconds, default `10000` |
 | `EOLENT_FIXTURES` | Path to a fixtures file, default `conformance/fixtures/example.json` |
 | the variables named in `tokenEnv` | Bearer tokens of the principals in the fixtures file |
-| the variable named in `importedModule.directUpdate.commandEnv` | A shell command that reads one SQL statement on standard input and runs it against the deployment's database, such as `psql "$SHOP_DB_URL" -v ON_ERROR_STOP=1`. Without it the direct-change test is skipped; with `EOLENT_REQUIRE_ALL_PRINCIPALS=1` its absence is an error. The runner image has no SQL client |
+| the variable named in `importedModule.directUpdate.commandEnv` | A shell command that reads one SQL statement on standard input and runs it against the deployment's database, such as `psql "$SHOP_DB_URL" -v ON_ERROR_STOP=1`. Without it the direct-change test is skipped; with `EOLENT_REQUIRE_ALL_PRINCIPALS=1` its absence stops the whole run, every category included, before any test. The runner image has no SQL client |
 
 ```bash
 EOLENT_BASE_URL=http://localhost:8080 \
@@ -79,4 +79,5 @@ Implementations that support several databases run the suite once per supported 
 
 - **Events.** Published events cannot be observed from outside a backend. A conformance event sink, defined with the kernel (D12), is planned; until then the checks in the event specification cannot be run. The audit category does not need it: audit entries are read through the audit log API.
 - The `agent actions` category (H18), the permission hierarchy (exact match is tested only indirectly), the localization of UI labels, and the manifest consistency checks against a running backend (D11).
+- **Keys inside cursors.** The imported-entities category finds the table's key in a cursor only in plain forms (a bare number, base64url of one, or the key column's name); a key that is encoded otherwise or encrypted is not detected.
 - **Audit entries with no tenant.** Denied attempts on operations with no tenant, a refused tenant switch that names a nonexistent tenant, and rate-limit summaries with no tenant go to the host store, which the tenant-scoped audit log API does not show. These checks need a host-level read that does not exist yet. The rule that a host tenant switch fails with `503` when its audit event cannot be recorded also needs a way to make the event store fail, which the suite does not have.
