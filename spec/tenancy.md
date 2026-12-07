@@ -74,7 +74,8 @@ Events and audit entries carry the `tenantId` of the tenant they concern, as def
 **Bound-tenant entities.** An entity whose manifest `tenancy` is `boundTenant` has no tenant column: all its rows belong to one tenant, its **bound tenant**, which the deployment configures per module ([ADR 0017](../docs/adr/0017-single-and-multi-tenant-deployments.md)). Its operations are `tenantScoped`. Every rule of this section holds for it as if each row recorded the bound tenant:
 
 - every read, update and delete is allowed only when the current tenant is the bound tenant; in any other tenant the entity has no rows, so lists are empty, an identifier is indistinguishable from one that does not exist, and a reference to it from a body is an `Eolent.Validation.UnknownValue`
-- a create is allowed only when the current tenant is the bound tenant; in any other tenant it is refused with `403 Eolent.Forbidden`, after the operation's permission check and before the body is validated, so no row is ever written from another tenant
+- a create is allowed only when the current tenant is the bound tenant: in any other tenant the create operation's permission passes no check, also for a tenant administrator, so the create is refused with `403 Eolent.Forbidden` like any missing permission ([permission contract](permissions.md) section 2) and no row is ever written from another tenant
+- uniqueness rules of the entity hold within the bound tenant, the only tenant that has rows
 - access with no tenant context is an error, never a query
 - a module with no configured bound tenant uses the built-in tenant in a `single` deployment; in a `multi` deployment the bound tenant MUST be configured. A deployment whose bound tenant cannot be determined MUST NOT start, and MUST NOT report itself ready while the bound tenant does not exist
 - events and audit entries about it carry the bound tenant
