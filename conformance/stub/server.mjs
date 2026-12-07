@@ -109,7 +109,7 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, per
       st.hand.delete(r);
     }
     if ((added.length || removed.length) && fault !== "groupsNoAudit") {
-      record({ tenantId: p.tenant, actor: { type: "system", "x-component": "conformance-stub" }, kind: "update", outcome: "succeeded", resource: { type: "Identity.RoleAssignment" }, traceId });
+      record({ tenantId: p.tenant, actor: { type: "system", "x-component": "conformance-stub", "x-group": groups.filter((x) => GROUPS[x]).sort().join(",") }, kind: "update", outcome: "succeeded", resource: { type: "Identity.RoleAssignment" }, traceId });
     }
   }
 

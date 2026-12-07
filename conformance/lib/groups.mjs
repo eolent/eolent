@@ -25,7 +25,8 @@ const issuedAt = (token) => {
 
 // Issues a token. Only a token issued later than the one last reconciled changes assignments, and iat counts whole
 // seconds, so each token this returns has an iat later than every token it returned before: when the issuer gives the
-// same second again, it waits for the next one and asks again.
+// same second again, it waits for the next one and asks again. The order is kept across all subjects, not per subject:
+// stricter than the contract needs, and at most one second's wait per token, which keeps the helper simple.
 export async function groupToken(cfg, { subject, tenantId, groups }) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const body = { subject, tenantId: tenantId ?? null, ...(groups === undefined ? {} : { groups }) };
