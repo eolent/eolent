@@ -42,6 +42,7 @@ export function loadConfig(env = process.env) {
   }
   if (tenancy === "multi" && (!fixtures.principals?.tenantB || !fixtures.tenants?.b)) throw new Error("a multi deployment needs tenant b and the tenantB principal");
   if (tenancy === "single") {
+    if (fixtures.tenants?.b) throw new Error("a single deployment has one tenant: the fixtures cannot have tenants.b");
     if (fixtures.deployment?.fixedTenant) throw new Error("a single deployment has no fixed tenant: the single mode replaces it");
     if (fixtures.groups?.host) throw new Error("a single deployment has no host principals, so the fixtures cannot have groups.host");
   }

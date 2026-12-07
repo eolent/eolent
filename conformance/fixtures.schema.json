@@ -222,7 +222,9 @@
       "then": {
         "type": "object",
         "properties": {
+          "tenants": { "type": "object", "properties": { "b": false } },
           "principals": { "type": "object", "properties": { "tenantB": false, "host": false, "hostSwitch": false } },
+          "groups": { "type": "object", "properties": { "host": false } },
           "deployment": { "type": "object", "properties": { "fixedTenant": { "const": false } } }
         }
       },
