@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/eolent/eolent/main/conformance/fixtures.schema.json",
   "title": "Eolent conformance fixtures",
-  "description": "Describes the test deployment that the conformance suite runs against: two tenants, the principals that can call it, and one tenant-scoped resource.",
+  "description": "Describes the test deployment that the conformance suite runs against: two tenants, the principals that can call it, one tenant-scoped resource and, optionally, an imported module.",
   "type": "object",
   "required": ["fixturesVersion", "tenants", "principals", "resource"],
   "additionalProperties": false,
@@ -159,6 +159,50 @@
           "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
+      }
+    },
+    "importedModule": {
+      "description": "Optional. An imported module whose entities are mapped onto tables of an existing database and bound to tenant A (ADR 0017, ADR 0018), such as the sample shop in fixtures/sample-shop. Runs the bound-tenant and imported-entity categories. In the strings of createBody, referrer.body and directUpdate.statement, {marker} is replaced with a fresh value of 8 hexadecimal digits and {ref} with the id of a row of reference.collectionPath; {id} and {value} are described where they are used.",
+      "type": "object",
+      "required": ["boundTenant", "collectionPath", "createBody", "tableKey", "reference"],
+      "additionalProperties": false,
+      "properties": {
+        "boundTenant": { "description": "The fixtures tenant the module is bound to. Tenant B's principal must hold every permission of the module, so that a refusal there can come only from the bound tenant.", "const": "a" },
+        "collectionPath": { "description": "A collection of an imported entity with list, create, and get and update by id.", "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+        "createBody": { "description": "A body that creates a row. Use {marker} in a string property so the row can be recognised in a list.", "type": "object" },
+        "tableKey": { "description": "The table's own primary key column, in snake case as in the database. It must never appear in the API; the tests also look for its camelCase form.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "reference": {
+          "description": "A property of the entity that refers to another imported entity of the same module, and that entity's collection. Like every imported entity (ADR 0018, decision 6), it is bound to boundTenant, and the tests check that tenant B's list of it is empty too. The bound tenant must have at least one row there.",
+          "type": "object",
+          "required": ["property", "collectionPath"],
+          "additionalProperties": false,
+          "properties": {
+            "property": { "type": "string" },
+            "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" }
+          }
+        },
+        "referrer": {
+          "description": "Optional. A tenant-scoped collection whose create takes a reference to the entity, so that tenant B can try to refer to a row of the bound tenant; {id} in body is replaced with the entity's id. Both tenants must be able to create there.",
+          "type": "object",
+          "required": ["collectionPath", "body", "pointer"],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+            "body": { "type": "object" },
+            "pointer": { "description": "The JSON pointer of the reference in the body, as a validation item names it.", "type": "string", "pattern": "^/" }
+          }
+        },
+        "directUpdate": {
+          "description": "Optional. A statement that changes a row directly in the database, as the other application would, bypassing the API; {id} is the row's id and {value} the new value of the property. The environment variable named in commandEnv holds a shell command that reads one statement on standard input and runs it against the deployment's database, for example psql \"$SHOP_DB_URL\" -v ON_ERROR_STOP=1.",
+          "type": "object",
+          "required": ["commandEnv", "statement", "property"],
+          "additionalProperties": false,
+          "properties": {
+            "commandEnv": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+            "statement": { "type": "string" },
+            "property": { "description": "The string property that the statement changes.", "type": "string" }
+          }
+        }
       }
     }
   },

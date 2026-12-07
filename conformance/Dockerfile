@@ -9,10 +9,12 @@
 #     [-e EOLENT_GROUP_TOKEN_URL=... -e EOLENT_PERMISSION_SERVICE_URL=... -e EOLENT_TOKEN_EXTERNAL=...] \
 #     -v "$PWD/my-fixtures.json:/fixtures.json:ro" -e EOLENT_FIXTURES=/fixtures.json \
 #     eolent-conformance
+# The image has Node.js only. A fixtures file with importedModule.directUpdate needs a SQL client for the command in
+# EOLENT_SQL_COMMAND: build an image FROM this one that adds it, or run the suite with Node.js where the client is.
 FROM node:25-alpine
 WORKDIR /conformance
 COPY conformance/lib ./lib
 COPY conformance/tests ./tests
 COPY conformance/fixtures ./fixtures
 USER node
-CMD ["node", "--test", "tests/tenancy.test.mjs", "tests/problem-details.test.mjs", "tests/permissions.test.mjs", "tests/api-conventions.test.mjs", "tests/localization.test.mjs", "tests/fixed-tenant.test.mjs", "tests/audit.test.mjs", "tests/groups.test.mjs", "tests/external-grants.test.mjs"]
+CMD ["node", "--test", "tests/tenancy.test.mjs", "tests/problem-details.test.mjs", "tests/permissions.test.mjs", "tests/api-conventions.test.mjs", "tests/localization.test.mjs", "tests/fixed-tenant.test.mjs", "tests/audit.test.mjs", "tests/bound-tenant.test.mjs", "tests/imported-entities.test.mjs", "tests/groups.test.mjs", "tests/external-grants.test.mjs"]

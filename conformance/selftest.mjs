@@ -15,8 +15,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const expectations = JSON.parse(readFileSync(join(here, "selftest-expectations.json"), "utf8"));
 const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v]) => [k, v === "$shape" ? expectations.shapeTests : v]));
 
-const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "groups", "external-grants"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|assignments from groups|external grants|the source)$/;
+const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants"].map((f) => join(here, "tests", `${f}.test.mjs`));
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source)$/;
 
 function runSuite(port, fixtures, permissionPort) {
   return new Promise((resolve) => {
@@ -34,7 +34,8 @@ function runSuite(port, fixtures, permissionPort) {
       EOLENT_PERMISSION_SERVICE_URL: `http://127.0.0.1:${permissionPort}`,
       EOLENT_REQUIRE_ALL_PRINCIPALS: "1",
       EOLENT_AUDIT_WAIT_MS: "2500",
-      EOLENT_GRANTS_WAIT_MS: "2500"
+      EOLENT_GRANTS_WAIT_MS: "2500",
+      EOLENT_SQL_COMMAND: `"${process.execPath}" "${join(here, "stub", "sql.mjs")}"`
     };
     const child = spawn(process.execPath, ["--test", "--test-reporter=tap", ...testFiles], { env });
     let out = "";
@@ -63,12 +64,13 @@ const failures = [];
 const failedTests = (out) => [...out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1].trim()).filter((n) => !suites.test(n) && !n.endsWith(".mjs"));
 const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail|skipped) (\d+)$/gm)].map((m) => [m[1], Number(m[2])]));
 
-// 1. The correct stub passes, in a deployment without a fixed tenant and in one with a fixed tenant. The number of
-// skipped tests is fixed, so a wiring mistake cannot make tests disappear: 3 fixed-tenant tests are skipped in the
-// first run, and in the second the 2 tests that need a tenant signal and the 13 tests of assignments from groups and
-// external grants, which its fixtures do not claim.
+// 1. The correct stub passes, in a deployment without a fixed tenant but with an imported module, and in one with a
+// fixed tenant and no imported module. The number of skipped tests is fixed, so a wiring mistake cannot make tests
+// disappear: 3 fixed-tenant tests are skipped in the first run, and in the second the 2 tests that need a tenant signal
+// and the 13 tests of assignments from groups and external grants, which its fixtures do not claim; the two
+// imported-module suites are skipped whole there and add no tests to either count.
 const runs = [
-  { name: "no fixed tenant", fixtures: "example", options: {}, pass: 59, skipped: 3 },
+  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 69, skipped: 3 },
   { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true }, pass: 47, skipped: 15 }
 ];
 let goodNames = new Set();
@@ -90,7 +92,7 @@ for (const title of new Set(Object.values(faults).flat())) {
 
 // 3. Each faulty stub fails on exactly the expected tests.
 for (const [fault, expected] of Object.entries(faults)) {
-  const r = await withStub({ fault }, (port, permissionPort) => runSuite(port, "example", permissionPort));
+  const r = await withStub({ fault }, (port, permissionPort) => runSuite(port, "example-shop", permissionPort));
   const failed = failedTests(r.out);
   if (r.code === 0) {
     failures.push(`fault "${fault}" was not detected`);

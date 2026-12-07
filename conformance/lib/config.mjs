@@ -11,6 +11,7 @@
 //   EOLENT_PERMISSION_SERVICE_URL   the permission service of conformance/permission-service that the deployment asks
 //                     (category "external grants", the tests that change the source)
 //   tokens            read from the environment variables that the fixtures name in tokenEnv
+//   the command named in importedModule.directUpdate.commandEnv, which runs one SQL statement against the database (optional)
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -62,7 +63,12 @@ export function loadConfig(env = process.env) {
     if (source && strict && !permissionServiceUrl) throw new Error("the fixtures name an external grant source but EOLENT_PERMISSION_SERVICE_URL is not set");
     if (source && strict && !externalToken) throw new Error(`externalGrants.source: environment variable ${source.tokenEnv} is not set`);
   }
-  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, deployment, groupTokenUrl, permissionServiceUrl, externalToken };
+  // The command that writes to the database directly (importedModule.directUpdate). Without it the test that needs it
+  // is skipped, or, with EOLENT_REQUIRE_ALL_PRINCIPALS, the run fails: a skipped test must not look like a pass.
+  const direct = fixtures.importedModule?.directUpdate;
+  const sqlCommand = direct ? env[direct.commandEnv] : undefined;
+  if (direct && !sqlCommand && strict) throw new Error(`importedModule.directUpdate: environment variable ${direct.commandEnv} is not set`);
+  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, deployment, sqlCommand, groupTokenUrl, permissionServiceUrl, externalToken };
 }
 
 // Why a test is skipped, or false when it can run.
