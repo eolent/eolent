@@ -44,6 +44,7 @@ A deployment declares its tenancy mode, `single` or `multi` ([ADR 0017](../docs/
   - an access token MAY omit `tenant_id`; a token whose `tenant_id` names another tenant is refused with `401 Eolent.Unauthenticated` ([token contract](tokens.md));
   - there are no host principals: every authenticated caller is a tenant principal of the built-in tenant. Operations that only a host principal may call are not offered (not served and absent from the OpenAPI description), and the tenants module is not installed;
   - data isolation (section 4) is unchanged: tenant-scoped rows record the built-in tenant.
+  - the built-in tenant is always `active` and cannot be suspended: there is no host principal and no tenants module that could reactivate it.
 - **From `single` to `multi`.** A deployment MAY change from `single` to `multi`; the built-in tenant then becomes an ordinary tenant with the same `id` and all its data. The change from `multi` to `single` is not defined.
 
 A client learns the mode from the access endpoint ([permission contract](permissions.md) section 4).
@@ -79,6 +80,7 @@ Events and audit entries carry the `tenantId` of the tenant they concern, as def
 - access with no tenant context is an error, never a query
 - a module with no configured bound tenant uses the built-in tenant in a `single` deployment; in a `multi` deployment the bound tenant MUST be configured. A deployment whose bound tenant cannot be determined MUST NOT start, and MUST NOT report itself ready while the bound tenant does not exist
 - events and audit entries about it carry the bound tenant
+- a host principal acts within the bound tenant only as within any tenant, through the tenant-switching permission (section 2, step 2); `none` operations never read or write bound-tenant data (section 3)
 
 ## 5. Errors
 
