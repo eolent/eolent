@@ -5,7 +5,7 @@
 import { test, describe, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { loadConfig } from "../lib/config.mjs";
+import { loadConfig, multiOnly } from "../lib/config.mjs";
 import { request, listAll } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 import { fill, newMarker, referencedId, createInBoundTenant } from "../lib/imported.mjs";
@@ -14,7 +14,7 @@ const cfg = loadConfig();
 const mod = cfg.fixtures.importedModule;
 const merge = { "content-type": "application/merge-patch+json" };
 
-describe("bound tenant", { skip: !mod && "the fixtures have no importedModule" }, () => {
+describe("bound tenant", { skip: (!mod && "the fixtures have no importedModule") || multiOnly(cfg) }, () => {
   let ref;
   let created;
 

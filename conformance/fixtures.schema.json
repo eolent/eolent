@@ -10,9 +10,9 @@
     "$schema": { "type": "string" },
     "fixturesVersion": { "const": "0.1" },
     "tenants": {
-      "description": "Two tenants that exist in the deployment.",
+      "description": "Two tenants that exist in the deployment. In a single deployment only a, the built-in tenant.",
       "type": "object",
-      "required": ["a", "b"],
+      "required": ["a"],
       "additionalProperties": false,
       "properties": {
         "a": { "$ref": "#/$defs/tenant" },
@@ -22,7 +22,7 @@
     "principals": {
       "description": "Callers. Tokens are read from the environment variable named in tokenEnv; they never appear in this file.",
       "type": "object",
-      "required": ["tenantA", "tenantB"],
+      "required": ["tenantA"],
       "additionalProperties": false,
       "properties": {
         "tenantA": { "$ref": "#/$defs/principal" },
@@ -33,6 +33,14 @@
         },
         "hostSwitch": {
           "description": "Optional host principal that holds the tenant-switching permission. It does not need to hold a tenant permission (and per spec/permissions.md holds host permissions only): the host tests call GET /api/v1/me/access, which needs none.",
+          "$ref": "#/$defs/principal"
+        },
+        "noTenantClaim": {
+          "description": "Optional, single deployments only: a user of the built-in tenant whose token has no tenant_id claim, holding the same permissions as tenantA.",
+          "$ref": "#/$defs/principal"
+        },
+        "otherTenantClaim": {
+          "description": "Optional, single deployments only: a token that is valid in every other way but whose tenant_id names a tenant other than the built-in one.",
           "$ref": "#/$defs/principal"
         },
         "tenantALimited": {
@@ -151,7 +159,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "fixedTenant": { "description": "True when the deployment under test has a fixed tenant, which is tenant A.", "type": "boolean", "default": false },
+        "tenancy": { "description": "The deployment's tenancy mode (spec/tenancy.md, section 2a). In a single deployment tenant A is the built-in tenant, there is no tenant B and no host principal, and the single-mode category runs instead of the categories that need a second tenant.", "enum": ["single", "multi"], "default": "multi" },
+        "hostOnlyPaths": { "description": "Paths of operations that only a host principal may call in a multi deployment, such as /api/v1/tenants. A single deployment does not serve them.", "type": "array", "items": { "type": "string", "pattern": "^/api/v1/" } },
+        "fixedTenant": { "description": "True when the deployment under test has a fixed tenant, which is tenant A. Deprecated, like the fixed tenant; never with tenancy single.", "type": "boolean", "default": false },
         "capabilities": {
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
@@ -206,6 +216,25 @@
       }
     }
   },
+  "allOf": [
+    {
+      "if": { "type": "object", "properties": { "deployment": { "type": "object", "properties": { "tenancy": { "const": "single" } }, "required": ["tenancy"] } }, "required": ["deployment"] },
+      "then": {
+        "type": "object",
+        "properties": {
+          "principals": { "type": "object", "properties": { "tenantB": false, "host": false, "hostSwitch": false } },
+          "deployment": { "type": "object", "properties": { "fixedTenant": { "const": false } } }
+        }
+      },
+      "else": {
+        "type": "object",
+        "properties": {
+          "tenants": { "type": "object", "properties": { "b": true }, "required": ["b"] },
+          "principals": { "type": "object", "properties": { "tenantB": true, "noTenantClaim": false, "otherTenantClaim": false }, "required": ["tenantB"] }
+        }
+      }
+    }
+  ],
   "$defs": {
     "subject": { "description": "The sub of the principal's tokens.", "type": "string", "minLength": 1 },
     "tenant": {
