@@ -6,6 +6,7 @@
 //   EOLENT_AUDIT_WAIT_MS   how long the audit tests wait for an entry to appear, default 60000 (optional)
 //   EOLENT_REQUEST_TIMEOUT_MS   timeout of each request in milliseconds, default 10000 (optional)
 //   tokens            read from the environment variables that the fixtures name in tokenEnv
+//   the command named in importedModule.directUpdate.commandEnv, which runs one SQL statement against the database (optional)
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -39,7 +40,12 @@ export function loadConfig(env = process.env) {
   const auditWaitMs = Number(env.EOLENT_AUDIT_WAIT_MS ?? 60000);
   if (!Number.isFinite(auditWaitMs) || auditWaitMs <= 0) throw new Error("EOLENT_AUDIT_WAIT_MS must be a positive number");
   const deployment = { fixedTenant: false, capabilities: [], ...(fixtures.deployment ?? {}) };
-  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, deployment };
+  // The command that writes to the database directly (importedModule.directUpdate). Without it the test that needs it
+  // is skipped, or, with EOLENT_REQUIRE_ALL_PRINCIPALS, the run fails: a skipped test must not look like a pass.
+  const direct = fixtures.importedModule?.directUpdate;
+  const sqlCommand = direct ? env[direct.commandEnv] : undefined;
+  if (direct && !sqlCommand && strict) throw new Error(`importedModule.directUpdate: environment variable ${direct.commandEnv} is not set`);
+  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, deployment, sqlCommand };
 }
 
 // Why a test is skipped, or false when it can run.

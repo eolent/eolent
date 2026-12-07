@@ -4,6 +4,7 @@
     "a body with missing required fields returns validation items",
     "a caller without the permission of a change is refused with 403 Forbidden",
     "a caller without the permission of a read is refused with 403 Forbidden",
+    "a change made directly in the database changes the version, and an edit with the old one gets 412",
     "a change without If-Match returns 428 and a stale one returns 412",
     "a declared sort property is accepted and an undeclared one is rejected",
     "a disallowed method returns 405 with an Allow header",
@@ -13,6 +14,7 @@
     "a host principal without the switching permission cannot send a tenant header",
     "a limit outside 1 to 200 is a validation error for the parameter",
     "a malformed body returns a validation error with a Malformed item",
+    "a reference to a bound-tenant row from another tenant's data is an UnknownValue",
     "a refused request produces a denied entry, and the response is the same 403",
     "a refused tenant switch produces a denied tenantSwitch entry in the named tenant's log",
     "a tenant header naming a nonexistent tenant is also a tenant mismatch",
@@ -26,6 +28,8 @@
     "an unsupported filter property returns an UnknownValue item for the parameter",
     "an unsupported language falls back and still names the language used",
     "another tenant cannot see the entry, and its identifier looks like a nonexistent one",
+    "another tenant reading or changing a bound-tenant row gets the answer for a nonexistent one",
+    "another tenant's create is refused with 403 Forbidden and writes no row",
     "another tenant's entity looks exactly like a nonexistent one",
     "the resources operation needs no authentication and rejects a malformed culture",
     "the same key and body return the original result, another body returns 422"
@@ -81,7 +85,8 @@
     "noPermissionCheck": [
       "a caller without the permission of a change is refused with 403 Forbidden",
       "a caller without the permission of a read is refused with 403 Forbidden",
-      "a refused request produces a denied entry, and the response is the same 403"
+      "a refused request produces a denied entry, and the response is the same 403",
+      "another tenant's create is refused with 403 Forbidden and writes no row"
     ],
     "accessCacheable": [
       "the access endpoint lists the caller's own permissions, sorted, and is not cacheable"
@@ -137,6 +142,30 @@
     ],
     "wrongTraceId": [
       "an error response carries the trace id of the request's traceparent"
+    ],
+    "boundLeakList": [
+      "another tenant's list of a bound-tenant entity is empty"
+    ],
+    "boundLeakGet": [
+      "another tenant reading or changing a bound-tenant row gets the answer for a nonexistent one"
+    ],
+    "boundCreateAllowed": [
+      "another tenant's create is refused with 403 Forbidden and writes no row"
+    ],
+    "boundReferenceAccepted": [
+      "a reference to a bound-tenant row from another tenant's data is an UnknownValue"
+    ],
+    "exposeTableKey": [
+      "the table's own key appears neither in a row nor in a cursor"
+    ],
+    "keyCursor": [
+      "the table's own key appears neither in a row nor in a cursor"
+    ],
+    "integerForeignKey": [
+      "a reference is a UUID on the wire and names the referenced row"
+    ],
+    "versionIgnoresDirectWrites": [
+      "a change made directly in the database changes the version, and an edit with the old one gets 412"
     ]
   }
 }
