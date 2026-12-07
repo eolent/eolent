@@ -12,7 +12,7 @@ rules:
   - id: ADR-0021-R3
     severity: error
     appliesTo: ['src/**/*.cs', 'src/**/*.kt']
-    text: An outgoing request to an address that a tenant or an operator can set must be refused when the address resolves to a private, loopback or link-local network.
+    text: An outgoing request to an address that a tenant or an operator can set must be refused when the address resolves to a private, loopback, link-local or unspecified address, and the connection must use the address that passed the check.
 ---
 
 # ADR 0021: Webhooks in and out
@@ -34,11 +34,11 @@ A message broker stays an optional, separate module ([ADR 0005](0005-technology-
 
 3. **CloudEvents structured mode, signed with Standard Webhooks.** The request body is the event in the JSON structured mode the envelope already defines. Each request is signed with the [Standard Webhooks](https://www.standardwebhooks.com/) scheme (`webhook-id` is the event `id`, `webhook-timestamp`, `webhook-signature` with HMAC-SHA256), so receivers verify it with existing libraries.
 
-4. **The signing secret is generated and shown once.** Eolent generates the secret when a subscription is created or its secret is rotated, returns it in that response only, and stores it encrypted like a secret setting ([ADR 0020](0020-secret-settings.md)); later reads return only when it was set. Rotation keeps the old secret valid for an overlap period, during which requests carry both signatures.
+4. **The signing secret is generated and shown once.** Eolent generates the secret when a subscription is created or its secret is rotated, returns it in that response only, and stores it encrypted the same way as a secret setting ([ADR 0020](0020-secret-settings.md)), as a column of the subscription, not as a setting; later reads return only when it was set. Rotation keeps the old secret valid for an overlap period, during which requests carry both signatures.
 
-5. **Outgoing addresses are checked.** Outside development, targets use `https`. A target that resolves to a private, loopback or link-local address is refused when the subscription is created and again before each request, and redirects are not followed. The same check applies to every outgoing call to an address that a tenant or an operator can set.
+5. **Outgoing addresses are checked.** Outside development, targets use `https`. A target that resolves to a private, loopback, link-local or unspecified address is refused when the subscription is created and again before each request, the connection uses the address that passed the check (so a second, different answer from DNS cannot redirect it), and redirects are not followed. The same check applies to every outgoing call to an address that a tenant or an operator can set.
 
-6. **Incoming webhooks get a kernel helper.** A module that receives calls from an outside service marks its endpoint with the helper of its stack, which before the handler runs: verifies the sender's signature (Standard Webhooks, or an HMAC scheme configured by header name, algorithm and signed content) on the raw request body with the secret from a secret setting, and refuses a timestamp outside the tolerance; claims the sender's event id in the idempotency store, so a repeated notification has one effect; sets the tenant from the endpoint's configuration, never from the body alone; and runs the handler with the `system` actor naming the sender. The handler answers quickly and leaves long work to a job or an event handler.
+6. **Incoming webhooks get a kernel helper.** A module that receives calls from an outside service marks its endpoint with the helper of its stack, which before the handler runs: caps the body size while it is read; verifies the sender's signature (Standard Webhooks, or an HMAC scheme configured by header name, algorithm and signed content) on the raw request body with the secret from a secret setting, and refuses a timestamp outside the tolerance; claims the sender's event id, keyed with the endpoint and the tenant, in the idempotency store, so a repeated notification has one effect; sets the tenant from the endpoint's configuration, never from the body alone; and runs the handler with the `system` actor naming the sender. The handler answers quickly and leaves long work to a job or an event handler.
 
 ## Consequences
 
