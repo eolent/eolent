@@ -4,7 +4,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { loadConfig, needs, accessPath } from "../lib/config.mjs";
+import { loadConfig, needs, multiOnly, accessPath } from "../lib/config.mjs";
 import { request, waitFor, newTrace } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
@@ -85,7 +85,7 @@ describe("audit", { skip: needs(cfg, "cap:audit") }, () => {
     assert.equal(entry.outcome, "denied");
   });
 
-  test("another tenant cannot see the entry, and its identifier looks like a nonexistent one", async () => {
+  test("another tenant cannot see the entry, and its identifier looks like a nonexistent one", { skip: multiOnly(cfg) }, async () => {
     const trace = newTrace();
     await request(cfg, { method: "POST", path: collectionPath, principal: "tenantA", body: createBody, headers: { traceparent: trace.header } });
     const entry = await findEntry(trace.traceId);
