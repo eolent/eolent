@@ -17,8 +17,8 @@ const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v
 // Faults of a single deployment run against the stub with --single and the fixtures example-single.
 const singleFaults = expectations.singleFaults;
 
-const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs)$/;
+const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs", "secret-settings"].map((f) => join(here, "tests", `${f}.test.mjs`));
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings)$/;
 
 function runSuite(port, fixtures, permissionPort) {
   return new Promise((resolve) => {
@@ -78,7 +78,7 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 // host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single mode in a
 // multi deployment) add no tests to any count.
 const runs = [
-  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 80, skipped: 3 },
+  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 85, skipped: 3 },
   { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true }, pass: 48, skipped: 16 },
   { name: "single", fixtures: "example-single", options: { single: true }, pass: 36, skipped: 20 }
 ];
