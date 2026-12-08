@@ -290,6 +290,8 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
       };
 
       // The host operations of the jobs module (tenancy none): only a host principal with the host permission.
+      // A single deployment has no host principals and does not offer host operations (spec/tenancy.md, section 2a).
+      if ((jobsPath?.host || settingsPath?.host) && single && fault !== "singleHostOnlyServed") return problem(404, "Eolent.NotFound", "Not found");
       if (jobsPath?.host) {
         if (principal.tenant !== null || !principal.permissions.includes(jobsPermission(jobsPath, req.method))) return problem(403, "Eolent.Forbidden", "Forbidden");
         return jobs.handle({ route: jobsPath, req, tenant: null, principal, actor, body: parsedBody(), json, problem, validation });

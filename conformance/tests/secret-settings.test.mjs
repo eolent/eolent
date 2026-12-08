@@ -5,7 +5,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { loadConfig, needs } from "../lib/config.mjs";
+import { loadConfig, needs, multiOnly } from "../lib/config.mjs";
 import { request, waitFor, newTrace } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
@@ -44,7 +44,7 @@ describe("secret settings", { skip: needs(cfg, "cap:secretSettings") }, () => {
     assert.equal(read.json?.isSet, false);
   });
 
-  test("a secret setting of one tenant is not set for another", async () => {
+  test("a secret setting of one tenant is not set for another", { skip: multiOnly(cfg) }, async () => {
     const value = marker();
     assert.equal((await put("tenantA", value)).status, 200);
     await request(cfg, { method: "DELETE", path: item(), principal: "tenantB" });
@@ -70,7 +70,7 @@ describe("secret settings", { skip: needs(cfg, "cap:secretSettings") }, () => {
     assert.ok(!("old" in change) && !("new" in change), "a redacted change has no old and no new");
   });
 
-  test("a host principal sets and reads a global secret value without seeing it", { skip: needs(cfg, "host") }, async () => {
+  test("a host principal sets and reads a global secret value without seeing it", { skip: multiOnly(cfg) || needs(cfg, "host") }, async () => {
     const value = marker();
     const set = await put("host", value, { host: true });
     assert.equal(set.status, 200, `the host write: ${set.status} ${set.text.slice(0, 200)}`);
