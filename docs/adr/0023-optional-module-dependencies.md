@@ -21,7 +21,11 @@ The same shape will come back. A module can work alone, and do more when another
    - it resolves the dependency's services only when the module is installed;
    - it subscribes to the dependency's events as usual, and they simply never come;
    - it offers no operation whose only purpose needs the absent module. An implementation may still map such an operation, but it must never succeed when the module is missing.
-5. **Identity's dependency on tenants is optional.** The example manifest of the identity module marks its dependency on `tenants` as optional.
+5. **Migrations from a legacy system** ([ADR 0009](0009-cross-module-references.md), decision 5) treat an absent optional dependency as a module that is not loaded:
+   - every reference to one of its entities is reported as unresolved, exactly as a reference whose target is not loaded, and never guessed;
+   - the migration of the module's own data goes on;
+   - the reference fields stay empty, so a module whose reference to the absent module is required refuses those rows with the same report.
+6. **Identity's dependency on tenants is optional.** The example manifest of the identity module marks its dependency on `tenants` as optional.
 
 ## Consequences
 
