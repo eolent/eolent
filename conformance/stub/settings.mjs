@@ -17,7 +17,14 @@ const GLOBAL = "global";
 
 export function settingsRoute(path) {
   const m = /^\/api\/v1\/(settings|host-settings)(?:\/([^/]+))?$/.exec(path);
-  return m ? { host: m[1] === "host-settings", name: m[2] && decodeURIComponent(m[2]) } : undefined;
+  if (!m) return undefined;
+  let name = m[2];
+  try {
+    name = name && decodeURIComponent(name);
+  } catch {
+    // A name with a malformed escape names no setting, so the request ends as not found.
+  }
+  return { host: m[1] === "host-settings", name };
 }
 
 export function settingsAllowed(route) {
