@@ -27,8 +27,9 @@ jobs:
       - name: Run the image against the stub
         run: |
           node conformance/permission-service/server.mjs --port 8099 &
-          node conformance/stub/server.mjs --port 8080 --permission-service http://127.0.0.1:8099 &
-          for url in http://127.0.0.1:8080/ http://127.0.0.1:8099/; do
+          node conformance/webhook-receiver/server.mjs --port 8098 &
+          node conformance/stub/server.mjs --port 8080 --permission-service http://127.0.0.1:8099 --webhook-allow 127.0.0.1:8098 &
+          for url in http://127.0.0.1:8080/ http://127.0.0.1:8099/ http://127.0.0.1:8098/; do
             ready=0
             for i in $(seq 1 30); do curl -s -o /dev/null "$url" && ready=1 && break; sleep 1; done
             [ "$ready" = 1 ] || { echo "$url did not start"; exit 1; }
@@ -41,7 +42,9 @@ jobs:
             -e EOLENT_TOKEN_TENANT_A=token-a -e EOLENT_TOKEN_TENANT_B=token-b -e EOLENT_TOKEN_TENANT_A_LIMITED=token-a-limited \
             -e EOLENT_TOKEN_HOST=token-host -e EOLENT_TOKEN_HOST_SWITCH=token-host-switch -e EOLENT_TOKEN_EXTERNAL=token-external \
             -e EOLENT_GROUP_TOKEN_URL=http://127.0.0.1:8080/conformance/group-tokens \
-            -e EOLENT_PERMISSION_SERVICE_URL=http://127.0.0.1:8099 -e EOLENT_GRANTS_WAIT_MS=5000 \
+            -e EOLENT_PERMISSION_SERVICE_URL=http://127.0.0.1:8099 -e EOLENT_GRANTS_WAIT_MS=5000 -e EOLENT_JOBS_WAIT_MS=5000 \
+            -e EOLENT_WEBHOOK_RECEIVER_URL=http://127.0.0.1:8098 \
+            -e EOLENT_INCOMING_WEBHOOK_SECRET="$(node -e 'import("./conformance/stub/webhooks.mjs").then((m) => console.log(m.INCOMING_SECRET))')" \
             eolent-conformance
       - name: Run the image against the stub in single mode
         run: |

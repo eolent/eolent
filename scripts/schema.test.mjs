@@ -64,3 +64,12 @@ test("a secret setting is global or tenant and has no default (ADR 0020)", () =>
   assert.equal(validate(withSetting({ name: "X.Register.ApiKey", valueType: "secret", default: "abc" })), false);
   assert.equal(validate(withSetting({ name: "X.Register.Url", valueType: "string", scope: "user", default: "https://example.org" })), true);
 });
+
+const withDependency = (dependency) => ({ manifestVersion: "0.2", name: "x", version: "0.1.0", dependencies: [dependency] });
+
+test("a dependency may be optional (ADR 0023), and optional is a boolean", () => {
+  assert.equal(validate(withDependency({ name: "tenants" })), true);
+  assert.equal(validate(withDependency({ name: "tenants", versionRange: ">=0.1.0 <1.0.0", optional: true })), true);
+  assert.equal(validate(withDependency({ name: "tenants", optional: false })), true);
+  assert.equal(validate(withDependency({ name: "tenants", optional: "yes" })), false);
+});

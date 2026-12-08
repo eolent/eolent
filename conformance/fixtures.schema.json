@@ -166,9 +166,56 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
+      }
+    },
+    "jobs": {
+      "description": "Required when the deployment claims the capability jobs (spec/jobs.md). Names jobs that the deployment provides for the conformance run, by their manifest name. Tenant A's and tenant B's principals hold Jobs.Runs.Read, Jobs.Calendars.Manage and the run permission of every job here except restricted; the host principal holds Jobs.HostRuns.Read and the run permission of the host job.",
+      "type": "object",
+      "required": ["succeeds", "slow", "fails", "restricted"],
+      "additionalProperties": false,
+      "properties": {
+        "succeeds": { "description": "A perTenant job that makes at least one audited change and succeeds within the wait time.", "$ref": "#/$defs/jobName" },
+        "slow": { "description": "A perTenant job whose run lasts at least two seconds, so a second start finds it in progress.", "$ref": "#/$defs/jobName" },
+        "fails": {
+          "description": "A perTenant job that fails every attempt, with a backoff short enough that all its attempts end within the wait time.",
+          "type": "object",
+          "required": ["name", "maxAttempts"],
+          "additionalProperties": false,
+          "properties": { "name": { "$ref": "#/$defs/jobName" }, "maxAttempts": { "type": "integer", "minimum": 2, "maximum": 20 } }
+        },
+        "restricted": { "description": "A perTenant job whose run permission tenant A's principal does not hold.", "$ref": "#/$defs/jobName" },
+        "host": { "description": "Optional. A host job that succeeds; its run is started by the host principal.", "$ref": "#/$defs/jobName" }
+      }
+    },
+    "secretSettings": {
+      "description": "Required when the deployment claims the capability secretSettings (spec/settings.md). Names a declared setting with valueType secret and scope tenant. Tenant A's and tenant B's principals hold Settings.Settings.Read and Settings.Settings.Manage; the host principal holds Settings.HostSettings.Read and Settings.HostSettings.Manage.",
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": { "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)+$" } }
+    },
+    "webhooks": {
+      "description": "Required when the deployment claims the capability webhooks (spec/events.md, section 9). Tenant A's and tenant B's principals hold Webhooks.Subscriptions.Manage, and the host principal Webhooks.HostSubscriptions.Manage. The deployment delivers to the suite's webhook receiver at EOLENT_WEBHOOK_RECEIVER_URL and exempts that address from its check of private targets.",
+      "type": "object",
+      "required": ["eventType", "privateUrl"],
+      "additionalProperties": false,
+      "properties": {
+        "eventType": { "description": "The type of the event that creating the fixtures resource publishes.", "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$" },
+        "privateUrl": { "description": "A target on a private, loopback or link-local address that the deployment does not exempt, so a subscription to it must be refused.", "type": "string" }
+      }
+    },
+    "incomingWebhooks": {
+      "description": "Required when the deployment claims the capability incomingWebhooks (spec/events.md, section 10). An endpoint provided for the conformance run, registered to tenant A, that verifies Standard Webhooks signatures. A verified notification {\"type\": \"conformance.ping\", \"data\": {\"marker\": \"<m>\", \"tenantId\": \"<uuid>\"}} creates one row that tenant A finds at effectPath; it ignores the tenantId in the body.",
+      "type": "object",
+      "required": ["path", "secretEnv", "effectPath"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "pattern": "^/" },
+        "secretEnv": { "description": "The environment variable that holds the endpoint's whsec_ secret, a test value.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+        "effectPath": { "description": "A list path, with {marker} in it, that returns the rows a notification created.", "type": "string", "pattern": "^/api/v1/.*\\{marker\\}" }
       }
     },
     "importedModule": {
@@ -238,6 +285,7 @@
     }
   ],
   "$defs": {
+    "jobName": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)+$" },
     "subject": { "description": "The sub of the principal's tokens.", "type": "string", "minLength": 1 },
     "tenant": {
       "type": "object",

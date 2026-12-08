@@ -131,6 +131,6 @@ The conformance suite checks, through the API, against the conformance stub and 
 - a run of a `perTenant` job leaves an audit entry in its tenant with `actor.type` `system` and `x-component` naming the job;
 - a job that fails every attempt ends `failed` after `maxAttempts` attempts and publishes `jobs.run.failed`;
 - a holiday override of tenant A does not change the working days of tenant B;
-- the working days of each calendar of section 6 match the conformance data for the current and the next year.
+- the working days of each calendar of section 6 match the conformance data for the current and the next year ([`conformance/data/holidays.json`](../conformance/data/holidays.json)); because an API does not show a calendar's days, each implementation runs this check in its own tests against that file.
 
-Time-dependent behaviour (cron, missed runs, daylight saving, takeover after a stopped instance, one run per occurrence with several instances) is tested in each implementation's own tests with a controlled clock and concurrent instances on every database it supports, not by the black-box suite.
+The event `jobs.run.failed` is checked once the conformance event sink exists ([conformance suite](conformance/README.md), events). Time-dependent behaviour (cron, missed runs, daylight saving, takeover after a stopped instance, one run per occurrence with several instances) is tested in each implementation's own tests with a controlled clock and concurrent instances on every database it supports, not by the black-box suite.
