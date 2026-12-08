@@ -72,7 +72,7 @@ export function createSettings({ fault, record }) {
       if (req.method === "DELETE") {
         const before = values.get(key);
         if (fault !== "secretClearIgnored") values.delete(key);
-        record({ tenantId: route.host ? null : tenant, actor, kind: "update", outcome: "succeeded", operation: route.host ? "settingsHostSettingsClear" : "settingsSettingsClear", resource: { type: "Settings.Setting", id: route.name }, changes: [change ?? { path: "/value", ...(before ? { old: before.value } : {}) }], traceId });
+        record({ tenantId: route.host ? null : tenant, actor, kind: "update", outcome: "succeeded", operation: route.host ? "settingsHostSettingsClear" : "settingsSettingsClear", resource: { type: route.host ? "Settings.HostSettingValue" : "Settings.SettingValue", id: route.name }, changes: [change ?? { path: "/value", ...(before ? { old: before.value } : {}) }], traceId });
         return json(204, undefined);
       }
       const v = body?.value;
@@ -80,7 +80,7 @@ export function createSettings({ fault, record }) {
       if (!typeOk || (secret && v === "" && fault !== "secretEmptyAccepted")) return validation([{ code: "Eolent.Validation.Invalid", pointer: "/value", detail: "A non-empty string." }]);
       const before = values.get(key);
       values.set(key, { value: v, updatedAt: new Date().toISOString() });
-      record({ tenantId: route.host ? null : tenant, actor, kind: "update", outcome: "succeeded", operation: route.host ? "settingsHostSettingsSet" : "settingsSettingsSet", resource: { type: "Settings.Setting", id: route.name }, changes: [change ?? { path: "/value", ...(before ? { old: before.value } : {}), new: v }], traceId });
+      record({ tenantId: route.host ? null : tenant, actor, kind: "update", outcome: "succeeded", operation: route.host ? "settingsHostSettingsSet" : "settingsSettingsSet", resource: { type: route.host ? "Settings.HostSettingValue" : "Settings.SettingValue", id: route.name }, changes: [change ?? { path: "/value", ...(before ? { old: before.value } : {}), new: v }], traceId });
       return json(200, out(route.name, level, tenant));
     }
   };
