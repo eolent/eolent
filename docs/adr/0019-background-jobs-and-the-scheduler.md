@@ -19,6 +19,7 @@ rules:
 
 - **Status:** Accepted
 - **Date:** 2026-12-07
+- **Amended:** 2026-12-08, decision 5 and the alternatives: a library's calendar may be supplemented with Eolent's own rule for a day the library misses, behind the same class and pinned by the same test (eolent-kotlin adds the federal Columbus Day, which Jollyday's national US calendar lacks; [ADR 0014](0014-kotlin-spring-implementation.md), row Jollyday)
 
 ## Context
 
@@ -58,5 +59,5 @@ Two implementations (.NET and Kotlin) and three databases (PostgreSQL, SQL Serve
 - **Quartz.NET in clustered mode, and Quartz or ShedLock in Kotlin.** Rejected: its own tables and migrations on every database, and two engines whose behaviour differs in the details (misfires, retries, takeover), which the conformance suite could not hold to one contract.
 - **Claim runs with `SELECT ... FOR UPDATE SKIP LOCKED` or `READPAST`.** Rejected: the syntax and behaviour differ per database, while a unique insert behaves the same on all three.
 - **Monday to Friday only, holidays supplied by each application.** Rejected: every application would have to keep the same public holiday lists, and most jobs that run "on working days" need them.
-- **Holiday tables written and maintained by Eolent.** Kept only as the fallback when no library with a permissive licence covers a country on both stacks.
+- **Holiday tables written and maintained by Eolent.** Kept only as the fallback when no library with a permissive licence covers a country on both stacks. A library that covers a country but misses a day is supplemented with Eolent's own rule for that day, behind the same class and pinned by the same test (amended 2026-12-08).
 - **Holidays as a setting.** Rejected: settings hold one scalar value per name; a list of dates per calendar does not fit.

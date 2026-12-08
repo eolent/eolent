@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-18
+- **Amended:** 2026-12-08, the libraries of the Kotlin jobs, calendars and outgoing calls (Jollyday, threeten-extra, Resilience4j, and standardwebhooks for tests) are recorded in the JVM table of [ADR 0014](0014-kotlin-spring-implementation.md); WireMock is not adopted; a holiday library's calendar may be supplemented with Eolent's own rule for a missing day ([ADR 0019](0019-background-jobs-and-the-scheduler.md), amended the same day)
 - **Amended:** 2026-12-08, DECISION CHANGE in the Choices table, new row Outgoing HTTP calls (approved as decision IQ4 of the integrations plan, which names Resilience4j for Kotlin and this library for .NET), and licence check table: Microsoft.Extensions.Http.Resilience (with Polly) adopted for the outgoing calls of eolent-dotnet, StandardWebhooks adopted for its tests ([ADR 0021](0021-webhooks-in-and-out.md)), WireMock.Net rejected
 - **Amended:** 2026-12-07, licence check table: Cronos (cron occurrences) and PublicHoliday (CZ and US holidays) adopted for the .NET scheduler and calendars of [ADR 0019](0019-background-jobs-and-the-scheduler.md), Nager.Date rejected; both licences (MIT) are already in the allow-list of eolent-dotnet
 - **Amended:** 2026-12-07, job engine row and licence check table: Eolent's own scheduler on both stacks instead of Quartz.NET ([ADR 0019](0019-background-jobs-and-the-scheduler.md)); Quartz.NET is not used
