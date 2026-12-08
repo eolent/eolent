@@ -149,7 +149,7 @@
           "default": false
         },
         "rows": {
-          "description": "With lookup: the starting rows, in their order (sortOrder 10, 20, ...): each a PascalCase code and a name (the code\u0027s words when omitted); the --row Code=Name form.",
+          "description": "With lookup: the starting rows, in their order (sortOrder 10, 20, ...): each a PascalCase code and a name (the code\u0027s words when omitted); the --row Code=Name form. Without lookup true, a call with rows is refused with a validation error that names rows, and nothing is written.",
           "type": [
             "array",
             "null"
@@ -435,7 +435,7 @@
           "default": false
         },
         "rows": {
-          "description": "With lookup: the starting rows, in their order (sortOrder 10, 20, ...): each a PascalCase code and a name (the code\u0027s words when omitted); the --row Code=Name form.",
+          "description": "With lookup: the starting rows, in their order (sortOrder 10, 20, ...): each a PascalCase code and a name (the code\u0027s words when omitted); the --row Code=Name form. Without lookup true, a call with rows is refused with a validation error that names rows, and nothing is written.",
           "type": [
             "array",
             "null"
