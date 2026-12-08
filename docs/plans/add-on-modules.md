@@ -2,6 +2,7 @@
 
 - **Status:** Accepted (decisions recorded in [ADR 0013](../adr/0013-add-on-modules.md))
 - **Date:** 2026-12-01
+- **Amended:** 2026-12-08 by [ADR 0024](../adr/0024-one-version-for-all-of-eolent.md): the add-ons take the kernel's version instead of a version line of their own; what this plan says about separate version lines and the cost of a compatibility matrix is replaced by that record
 - **Decides:** where business modules such as Parties and Invoicing live, how they depend on the kernel, and how a person or a coding agent adds one to an application ("I need to issue invoices, add that module").
 
 ## Summary
