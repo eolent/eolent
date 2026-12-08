@@ -146,6 +146,25 @@
           ],
           "default": null
         },
+        "lookup": {
+          "description": "Make a lookup, a list a tenant manages (a priority, a category): the fields name, code and sortOrder (give no fields), a list that sorts by sortOrder, and starting rows the module adds to every tenant. A reference to it is a select of all its rows.",
+          "type": "boolean",
+          "default": false
+        },
+        "rows": {
+          "description": "With lookup: the starting rows, in their order, each Code or Code=Name (for example [\u0022Low\u0022, \u0022Urgent=Very urgent\u0022]); the code is one word starting with a capital letter.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "default": null
+        },
         "dryRun": {
           "description": "List the steps without doing them.",
           "type": "boolean",
