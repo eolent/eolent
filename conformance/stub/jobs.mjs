@@ -3,7 +3,7 @@
 //
 // Jobs:
 //   Conformance.Jobs.Touch       perTenant, makes one audited change and succeeds
-//   Conformance.Jobs.Slow        perTenant, runs for about 1.5 seconds and succeeds
+//   Conformance.Jobs.Slow        perTenant, runs for 2 seconds and succeeds
 //   Conformance.Jobs.Fail        perTenant, fails every attempt; 3 attempts, 100 ms backoff
 //   Conformance.Jobs.Restricted  perTenant, its run permission is held by no fixtures principal
 //   Conformance.Jobs.HostTouch   host, succeeds
@@ -20,7 +20,7 @@ export const JOBS_HOST_PERMISSIONS = ["Jobs.HostRuns.Read", "Conformance.Jobs.Ho
 
 const JOBS = {
   "Conformance.Jobs.Touch": { tenancy: "perTenant", runPermission: "Conformance.Jobs.Run", durationMs: 50, maxAttempts: 1 },
-  "Conformance.Jobs.Slow": { tenancy: "perTenant", runPermission: "Conformance.Jobs.Run", durationMs: 1500, maxAttempts: 1 },
+  "Conformance.Jobs.Slow": { tenancy: "perTenant", runPermission: "Conformance.Jobs.Run", durationMs: 2000, maxAttempts: 1 },
   "Conformance.Jobs.Fail": { tenancy: "perTenant", runPermission: "Conformance.Jobs.Run", durationMs: 20, maxAttempts: 3, backoffMs: 100, fails: true },
   "Conformance.Jobs.Restricted": { tenancy: "perTenant", runPermission: "Conformance.Jobs.RunRestricted", durationMs: 50, maxAttempts: 1 },
   "Conformance.Jobs.HostTouch": { tenancy: "host", runPermission: "Conformance.Jobs.HostRun", durationMs: 50, maxAttempts: 1 }
