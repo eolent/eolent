@@ -48,7 +48,7 @@ The proxy, not the application, must protect its cookie: `HttpOnly`, `Secure`, `
 
 ## 4. Opaque sessions only (C)
 
-If your session service cannot give out a JWT, something must turn its session into one: **your own proxy** that follows section 3. It asks the session service whose the session is and signs a token. The token contract is public and every implementation is checked against it, so any proxy that follows it works. The application sees scenario A.
+If your session service cannot give out a JWT, something must turn its session into one: **your own proxy** that follows section 3. It asks the session service whose the session is and signs a token. The token contract is public and both implementations accept tokens that follow it, so any proxy that produces such tokens works; a conformance category that checks the token rules against a running application is planned ([conformance suite](../spec/conformance/README.md)). The application sees scenario A.
 
 Eolentis Labs plans an **auth gateway** that does this as a commercial add-on, offered no earlier than the first release ([what is free and what is commercial](free-and-commercial.md), [ADR 0016](adr/0016-company-sign-in-and-permission-services.md)); it does not exist yet. The open-source path above does not depend on it.
 
