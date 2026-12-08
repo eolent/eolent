@@ -41,7 +41,7 @@ jobs:
             -e EOLENT_TOKEN_TENANT_A=token-a -e EOLENT_TOKEN_TENANT_B=token-b -e EOLENT_TOKEN_TENANT_A_LIMITED=token-a-limited \
             -e EOLENT_TOKEN_HOST=token-host -e EOLENT_TOKEN_HOST_SWITCH=token-host-switch -e EOLENT_TOKEN_EXTERNAL=token-external \
             -e EOLENT_GROUP_TOKEN_URL=http://127.0.0.1:8080/conformance/group-tokens \
-            -e EOLENT_PERMISSION_SERVICE_URL=http://127.0.0.1:8099 -e EOLENT_GRANTS_WAIT_MS=5000 \
+            -e EOLENT_PERMISSION_SERVICE_URL=http://127.0.0.1:8099 -e EOLENT_GRANTS_WAIT_MS=5000 -e EOLENT_JOBS_WAIT_MS=5000 \
             eolent-conformance
       - name: Run the image against the stub in single mode
         run: |

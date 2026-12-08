@@ -17,8 +17,8 @@ const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v
 // Faults of a single deployment run against the stub with --single and the fixtures example-single.
 const singleFaults = expectations.singleFaults;
 
-const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode)$/;
+const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs"].map((f) => join(here, "tests", `${f}.test.mjs`));
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs)$/;
 
 function runSuite(port, fixtures, permissionPort) {
   return new Promise((resolve) => {
@@ -39,6 +39,7 @@ function runSuite(port, fixtures, permissionPort) {
       EOLENT_REQUIRE_ALL_PRINCIPALS: "1",
       EOLENT_AUDIT_WAIT_MS: "2500",
       EOLENT_GRANTS_WAIT_MS: "2500",
+      EOLENT_JOBS_WAIT_MS: "5000",
       EOLENT_SQL_COMMAND: `"${process.execPath}" "${join(here, "stub", "sql.mjs")}"`
     };
     const child = spawn(process.execPath, ["--test", "--test-reporter=tap", ...testFiles], { env });
@@ -77,7 +78,7 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 // host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single mode in a
 // multi deployment) add no tests to any count.
 const runs = [
-  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 71, skipped: 3 },
+  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 80, skipped: 3 },
   { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true }, pass: 48, skipped: 16 },
   { name: "single", fixtures: "example-single", options: { single: true }, pass: 36, skipped: 20 }
 ];
