@@ -4,9 +4,9 @@ Contracts of the development tools that every stack ships, so an agent or a plug
 
 ## The MCP tools of `eolent mcp` (`tools.v1.json`)
 
-[`tools.v1.json`](tools.v1.json) lists the tools that the development-time MCP server, `eolent mcp`, offers in answer to `tools/list`: for each tool its `name`, `description`, `inputSchema` (a JSON Schema of its arguments) and `annotations` (the MCP hints, such as `readOnlyHint` and `destructiveHint`). There are 12 tools: `list_modules`, `get_manifest`, `list_operations`, `search_docs`, `read_doc`, `get_module_guide`, `new_application`, `add_module`, `add_entity`, `add_migration`, `add_web_project` and `sync_web_client`.
+[`tools.v1.json`](tools.v1.json) lists the tools that the development-time MCP server, `eolent mcp`, offers in answer to `tools/list`: for each tool its `name`, `description`, `inputSchema` (a JSON Schema of its arguments) and `annotations` (the MCP hints, such as `readOnlyHint` and `destructiveHint`). There are 13 tools: `list_modules`, `get_manifest`, `list_operations`, `search_docs`, `read_doc`, `get_module_guide`, `new_application`, `add_module`, `add_entity`, `add_job`, `add_migration`, `add_web_project` and `sync_web_client`. `add_job` (added 2026-12-07, an optional extension of `v1` under the versioning rule below) adds a background job to a module ([jobs](../jobs.md), [ADR 0019](../../docs/adr/0019-background-jobs-and-the-scheduler.md)): its code, its registration and its manifest entry.
 
-Every stack's server must offer these 12 tools, so the shared skill steps of the plugin call the same names with the same arguments on every stack.
+Every stack's server must offer these 13 tools, so the shared skill steps of the plugin call the same names with the same arguments on every stack.
 
 **Binding for every stack:**
 

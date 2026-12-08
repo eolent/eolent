@@ -4,7 +4,11 @@
 // assignments from groups, external grants, jobs and secret settings) and can be told to break one rule on purpose, so the runner can be
 // shown to fail.
 //
-//   node conformance/stub/server.mjs [--port 8080] [--fault <name>] [--fixed-tenant] [--permission-service <url>]
+//   node conformance/stub/server.mjs [--port 8080] [--fault <name>] [--fixed-tenant | --single] [--permission-service <url>]
+//
+// With --single the stub is a single deployment (spec/tenancy.md, section 2a): tenant A is the built-in tenant, a
+// token without tenant_id acts in it, a token naming another tenant is refused with 401, X-Eolent-Tenant is ignored and
+// the host operation GET /api/v1/tenants is not served.
 //
 // Like a deployment's own test token issuer, it issues tokens with a groups claim at POST /conformance/group-tokens
 // (lib/groups.mjs describes the endpoint). The principal of token-external takes its grants from the permission
@@ -25,6 +29,8 @@
 //   external:     externalNot409, external409BeforeForbidden, externalInvitationWithoutRoles409,
 //                 externalRemovalIgnored, externalOutagePasses
 //   shop:         see shop.mjs (the imported module, bound to tenant A)
+//   mode:         wrongTenancyMode; with --single: singleNoClaimRefused, singleForeignClaimAccepted, singleHeaderHonoured,
+//                 singleHostOnlyServed
 //   jobs:         see jobs.mjs (the jobs module and its conformance jobs)
 //   settings:     see settings.mjs (the settings module, with a secret setting)
 
@@ -62,7 +68,11 @@ export const TOKENS = {
   "token-host": { id: "5f719db3-4c6e-408f-9bad-2e3f40516273", tenant: null, level: "host", permissions: [...JOBS_HOST_PERMISSIONS, ...SETTINGS_HOST_PERMISSIONS] },
   "token-host-switch": { id: "60822ec4-5d7f-4190-8cbe-3f4051627384", tenant: null, level: "host", switch: true, permissions: ["Tenants.Tenants.Switch"] },
   // A user of tenant A whose grants come from the permission service.
-  "token-external": { id: "71933fd5-6e80-41a1-9dcf-405162738495", tenant: TENANT_A, external: "conformance-external-member", permissions: [] }
+  "token-external": { id: "71933fd5-6e80-41a1-9dcf-405162738495", tenant: TENANT_A, external: "conformance-external-member", permissions: [] },
+  // Single deployments only: a user of the built-in tenant whose token has no tenant_id, and a token naming a tenant
+  // the deployment does not have. In a multi deployment a token without tenant_id is a host principal's.
+  "token-no-claim": { id: "82a4405e-7f91-42b2-8ed0-516273849506", tenant: null, noClaim: true, permissions: ALL },
+  "token-other-claim": { id: "93b5516f-80a2-43c3-9fe1-627384950617", tenant: "e4f6a8b0-3c5d-4e7f-901b-2c3d4e5f6071", permissions: ALL }
 };
 
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -71,7 +81,7 @@ const messages = {
   cs: { "Eolent.NotFound.Title": "Nenalezeno", "Eolent.Validation.Title": "Požadavek není platný" }
 };
 
-export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, permissionServiceUrl } = {}) {
+export function createStub({ fault, fixedTenant = false, single = false, auditDelayMs = 150, permissionServiceUrl } = {}) {
   const widgets = []; // { id, tenantId, name, version }
   const audit = []; // entries
   const idempotency = new Map(); // key -> { hash, status, body }
@@ -185,7 +195,8 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, per
       const auditList = path === "/api/v1/audit-logs";
       const auditItem = /^\/api\/v1\/audit-logs\/([^/]+)$/.exec(path);
       const resources = /^\/api\/v1\/localization\/resources\/([^/]+)$/.exec(path);
-      const tenantsList = path === "/api/v1/tenants";
+      // A host operation: a single deployment has no host principals and does not serve it.
+      const tenantsList = path === "/api/v1/tenants" && (!single || fault === "singleHostOnlyServed");
       const roles = path === "/api/v1/roles";
       const users = path === "/api/v1/users";
 
@@ -292,12 +303,19 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, per
       // Tenancy
       const header = req.headers["x-eolent-tenant"];
       const named = header && uuidRe.test(header) ? header.toLowerCase() : undefined;
-      if (header !== undefined && !uuidRe.test(header) && fault !== "nonUuidHeaderAccepted") {
-        return validation([{ code: "Eolent.Validation.Invalid", parameter: "X-Eolent-Tenant", detail: "Must be a tenant id." }]);
-      }
       let tenant = principal.tenant;
       let switched = false;
-      if (tenant === null) {
+      if (single) {
+        // No tenant resolution: every caller is in the built-in tenant, and the header is ignored.
+        if (tenant !== null && tenant !== TENANT_A && fault !== "singleForeignClaimAccepted") {
+          return problem(401, "Eolent.Unauthenticated", "Authentication required", {}, { "www-authenticate": "Bearer" });
+        }
+        if (tenant === null && fault === "singleNoClaimRefused") return problem(400, "Eolent.TenantRequired", "A tenant is required");
+        if (header !== undefined && named !== TENANT_A && fault === "singleHeaderHonoured") return problem(403, "Eolent.TenantMismatch", "Tenant mismatch");
+        tenant = TENANT_A;
+      } else if (header !== undefined && !uuidRe.test(header) && fault !== "nonUuidHeaderAccepted") {
+        return validation([{ code: "Eolent.Validation.Invalid", parameter: "X-Eolent-Tenant", detail: "Must be a tenant id." }]);
+      } else if (tenant === null) {
         if (header !== undefined && !principal.switch) {
           if (header !== undefined && fault === "hostUnknownTenantNotFound" && named !== TENANT_A && named !== TENANT_B) {
             return problem(404, "Eolent.TenantNotFound", "Tenant not found");
@@ -353,7 +371,8 @@ export function createStub({ fault, fixedTenant = false, auditDelayMs = 150, per
       }
 
       if (access) {
-        return json(200, { tenantId: tenant, permissions: [...new Set(principal.permissions)].sort(), features: {} }, {
+        const tenancy = single !== (fault === "wrongTenancyMode") ? "single" : "multi";
+        return json(200, { tenantId: tenant, tenancy, permissions: [...new Set(principal.permissions)].sort(), features: {} }, {
           "cache-control": fault === "accessCacheable" ? "public, max-age=60" : "private, no-store"
         });
       }
@@ -466,5 +485,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     return i === -1 ? undefined : process.argv[i + 1];
   };
   const port = Number(arg("--port") ?? 8080);
-  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), permissionServiceUrl: arg("--permission-service") }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
+  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), single: process.argv.includes("--single"), permissionServiceUrl: arg("--permission-service") }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
 }

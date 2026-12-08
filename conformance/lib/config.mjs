@@ -20,7 +20,13 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-const optionalPrincipals = new Set(["host", "hostSwitch", "tenantALimited"]);
+// The optional principals of each tenancy mode. A single deployment has no tenant B and no host principals
+// (spec/tenancy.md, section 2a), and instead two principals that only it can have.
+const optionalByMode = {
+  multi: new Set(["host", "hostSwitch", "tenantALimited"]),
+  single: new Set(["noTenantClaim", "otherTenantClaim", "tenantALimited"])
+};
+const onlyIn = { tenantB: "multi", host: "multi", hostSwitch: "multi", noTenantClaim: "single", otherTenantClaim: "single" };
 
 export function loadConfig(env = process.env) {
   const baseUrl = env.EOLENT_BASE_URL;
@@ -29,6 +35,18 @@ export function loadConfig(env = process.env) {
   const fixtures = JSON.parse(readFileSync(path, "utf8"));
   if (env.EOLENT_REQUIRE_HOST === "1" && env.EOLENT_REQUIRE_ALL_PRINCIPALS !== "1") console.warn("EOLENT_REQUIRE_HOST is renamed EOLENT_REQUIRE_ALL_PRINCIPALS; treating it as set.");
   const strict = env.EOLENT_REQUIRE_ALL_PRINCIPALS === "1" || env.EOLENT_REQUIRE_HOST === "1";
+  const tenancy = fixtures.deployment?.tenancy ?? "multi";
+  if (tenancy !== "single" && tenancy !== "multi") throw new Error(`deployment.tenancy must be "single" or "multi", not ${JSON.stringify(tenancy)}`);
+  const optionalPrincipals = optionalByMode[tenancy];
+  for (const key of Object.keys(fixtures.principals ?? {})) {
+    if (onlyIn[key] && onlyIn[key] !== tenancy) throw new Error(`principal "${key}" belongs to a ${onlyIn[key]} deployment, and this one is ${tenancy}`);
+  }
+  if (tenancy === "multi" && (!fixtures.principals?.tenantB || !fixtures.tenants?.b)) throw new Error("a multi deployment needs tenant b and the tenantB principal");
+  if (tenancy === "single") {
+    if (fixtures.tenants?.b) throw new Error("a single deployment has one tenant: the fixtures cannot have tenants.b");
+    if (fixtures.deployment?.fixedTenant) throw new Error("a single deployment has no fixed tenant: the single mode replaces it");
+    if (fixtures.groups?.host) throw new Error("a single deployment has no host principals, so the fixtures cannot have groups.host");
+  }
   const tokens = {};
   for (const [key, p] of Object.entries(fixtures.principals ?? {})) {
     const token = env[p.tokenEnv];
@@ -49,7 +67,7 @@ export function loadConfig(env = process.env) {
   if (!Number.isFinite(grantsWaitMs) || grantsWaitMs <= 0) throw new Error("EOLENT_GRANTS_WAIT_MS must be a positive number");
   const jobsWaitMs = Number(env.EOLENT_JOBS_WAIT_MS ?? 60000);
   if (!Number.isFinite(jobsWaitMs) || jobsWaitMs <= 0) throw new Error("EOLENT_JOBS_WAIT_MS must be a positive number");
-  const deployment = { fixedTenant: false, capabilities: [], ...(fixtures.deployment ?? {}) };
+  const deployment = { fixedTenant: false, capabilities: [], hostOnlyPaths: [], ...(fixtures.deployment ?? {}), tenancy };
   const claims = (name) => deployment.capabilities.includes(name);
   // The two optional categories need settings beyond the tokens. A deployment that claims one must describe it in the
   // fixtures; a missing setting skips the tests that need it, or fails the run under EOLENT_REQUIRE_ALL_PRINCIPALS.
@@ -80,6 +98,11 @@ export function loadConfig(env = process.env) {
 export function needs(cfg, ...names) {
   const missing = names.filter((n) => (n.startsWith("cap:") ? !cfg.deployment.capabilities.includes(n.slice(4)) : !cfg.tokens[n]));
   return missing.length ? `not available in this run: ${missing.join(", ")}` : false;
+}
+
+// Why a test that needs a second tenant or a host principal is skipped in a single deployment, or false.
+export function multiOnly(cfg) {
+  return cfg.deployment.tenancy === "single" && "a single deployment has one tenant and no host principals; the single-mode category covers it";
 }
 
 // The path the host tests call: tenant-scoped and needs no permission (spec/conformance/README.md says why).

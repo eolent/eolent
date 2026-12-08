@@ -44,6 +44,8 @@
   },
   "secretSettings": { "name": "Conformance.Register.ApiKey" },
   "deployment": {
+    "tenancy": "multi",
+    "hostOnlyPaths": ["/api/v1/tenants"],
     "fixedTenant": false,
     "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings"],
     "culture": "cs"
