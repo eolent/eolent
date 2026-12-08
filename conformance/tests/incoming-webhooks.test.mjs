@@ -7,7 +7,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, randomBytes } from "node:crypto";
-import { loadConfig, needs } from "../lib/config.mjs";
+import { loadConfig, needs, multiOnly } from "../lib/config.mjs";
 import { request } from "../lib/http.mjs";
 import { signedHeaders } from "../lib/webhooks.mjs";
 
@@ -48,7 +48,7 @@ describe("incoming webhooks", { skip: needs(cfg, "cap:incomingWebhooks") }, () =
     assert.equal((await effect(marker)).length, 1, "the repeated event id had a second effect");
   });
 
-  test("an endpoint bound to tenant A never writes tenant B's data", async () => {
+  test("an endpoint bound to tenant A never writes tenant B's data", { skip: multiOnly(cfg) }, async () => {
     const marker = newMarker();
     const body = notification(marker);
     const res = await send(body, signedHeaders(cfg.incomingWebhookSecret, randomUUID(), body));

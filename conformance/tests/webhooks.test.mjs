@@ -6,7 +6,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { loadConfig, needs } from "../lib/config.mjs";
+import { loadConfig, needs, multiOnly } from "../lib/config.mjs";
 import { request, waitFor } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 import { verify } from "../lib/webhooks.mjs";
@@ -59,7 +59,7 @@ describe("webhooks", { skip: needs(cfg, "cap:webhooks") }, () => {
     assert.ok(verify(secret, delivery.headers, delivery.body), "the signature does not verify with the secret shown at creation");
   });
 
-  test("another tenant's subscription never receives the event", async () => {
+  test("another tenant's subscription never receives the event", { skip: multiOnly(cfg) }, async () => {
     const mine = `a-${randomUUID()}`;
     const other = `b-${randomUUID()}`;
     assert.equal((await subscribe("tenantA", mine)).status, 201);
@@ -94,7 +94,7 @@ describe("webhooks", { skip: needs(cfg, "cap:webhooks") }, () => {
     assertProblem(res, { status: 400, code: "Eolent.Validation" });
   });
 
-  test("a host subscription receives no tenant's events", { skip: needs(cfg, "host") }, async () => {
+  test("a host subscription receives no tenant's events", { skip: multiOnly(cfg) || needs(cfg, "host") }, async () => {
     const mine = `a-${randomUUID()}`;
     const host = `host-${randomUUID()}`;
     assert.equal((await subscribe("tenantA", mine)).status, 201);

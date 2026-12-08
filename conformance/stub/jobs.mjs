@@ -3,7 +3,7 @@
 //
 // Jobs:
 //   Conformance.Jobs.Touch       perTenant, makes one audited change and succeeds
-//   Conformance.Jobs.Slow        perTenant, runs for about 1.5 seconds and succeeds
+//   Conformance.Jobs.Slow        perTenant, runs for 2 seconds and succeeds
 //   Conformance.Jobs.Fail        perTenant, fails every attempt; 3 attempts, 100 ms backoff
 //   Conformance.Jobs.Restricted  perTenant, its run permission is held by no fixtures principal
 //   Conformance.Jobs.HostTouch   host, succeeds
@@ -14,23 +14,35 @@
 
 import { randomUUID, randomBytes } from "node:crypto";
 
-export const JOBS_TENANT_PERMISSIONS = ["Jobs.Runs.Read", "Jobs.Schedules.Manage", "Jobs.Calendars.Manage", "Conformance.Jobs.Run"];
-export const JOBS_HOST_PERMISSIONS = ["Jobs.HostRuns.Read", "Jobs.HostSchedules.Manage", "Conformance.Jobs.HostRun"];
+export const JOBS_TENANT_PERMISSIONS = ["Jobs.Runs.Read", "Jobs.Calendars.Manage", "Conformance.Jobs.Run"];
+// What the fixtures contract gives the host principal (spec/conformance/README.md, jobs).
+export const JOBS_HOST_PERMISSIONS = ["Jobs.HostRuns.Read", "Conformance.Jobs.HostRun"];
 
 const JOBS = {
   "Conformance.Jobs.Touch": { tenancy: "perTenant", runPermission: "Conformance.Jobs.Run", durationMs: 50, maxAttempts: 1 },
-  "Conformance.Jobs.Slow": { tenancy: "perTenant", runPermission: "Conformance.Jobs.Run", durationMs: 1500, maxAttempts: 1 },
+  "Conformance.Jobs.Slow": { tenancy: "perTenant", runPermission: "Conformance.Jobs.Run", durationMs: 2000, maxAttempts: 1 },
   "Conformance.Jobs.Fail": { tenancy: "perTenant", runPermission: "Conformance.Jobs.Run", durationMs: 20, maxAttempts: 3, backoffMs: 100, fails: true },
   "Conformance.Jobs.Restricted": { tenancy: "perTenant", runPermission: "Conformance.Jobs.RunRestricted", durationMs: 50, maxAttempts: 1 },
   "Conformance.Jobs.HostTouch": { tenancy: "host", runPermission: "Conformance.Jobs.HostRun", durationMs: 50, maxAttempts: 1 }
 };
 const NIL = "00000000-0000-0000-0000-000000000000";
+// The built-in calendars of spec/jobs.md, section 6; the stub registers no calendars of its own.
+const CALENDARS = new Set(["workingDays", "workingDays:CZ", "workingDays:US"]);
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+
+// A name that cannot be decoded is kept as it is: it names no job, so the request ends as not found.
+const safeDecode = (s) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
 
 // Which path a request names, or undefined when it is not the jobs module's.
 export function jobsRoute(path) {
   let m = /^\/api\/v1\/(jobs|host-jobs)(?:\/([^/]+)\/actions\/(run|pause|resume))?$/.exec(path);
-  if (m) return { kind: "jobs", host: m[1] === "host-jobs", name: m[2] && decodeURIComponent(m[2]), action: m[3] };
+  if (m) return { kind: "jobs", host: m[1] === "host-jobs", name: m[2] && safeDecode(m[2]), action: m[3] };
   m = /^\/api\/v1\/(job-runs|host-job-runs)(?:\/([^/]+))?$/.exec(path);
   if (m) return { kind: "runs", host: m[1] === "host-job-runs", id: m[2] };
   m = /^\/api\/v1\/holidays(?:\/([^/]+))?$/.exec(path);
@@ -108,7 +120,7 @@ export function createJobs({ fault, record }) {
         }
         const errors = [];
         if (!dateRe.test(body?.date ?? "")) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/date", detail: "A date, YYYY-MM-DD." });
-        if (typeof body?.calendar !== "string" || body.calendar === "") errors.push({ code: "Eolent.Validation.Required", pointer: "/calendar", detail: "Required." });
+        if (!CALENDARS.has(body?.calendar)) errors.push({ code: "Eolent.Validation.UnknownValue", pointer: "/calendar", detail: "Not a calendar of the deployment." });
         if (!["add", "remove"].includes(body?.kind)) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/kind", detail: "add or remove." });
         if (errors.length) return validation(errors);
         const h = { id: randomUUID(), tenantId: tenant, date: body.date, calendar: body.calendar, kind: body.kind };

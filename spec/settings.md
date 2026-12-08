@@ -35,6 +35,7 @@ The platform module `settings` ([example manifest](examples/settings.module.json
 | Clear the tenant's value | `DELETE /api/v1/settings/{settingName}` | `tenantScoped` | `Settings.Settings.Manage` |
 | The same for global values, for every declared setting | `GET /api/v1/host-settings`, `GET`, `PUT`, `DELETE /api/v1/host-settings/{settingName}` | `none` | `Settings.HostSettings.Read`, `Settings.HostSettings.Manage` |
 
+- **User-scoped settings on the tenant operations.** A setting with `scope` `user` is listed and changed there at the tenant level: its value is the tenant's, which applies to every user of the tenant who has no value of their own. A user's own value is not shown or changed by these operations.
 - **Representation.** `name`, `valueType`, `scope`, and:
   - for a setting that is not secret, `value`: the value that applies at the operation's level (section 1), and `isSet`: whether a value is set at exactly that level;
   - for a secret setting, `isSet` and, when it is set, `updatedAt`, and never `value` (section 2).

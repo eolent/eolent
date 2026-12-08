@@ -1,5 +1,5 @@
 {
-  "description": "Expectations of conformance/selftest.mjs: for each fault of the stub, the exact tests that must fail. Reviewed by hand; the self-test also checks that every title exists.",
+  "description": "Expectations of conformance/selftest.mjs: for each fault of the stub (singleFaults: of the stub in single mode), the exact tests that must fail. Reviewed by hand; the self-test also checks that every title exists.",
   "shapeTests": [
     "a body with missing required fields returns validation items",
     "a caller without the permission of a change is refused with 403 Forbidden",
@@ -309,6 +309,26 @@
     "incomingTenantFromBody": [
       "the same event id twice has one effect",
       "an endpoint bound to tenant A never writes tenant B's data"
+    ],
+    "wrongTenancyMode": [
+      "the access endpoint names the deployment's tenancy mode"
+    ]
+  },
+  "singleFaults": {
+    "wrongTenancyMode": [
+      "the access endpoint names the deployment's tenancy mode"
+    ],
+    "singleNoClaimRefused": [
+      "a token without tenant_id acts in the built-in tenant"
+    ],
+    "singleForeignClaimAccepted": [
+      "a token whose tenant_id names another tenant is refused with 401"
+    ],
+    "singleHeaderHonoured": [
+      "a tenant header changes nothing, whatever it names"
+    ],
+    "singleHostOnlyServed": [
+      "no host-only operation is served"
     ]
   }
 }

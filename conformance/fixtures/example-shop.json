@@ -46,6 +46,8 @@
   "webhooks": { "eventType": "widgets.widget.created", "privateUrl": "http://169.254.169.254/latest/meta-data" },
   "incomingWebhooks": { "path": "/hooks/conformance/alpha", "secretEnv": "EOLENT_INCOMING_WEBHOOK_SECRET", "effectPath": "/api/v1/widgets?filter[name]={marker}" },
   "deployment": {
+    "tenancy": "multi",
+    "hostOnlyPaths": ["/api/v1/tenants"],
     "fixedTenant": false,
     "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks"],
     "culture": "cs"

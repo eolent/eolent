@@ -46,3 +46,15 @@ jobs:
             -e EOLENT_WEBHOOK_RECEIVER_URL=http://127.0.0.1:8098 \
             -e EOLENT_INCOMING_WEBHOOK_SECRET="$(node -e 'import("./conformance/stub/webhooks.mjs").then((m) => console.log(m.INCOMING_SECRET))')" \
             eolent-conformance
+      - name: Run the image against the stub in single mode
+        run: |
+          node conformance/stub/server.mjs --port 8081 --single &
+          ready=0
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8081/ && ready=1 && break; sleep 1; done
+          [ "$ready" = 1 ] || { echo "the single-mode stub did not start"; exit 1; }
+          docker run --rm --network host \
+            -e EOLENT_BASE_URL=http://127.0.0.1:8081 -e EOLENT_FIXTURES=fixtures/example-single.json \
+            -e EOLENT_REQUIRE_ALL_PRINCIPALS=1 -e EOLENT_AUDIT_WAIT_MS=5000 \
+            -e EOLENT_TOKEN_TENANT_A=token-a -e EOLENT_TOKEN_TENANT_A_LIMITED=token-a-limited \
+            -e EOLENT_TOKEN_NO_TENANT_CLAIM=token-no-claim -e EOLENT_TOKEN_OTHER_TENANT_CLAIM=token-other-claim \
+            eolent-conformance

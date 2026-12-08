@@ -49,6 +49,10 @@ Permissions are never carried in a token. Groups are an input to role assignment
 
 A service that calls the application for a person forwards a token issued for that person, or uses an agent token (`principal_type` `agent`, `on_behalf_of` the user). A service that acts as itself uses a token of a host principal, or, in a `single` deployment, which has no host principals, a token of its own principal of the built-in tenant. There is no credential that lets a caller choose the user it acts as.
 
+## 5a. Where a token is sent
+
+An access token of the application is sent only to the application's own API. The one exception is a token exchange ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693)): the application MAY present a person's token as the `subject_token` at the token endpoint of the issuer that issued it (its `iss`, from the deployment's configuration, never from a setting a tenant can change), authenticating with its own client credential, to obtain a token for another service with the person as subject and the application as actor. A frontend, a backend or a proxy MUST NOT send the token to any other address, also not to a service of the same company that trusts the same issuer: a service that needs the person's identity gets a token issued for that service ([ADR 0022](../docs/adr/0022-calls-to-outside-services.md)).
+
 ## 6. Conformance
 
 The conformance suite checks, against a running backend, that:
