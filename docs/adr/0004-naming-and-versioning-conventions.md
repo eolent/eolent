@@ -33,6 +33,7 @@ rules:
 - **Status:** Accepted
 - **Date:** 2026-11-18
 - **Amended:** 2026-12-01 by [ADR 0013](0013-add-on-modules.md): repository names for add-on modules; lockstep is per repository and each add-on repository has its own version line
+- **Amended:** 2026-12-08 by [ADR 0024](0024-one-version-for-all-of-eolent.md): one version for all of Eolent; every kernel release releases the add-ons with its version
 
 ## Context
 
@@ -64,10 +65,10 @@ Names in the specification are language-neutral. A language implementation maps 
 ### Versioning
 
 - Implementation packages (NuGet and npm) follow [Semantic Versioning 2.0.0](https://semver.org).
-- **Implementation packages are versioned in lockstep within a repository.** All packages published from one repository share one version number per release. This avoids a compatibility matrix between the modules of one repository. The kernel repositories and each add-on repository have their own version line ([ADR 0013](0013-add-on-modules.md)). The .NET and the React repository of one add-on release together with the same version.
+- **Implementation packages are versioned in lockstep within a repository.** All packages published from one repository share one version number per release. This avoids a compatibility matrix between the modules of one repository. Everything Eolent publishes, the kernel repositories and every add-on repository, shares one version number per release ([ADR 0024](0024-one-version-for-all-of-eolent.md)); a fix to an add-on between two kernel releases takes one more prerelease number (`0.2.0-alpha.6.1`), or from `1.0.0` on the next patch number, which the next kernel release then skips. The .NET and the React repository of one add-on release together.
 - **Module manifest versions.** The `version` in a module's manifest is a SemVer value. For a module in an Eolent repository it equals the version of the packages that repository publishes, so a release bumps every module of that repository. Third-party modules version themselves independently with SemVer. A dependency `versionRange` in a manifest is evaluated against the dependency's manifest `version`.
 - **The specification has its own version.** The manifest format carries `manifestVersion` (currently `0.1`), and the specification as a whole carries the same version, stated in the status line and changelog of `spec/README.md`. Both use `MAJOR.MINOR` and are not SemVer: a new minor version may add optional features, and a new major version may break compatibility. Each implementation release states which specification version it conforms to, in its release notes and in the package README.
-- **Prerelease tags** apply to implementation packages and use `-alpha.N`, `-beta.N` and `-rc.N`, for example `0.1.0-alpha.3`.
+- **Prerelease tags** apply to implementation packages and use `-alpha.N`, `-beta.N` and `-rc.N`, for example `0.1.0-alpha.3`. A fix of an add-on between two kernel releases adds one more number, `-alpha.N.M` (for example `0.2.0-alpha.6.1`, [ADR 0024](0024-one-version-for-all-of-eolent.md)).
 - While the major version is `0`, breaking changes are allowed but must be recorded: in the changelog in `spec/README.md` for the specification (with an ADR when significant, as that file requires), and in the repository's own changelog for an implementation. From implementation version `1.0.0` (for implementation packages) and from specification version `1.0` (for the specification and manifest schema), a public extension point is removed only after it has been marked deprecated for at least one minor release, with a message that names the replacement.
 - Public extension points (module contracts, manifest schema, permission and event names) are the stable surface. Anything outside them is internal and may change in any release.
 
