@@ -136,7 +136,7 @@
                 ]
               },
               "values": {
-                "description": "For a string field: the codes it takes, a fixed list the code relies on (for example [\"Open\", \"InProgress\", \"Closed\"]), each PascalCase and no longer than the field\u0027s length (a code is never null, so unlike other lists here its items are plain strings; the PascalCase and length rules are checked by the tool, not by this schema, and a call that breaks one is refused with a validation error naming values); the --field form values=Open|InProgress|Closed. The server refuses any other value; the web form shows a select. A list a tenant manages is a lookup entity instead.",
+                "description": "For a string field: the codes it takes, a fixed list the code relies on (for example [\u0022Open\u0022, \u0022InProgress\u0022, \u0022Closed\u0022]), each PascalCase and no longer than the field\u0027s length (a code is never null, so unlike other lists here its items are plain strings; the PascalCase and length rules are checked by the tool, not by this schema, and a call that breaks one is refused with a validation error naming values); the --field form values=Open|InProgress|Closed. The server refuses any other value; the web form shows a select. A list a tenant manages is a lookup entity instead.",
                 "type": [
                   "array",
                   "null"
@@ -455,7 +455,7 @@
                 ]
               },
               "values": {
-                "description": "For a string field: the codes it takes, a fixed list the code relies on (for example [\"Open\", \"InProgress\", \"Closed\"]), each PascalCase and no longer than the field\u0027s length (a code is never null, so unlike other lists here its items are plain strings; the PascalCase and length rules are checked by the tool, not by this schema, and a call that breaks one is refused with a validation error naming values); the --field form values=Open|InProgress|Closed. The server refuses any other value; the web form shows a select. A list a tenant manages is a lookup entity instead.",
+                "description": "For a string field: the codes it takes, a fixed list the code relies on (for example [\u0022Open\u0022, \u0022InProgress\u0022, \u0022Closed\u0022]), each PascalCase and no longer than the field\u0027s length (a code is never null, so unlike other lists here its items are plain strings; the PascalCase and length rules are checked by the tool, not by this schema, and a call that breaks one is refused with a validation error naming values); the --field form values=Open|InProgress|Closed. The server refuses any other value; the web form shows a select. A list a tenant manages is a lookup entity instead.",
                 "type": [
                   "array",
                   "null"
