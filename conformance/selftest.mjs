@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { createStub } from "./stub/server.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
+import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
+import { INCOMING_SECRET } from "./stub/webhooks.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const expectations = JSON.parse(readFileSync(join(here, "selftest-expectations.json"), "utf8"));
@@ -17,10 +19,10 @@ const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v
 // Faults of a single deployment run against the stub with --single and the fixtures example-single.
 const singleFaults = expectations.singleFaults;
 
-const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs", "secret-settings"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings)$/;
+const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs", "secret-settings", "webhooks", "incoming-webhooks"].map((f) => join(here, "tests", `${f}.test.mjs`));
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|webhooks|incoming webhooks)$/;
 
-function runSuite(port, fixtures, permissionPort) {
+function runSuite(port, fixtures, permissionPort, receiverPort) {
   return new Promise((resolve) => {
     const env = {
       ...process.env,
@@ -40,6 +42,8 @@ function runSuite(port, fixtures, permissionPort) {
       EOLENT_AUDIT_WAIT_MS: "2500",
       EOLENT_GRANTS_WAIT_MS: "2500",
       EOLENT_JOBS_WAIT_MS: "5000",
+      EOLENT_WEBHOOK_RECEIVER_URL: `http://127.0.0.1:${receiverPort}`,
+      EOLENT_INCOMING_WEBHOOK_SECRET: INCOMING_SECRET,
       EOLENT_SQL_COMMAND: `"${process.execPath}" "${join(here, "stub", "sql.mjs")}"`
     };
     const child = spawn(process.execPath, ["--test", "--test-reporter=tap", ...testFiles], { env });
@@ -55,13 +59,17 @@ async function withStub(options, fn) {
   const permissions = createPermissionService();
   await new Promise((r) => permissions.listen(0, "127.0.0.1", r));
   const permissionPort = permissions.address().port;
-  const server = createStub({ ...options, permissionServiceUrl: `http://127.0.0.1:${permissionPort}` });
+  const receiver = createWebhookReceiver();
+  await new Promise((r) => receiver.listen(0, "127.0.0.1", r));
+  const receiverPort = receiver.address().port;
+  const server = createStub({ ...options, permissionServiceUrl: `http://127.0.0.1:${permissionPort}`, webhookAllow: [`127.0.0.1:${receiverPort}`] });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   try {
-    return await fn(server.address().port, permissionPort);
+    return await fn(server.address().port, permissionPort, receiverPort);
   } finally {
     await new Promise((r) => server.close(r));
     await new Promise((r) => permissions.close(r));
+    await new Promise((r) => receiver.close(r));
   }
 }
 
@@ -78,13 +86,13 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 // host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single mode in a
 // multi deployment) add no tests to any count.
 const runs = [
-  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 85, skipped: 3 },
+  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 93, skipped: 3 },
   { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true }, pass: 48, skipped: 16 },
   { name: "single", fixtures: "example-single", options: { single: true }, pass: 36, skipped: 20 }
 ];
 let goodNames = new Set();
 for (const run of runs) {
-  const r = await withStub(run.options, (port, permissionPort) => runSuite(port, run.fixtures, permissionPort));
+  const r = await withStub(run.options, (port, permissionPort, receiverPort) => runSuite(port, run.fixtures, permissionPort, receiverPort));
   const c = counts(r.out);
   if (r.code !== 0 || c.pass !== run.pass || c.skipped !== run.skipped) {
     failures.push(`the correct stub (${run.name}) should pass ${run.pass} tests with ${run.skipped} skipped, got ${JSON.stringify(c)}:\n${failedTests(r.out).join("\n") || r.out.slice(-1500)}`);
@@ -106,7 +114,7 @@ const faultRuns = [
   ...Object.entries(singleFaults).map(([fault, expected]) => ({ fault, expected, options: { fault, single: true }, fixtures: "example-single", label: `${fault} (single)` }))
 ];
 for (const { expected, options, fixtures, label: fault } of faultRuns) {
-  const r = await withStub(options, (port, permissionPort) => runSuite(port, fixtures, permissionPort));
+  const r = await withStub(options, (port, permissionPort, receiverPort) => runSuite(port, fixtures, permissionPort, receiverPort));
   const failed = failedTests(r.out);
   if (r.code === 0) {
     failures.push(`fault "${fault}" was not detected`);

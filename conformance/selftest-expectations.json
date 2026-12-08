@@ -18,6 +18,7 @@
     "a refused request produces a denied entry, and the response is the same 403",
     "a refused tenant switch produces a denied tenantSwitch entry in the named tenant's log",
     "a source that cannot answer gives 503 Unavailable, never a pass",
+    "a subscription to a private address is refused",
     "a tenant header naming a nonexistent tenant is also a tenant mismatch",
     "a tenant header that differs from the token is a tenant mismatch",
     "a tenant header that is not a UUID is a validation error",
@@ -47,7 +48,8 @@
       "another tenant's entity looks exactly like a nonexistent one"
     ],
     "crossTenantList": [
-      "another tenant cannot list the entity"
+      "another tenant cannot list the entity",
+      "an endpoint bound to tenant A never writes tenant B's data"
     ],
     "ignoreTenantHeader": [
       "a tenant header naming a nonexistent tenant is also a tenant mismatch",
@@ -275,6 +277,38 @@
     ],
     "secretClearIgnored": [
       "clearing a secret setting makes isSet false, and an empty value is refused"
+    ],
+    "webhooksCrossTenant": [
+      "another tenant's subscription never receives the event"
+    ],
+    "webhooksHostGetsTenantEvents": [
+      "a host subscription receives no tenant's events"
+    ],
+    "webhooksBadSignature": [
+      "a subscription receives its tenant's events, signed with the secret shown once",
+      "a resent delivery carries the same webhook-id"
+    ],
+    "webhooksNewIdOnResend": [
+      "a resent delivery carries the same webhook-id"
+    ],
+    "webhooksPrivateAllowed": [
+      "a subscription to a private address is refused"
+    ],
+    "webhooksSecretReadable": [
+      "a subscription receives its tenant's events, signed with the secret shown once"
+    ],
+    "incomingNoVerify": [
+      "a wrong signature or an expired timestamp is 401 and changes nothing"
+    ],
+    "incomingExpiredAccepted": [
+      "a wrong signature or an expired timestamp is 401 and changes nothing"
+    ],
+    "incomingNoIdempotency": [
+      "the same event id twice has one effect"
+    ],
+    "incomingTenantFromBody": [
+      "the same event id twice has one effect",
+      "an endpoint bound to tenant A never writes tenant B's data"
     ],
     "wrongTenancyMode": [
       "the access endpoint names the deployment's tenancy mode"

@@ -1,10 +1,13 @@
 // A minimal stub of an Eolent backend, used only to prove the conformance runner itself.
 // It implements just enough of the specification for the conformance categories (tenancy isolation, problem
 // details, permissions, API conventions, localization, fixed tenant, audit, bound tenant, imported entities,
-// assignments from groups, external grants, jobs and secret settings) and can be told to break one rule on purpose, so the runner can be
+// assignments from groups, external grants, jobs, secret settings and webhooks) and can be told to break one rule on purpose, so the runner can be
 // shown to fail.
 //
 //   node conformance/stub/server.mjs [--port 8080] [--fault <name>] [--fixed-tenant | --single] [--permission-service <url>]
+//                                    [--webhook-allow <host:port>]...
+//
+// --webhook-allow exempts an address from the check of private webhook targets, for the suite's webhook receiver.
 //
 // With --single the stub is a single deployment (spec/tenancy.md, section 2a): tenant A is the built-in tenant, a
 // token without tenant_id acts in it, a token naming another tenant is refused with 401, X-Eolent-Tenant is ignored and
@@ -33,6 +36,7 @@
 //                 singleHostOnlyServed
 //   jobs:         see jobs.mjs (the jobs module and its conformance jobs)
 //   settings:     see settings.mjs (the settings module, with a secret setting)
+//   webhooks:     see webhooks.mjs (subscriptions, signed deliveries and an incoming endpoint)
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
@@ -40,13 +44,14 @@ import { fileURLToPath } from "node:url";
 import { createShop, shopRoute, shopAllowed, shopPermission, SHOP_PERMISSIONS } from "./shop.mjs";
 import { createJobs, jobsRoute, jobsAllowed, jobsPermission, JOBS_TENANT_PERMISSIONS, JOBS_HOST_PERMISSIONS } from "./jobs.mjs";
 import { createSettings, settingsRoute, settingsAllowed, settingsPermission, SETTINGS_TENANT_PERMISSIONS, SETTINGS_HOST_PERMISSIONS } from "./settings.mjs";
+import { createWebhooks, webhooksRoute, webhooksAllowed, webhooksPermission, incomingRoute, WEBHOOKS_TENANT_PERMISSIONS, WEBHOOKS_HOST_PERMISSIONS } from "./webhooks.mjs";
 
 export const TENANT_A = "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10";
 export const TENANT_B = "c2d4e6f8-1a3b-4c5d-9e7f-0a1b2c3d4e5f";
 // A third tenant, whose only administrator is the group member's assignment from groups.
 export const TENANT_C = "d3e5f7a9-2b4c-4d6e-8f0a-1b2c3d4e5f60";
 
-const ALL = ["Widgets.Widgets.Create", "Widgets.Widgets.Read", "Widgets.Widgets.Update", "Audit.AuditLogs.Read", "Identity.Roles.Manage", "Identity.Users.Invite", ...SHOP_PERMISSIONS, ...JOBS_TENANT_PERMISSIONS, ...SETTINGS_TENANT_PERMISSIONS];
+const ALL = ["Widgets.Widgets.Create", "Widgets.Widgets.Read", "Widgets.Widgets.Update", "Audit.AuditLogs.Read", "Identity.Roles.Manage", "Identity.Users.Invite", ...SHOP_PERMISSIONS, ...JOBS_TENANT_PERMISSIONS, ...SETTINGS_TENANT_PERMISSIONS, ...WEBHOOKS_TENANT_PERMISSIONS];
 
 // Assignments from groups: the deployment's mapping of groups to roles, and what each role holds.
 const GROUPS = {
@@ -65,7 +70,7 @@ export const TOKENS = {
   "token-b": { id: "3d5f7b91-2a4c-4e6d-9f8b-0c1d2e3f4051", tenant: TENANT_B, permissions: ALL },
   "token-a-limited": { id: "4e608ca2-3b5d-4f7e-8a9c-1d2e3f405162", tenant: TENANT_A, permissions: [] },
   // Host principals hold host permissions only (spec/permissions.md), never the collection's or the audit log's.
-  "token-host": { id: "5f719db3-4c6e-408f-9bad-2e3f40516273", tenant: null, level: "host", permissions: [...JOBS_HOST_PERMISSIONS, ...SETTINGS_HOST_PERMISSIONS] },
+  "token-host": { id: "5f719db3-4c6e-408f-9bad-2e3f40516273", tenant: null, level: "host", permissions: [...JOBS_HOST_PERMISSIONS, ...SETTINGS_HOST_PERMISSIONS, ...WEBHOOKS_HOST_PERMISSIONS] },
   "token-host-switch": { id: "60822ec4-5d7f-4190-8cbe-3f4051627384", tenant: null, level: "host", switch: true, permissions: ["Tenants.Tenants.Switch"] },
   // A user of tenant A whose grants come from the permission service.
   "token-external": { id: "71933fd5-6e80-41a1-9dcf-405162738495", tenant: TENANT_A, external: "conformance-external-member", permissions: [] },
@@ -81,7 +86,7 @@ const messages = {
   cs: { "Eolent.NotFound.Title": "Nenalezeno", "Eolent.Validation.Title": "Požadavek není platný" }
 };
 
-export function createStub({ fault, fixedTenant = false, single = false, auditDelayMs = 150, permissionServiceUrl } = {}) {
+export function createStub({ fault, fixedTenant = false, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [] } = {}) {
   const widgets = []; // { id, tenantId, name, version }
   const audit = []; // entries
   const idempotency = new Map(); // key -> { hash, status, body }
@@ -157,6 +162,11 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
   const shop = createShop({ fault, boundTenant: TENANT_A });
   const jobs = createJobs({ fault, record: (entry) => record(entry) });
   const settings = createSettings({ fault, record: (entry) => record(entry) });
+  const webhooks = createWebhooks({
+    fault,
+    allowAddresses: webhookAllow,
+    createWidget: (tenantId, name) => widgets.push({ id: randomUUID(), tenantId, name, version: "1" })
+  });
 
   function record(entry) {
     if (fault === "noAudit") return;
@@ -219,7 +229,12 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
         return json(200, { token });
       }
 
+      // The incoming-webhook endpoint: outside the user API's authentication (spec/events.md, section 10).
+      const incoming = incomingRoute(path);
+      if (incoming && req.method === "POST") return webhooks.incoming({ segment: incoming, req, raw: Buffer.concat(chunks), json, problem });
+
       const shopPath = shopRoute(path);
+      const webhooksPath = webhooksRoute(path);
       const jobsPath = jobsRoute(path);
       const settingsPath = settingsRoute(path);
 
@@ -253,8 +268,8 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
         });
       }
 
-      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !roles && !users && !shopPath && !jobsPath && !settingsPath) return problem(404, "Eolent.NotFound", "Not found");
-      const allowed = shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
+      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !roles && !users && !shopPath && !jobsPath && !settingsPath && !webhooksPath) return problem(404, "Eolent.NotFound", "Not found");
+      const allowed = shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
       if (!allowed.includes(req.method)) {
         return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, fault === "no405Allow" ? {} : { allow: allowed.join(", ") });
       }
@@ -291,10 +306,15 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
 
       // The host operations of the jobs module (tenancy none): only a host principal with the host permission.
       // A single deployment has no host principals and does not offer host operations (spec/tenancy.md, section 2a).
-      if ((jobsPath?.host || settingsPath?.host) && single && fault !== "singleHostOnlyServed") return problem(404, "Eolent.NotFound", "Not found");
+      if ((jobsPath?.host || settingsPath?.host || webhooksPath?.host) && single && fault !== "singleHostOnlyServed") return problem(404, "Eolent.NotFound", "Not found");
       if (jobsPath?.host) {
         if (principal.tenant !== null || !principal.permissions.includes(jobsPermission(jobsPath, req.method))) return problem(403, "Eolent.Forbidden", "Forbidden");
         return jobs.handle({ route: jobsPath, req, tenant: null, principal, actor, body: parsedBody(), json, problem, validation });
+      }
+      // The host operations of the webhooks module (tenancy none), likewise.
+      if (webhooksPath?.host) {
+        if (principal.tenant !== null || !principal.permissions.includes(webhooksPermission(webhooksPath))) return problem(403, "Eolent.Forbidden", "Forbidden");
+        return webhooks.handle({ route: webhooksPath, req, owner: null, body: parsedBody(), json, problem, validation });
       }
       // The host operations of the settings module (tenancy none), likewise.
       if (settingsPath?.host) {
@@ -358,7 +378,7 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
       if (managedWrite && fault === "external409BeforeForbidden") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
 
       // Permissions
-      const need = access ? undefined : jobsPath ? jobsPermission(jobsPath, req.method) : settingsPath ? settingsPermission(settingsPath, req.method) : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
+      const need = access ? undefined : jobsPath ? jobsPermission(jobsPath, req.method) : settingsPath ? settingsPermission(settingsPath, req.method) : webhooksPath ? webhooksPermission(webhooksPath) : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
       const refused = need && (!principal.permissions.includes(need) || (shopPath && shop.createRefused(shopPath, req.method, tenant)));
       if (refused && fault !== "noPermissionCheck") {
         if (fault !== "noDeniedAudit") {
@@ -379,6 +399,7 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
         });
       }
 
+      if (webhooksPath) return webhooks.handle({ route: webhooksPath, req, owner: tenant, body: parsedBody(), json, problem, validation });
       if (settingsPath) return settings.handle({ route: settingsPath, req, tenant, actor, body: parsedBody(), json, problem, validation, traceId });
       if (jobsPath) return jobs.handle({ route: jobsPath, req, tenant, principal, actor, body: parsedBody(), json, problem, validation });
 
@@ -475,6 +496,11 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
       widgets.push(w);
       const out = { id: w.id, name: w.name, version: w.version };
       if (key !== undefined) idempotency.set(`${tenant}:${key}`, { hash, status: 201, body: out });
+      webhooks.publish({
+        specversion: "1.0", id: randomUUID(), source: "urn:eolent:module:widgets", type: "widgets.widget.created", time: new Date().toISOString(),
+        datacontenttype: "application/json", subject: w.id, tenantid: tenant, traceparent: `00-${traceId}-00f067aa0ba902b7-01`, actortype: "user", actorid: principal.id,
+        data: { id: w.id, name: w.name }
+      });
       record({ tenantId: tenant, actor, kind: "create", outcome: "succeeded", operation: "widgetsWidgetsCreate", resource: { type: "Widgets.Widget", id: w.id }, changes: [{ path: "/name", new: w.name }], traceId });
       json(201, out, fault === "noEtag" ? {} : { etag: `"${w.version}"` });
     });
@@ -487,5 +513,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     return i === -1 ? undefined : process.argv[i + 1];
   };
   const port = Number(arg("--port") ?? 8080);
-  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), single: process.argv.includes("--single"), permissionServiceUrl: arg("--permission-service") }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
+  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), single: process.argv.includes("--single"), permissionServiceUrl: arg("--permission-service"), webhookAllow: process.argv.flatMap((a, i) => (process.argv[i - 1] === "--webhook-allow" ? [a] : [])) }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
 }

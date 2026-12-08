@@ -1,6 +1,6 @@
 # Conformance suite
 
-> **Status:** the runner, the fixtures format and nine categories (tenancy isolation, error format, permissions, API conventions, localization, audit, bound tenant, imported entities and single mode, plus a fixed-tenant check), and the two optional categories of [ADR 0016](../../docs/adr/0016-company-sign-in-and-permission-services.md) (assignments from groups, external grants), the jobs category ([jobs contract](../jobs.md)) and the secret settings category ([settings contract](../settings.md)), exist in [`conformance/`](../../conformance). Tokens, events and manifest consistency are planned.
+> **Status:** the runner, the fixtures format and nine categories (tenancy isolation, error format, permissions, API conventions, localization, audit, bound tenant, imported entities and single mode, plus a fixed-tenant check), and the two optional categories of [ADR 0016](../../docs/adr/0016-company-sign-in-and-permission-services.md) (assignments from groups, external grants), the jobs category ([jobs contract](../jobs.md)) the secret settings category ([settings contract](../settings.md)) and the webhooks and incoming webhooks categories ([event envelope](../events.md) sections 9 and 10), exist in [`conformance/`](../../conformance). Tokens, events and manifest consistency are planned.
 
 The conformance suite is a set of black-box HTTP tests. It runs against any backend that claims to follow the Eolent specification, regardless of language. It runs from a container image or directly with Node.js 20 or later (the image and CI use Node.js 22), configured with the base URL of a test deployment.
 
@@ -23,6 +23,8 @@ The conformance suite is a set of black-box HTTP tests. It runs against any back
 | External grants | runs when the deployment claims `externalGrants` | Role-changing operations and an invitation that names roles answer `409 Eolent.ExternallyManaged`, after `401` and `403` (a caller without the operation's permission gets `403`), and an invitation without roles succeeds; with the suite's permission service as the source, a permission removed at the source stops passing within 60 seconds and a source that cannot answer gives `503 Eolent.Unavailable` once nothing fresh is cached (a request may pass on a cached answer for up to 60 seconds), never a pass or a `403` after that |
 | Jobs | runs when the deployment claims `jobs` | Starting a job creates one run and a repeated `Idempotency-Key` returns it; a second start while a run is in progress is `409 Jobs.Runs.AlreadyRunning`; a job without its run permission is `403`; another tenant neither lists a run nor finds it by identifier; host jobs and their runs are invisible to tenant principals; a run's change is audited in its tenant with the `system` actor naming the job; a failing job ends `failed` after `maxAttempts` attempts with an error summary and no stack trace; a holiday override of one tenant is not seen by another ([jobs contract](../jobs.md) section 8). The event `jobs.run.failed` needs the event sink (Events) |
 | Secret settings | runs when the deployment claims `secretSettings` | A secret setting's value is never returned (item, list, the answer to the write), only `isSet` and `updatedAt`; clearing makes `isSet` `false` and an empty value is `400`; tenant A's value is not set for tenant B; the audit entry is redacted with no `old` or `new`; on the host operations a host principal does not see a global value either ([settings contract](../settings.md) section 4) |
+| Webhooks | runs when the deployment claims `webhooks` | Through the suite's webhook receiver: a subscription receives its tenant's event in the CloudEvents structured mode, `webhook-id` is the event id, and the signature verifies with the secret shown once at creation, which no read returns; another tenant's subscription and a host subscription never receive it; a resent delivery carries the same `webhook-id`; a subscription to a private address is refused ([event envelope](../events.md) section 9) |
+| Incoming webhooks | runs when the deployment claims `incomingWebhooks` | A wrong signature, an hour-old timestamp or no signature is `401` with no effect; the same event id twice has one effect; an endpoint bound to tenant A never writes tenant B's data, whatever the body names ([event envelope](../events.md) section 10) |
 | Events | planned, needs the conformance event sink | Published events use the CloudEvents envelope with tenant, trace and actor context, are recorded with the change, and match the manifest |
 | Manifest consistency | planned | The permissions, entities and events exposed at run time match each module's manifest |
 
@@ -39,6 +41,7 @@ conformance/
   fixtures.schema.json  JSON Schema for a fixtures file
   stub/               a minimal stub backend, used only to test the runner
   permission-service/ a permission service that the suite controls, for the external grants category
+  webhook-receiver/   a webhook receiver that the suite reads, for the webhooks category
   selftest.mjs        proves the runner: passes on the stub, fails on stubs that break one rule
   Dockerfile          runner image
 ```
@@ -52,6 +55,8 @@ conformance/
 | `EOLENT_AUDIT_WAIT_MS` | How long the audit tests wait for an entry, default `60000`. Audit is asynchronous ([audit log](../audit.md)) |
 | `EOLENT_REQUEST_TIMEOUT_MS` | Timeout of each request in milliseconds, default `10000` |
 | `EOLENT_JOBS_WAIT_MS` | How long the jobs tests wait for a run to end, default `60000` |
+| `EOLENT_WEBHOOK_RECEIVER_URL` | The suite's webhook receiver, as both the deployment and the suite reach it, for the webhooks category (see below) |
+| the variable named in `incomingWebhooks.secretEnv` | The `whsec_` secret of the deployment's conformance incoming-webhook endpoint, a test value |
 | `EOLENT_GRANTS_WAIT_MS` | How long the groups and external grants tests wait for a change of what a principal holds, default `65000`: the 60 seconds an implementation may cache effective permissions, and a margin |
 | `EOLENT_GROUP_TOKEN_URL` | The deployment's endpoint for tokens with a `groups` claim, for assignments from groups (see below) |
 | `EOLENT_PERMISSION_SERVICE_URL` | The suite's permission service that the deployment asks, for the external grants tests that change the source (see below) |
@@ -76,7 +81,7 @@ A fixtures file ([schema](../../conformance/fixtures.schema.json)) names two ten
 
 **Imported module.** The optional `importedModule` describes a module whose entities are mapped onto the tables of an existing database and bound to tenant A, such as the [sample shop](../../conformance/fixtures/sample-shop/README.md) ([`example-shop.json`](../../conformance/fixtures/example-shop.json)): a collection with list, create, get and update, a body to create a row, the table's own key column, a property that refers to another imported entity of the module (bound to tenant A too, like every imported entity), optionally a tenant-scoped collection whose create refers to the entity (`referrer`), and optionally a SQL statement that changes a row as the other application would (`directUpdate`). Tenant B's principal holds every permission of the module, so each refusal in tenant B can come only from the bound tenant. Placeholders in its strings (`{marker}`, `{ref}`, `{id}`, `{value}`) are described in the [schema](../../conformance/fixtures.schema.json).
 
-The tests create entities, job runs, holiday overrides and setting values, and do not remove them all, and the list checks read every page (up to 100 pages of 200 items), so use a test deployment that is reset between runs; one that accumulates more than that fails the list checks, with a message that says so, because a list that cannot be read in full proves nothing and a skipped test would look like a pass.
+The tests create entities, job runs, holiday overrides, setting values and webhook subscriptions, and do not remove them all, and the list checks read every page (up to 100 pages of 200 items), so use a test deployment that is reset between runs; one that accumulates more than that fails the list checks, with a message that says so, because a list that cannot be read in full proves nothing and a skipped test would look like a pass.
 
 ### Jobs
 
@@ -87,6 +92,11 @@ The category runs only when `deployment.capabilities` claims `jobs`, and the fix
 ### Secret settings
 
 The category runs only when `deployment.capabilities` claims `secretSettings`, and the fixtures then name, in `secretSettings.name`, a declared setting with `valueType` `secret` and `scope` `tenant`. Tenant A's and tenant B's principals hold `Settings.Settings.Read` and `Settings.Settings.Manage`, and the host principal `Settings.HostSettings.Read` and `Settings.HostSettings.Manage`. Every value the tests write is a fresh random marker, and the tests look for it in every response and audit entry they read.
+
+### Webhooks and incoming webhooks
+
+- **Webhooks.** `conformance/webhook-receiver/server.mjs` (`npm run conformance:webhook-receiver -- --port 8098`) stores every `POST /hooks/<name>` and returns them at `GET /received/<name>`. The deployment delivers to it at `EOLENT_WEBHOOK_RECEIVER_URL` and exempts that address from its check of private targets (a test deployment only, [event envelope](../events.md) section 9); `webhooks.privateUrl` names a private address it does not exempt. Creating the fixtures resource publishes `webhooks.eventType`. Tenant A's and tenant B's principals hold `Webhooks.Subscriptions.Manage`, and the host principal `Webhooks.HostSubscriptions.Manage`. The receiver has no authentication: run it on a test network only.
+- **Incoming webhooks.** The deployment provides, for the conformance run, an incoming endpoint at `incomingWebhooks.path` registered to tenant A, verifying Standard Webhooks signatures with the secret in the variable named by `secretEnv`. A verified `{"type": "conformance.ping", "data": {"marker": "<m>", "tenantId": "<uuid>"}}` creates one row that tenant A finds at `effectPath` with `{marker}` replaced; the endpoint ignores the `tenantId` in the body, which the tests set to tenant B. Like the conformance jobs, this endpoint belongs in a conformance build only.
 
 ### Assignments from groups and external grants
 
