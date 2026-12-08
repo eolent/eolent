@@ -30,10 +30,19 @@ const NIL = "00000000-0000-0000-0000-000000000000";
 const CALENDARS = new Set(["workingDays", "workingDays:CZ", "workingDays:US"]);
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 
+// A name that cannot be decoded is kept as it is: it names no job, so the request ends as not found.
+const safeDecode = (s) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+
 // Which path a request names, or undefined when it is not the jobs module's.
 export function jobsRoute(path) {
   let m = /^\/api\/v1\/(jobs|host-jobs)(?:\/([^/]+)\/actions\/(run|pause|resume))?$/.exec(path);
-  if (m) return { kind: "jobs", host: m[1] === "host-jobs", name: m[2] && decodeURIComponent(m[2]), action: m[3] };
+  if (m) return { kind: "jobs", host: m[1] === "host-jobs", name: m[2] && safeDecode(m[2]), action: m[3] };
   m = /^\/api\/v1\/(job-runs|host-job-runs)(?:\/([^/]+))?$/.exec(path);
   if (m) return { kind: "runs", host: m[1] === "host-job-runs", id: m[2] };
   m = /^\/api\/v1\/holidays(?:\/([^/]+))?$/.exec(path);
