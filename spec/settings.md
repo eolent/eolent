@@ -42,7 +42,7 @@ The platform module `settings` ([example manifest](examples/settings.module.json
 - **Set.** The body is `{ "value": ... }` of the setting's `valueType`; a value of another type is `400 Eolent.Validation`. The answer is `200` with the representation.
 - **Clear.** Removes the value at that level, so the next level applies; `204`. Clearing a value that is not set is not an error.
 - A setting name that no installed module declares, or a setting with `scope` `global` on the tenant operations, is `404 Eolent.NotFound`.
-- **Audit.** Setting and clearing are audited as an `update` of the resource type `Settings.Setting` whose `id` is the setting's name, with one change item at `/value` (section 2 for secret settings).
+- **Audit.** Setting and clearing are audited as an `update` of the resource type `Settings.SettingValue` (tenant values) or `Settings.HostSettingValue` (global values), the module's entities in its manifest, whose `id` is the setting's name, with one change item at `/value` (section 2 for secret settings).
 - In a `single` deployment ([tenancy contract](tenancy.md), section 2a) the host operations are not offered; global values are set in the deployment's configuration.
 
 ## 4. Conformance
