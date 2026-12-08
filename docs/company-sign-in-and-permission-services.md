@@ -10,7 +10,7 @@ One rule holds throughout: **an Eolent application accepts bearer tokens only**.
 |---|---|---|---|
 | A | An identity provider that issues JWTs (OpenID Connect) | Point the application at it | 2 |
 | B | A session service that can turn a session into a JWT, or a proxy of your own that can | Let the browser or your proxy exchange the session for a token; the web project runs in proxy mode | 3 |
-| C | A session service with opaque sessions only (a cookie, a session token header) | Put a proxy in front that turns the session into a JWT: one of your own that follows the token contract, or Eolentis Labs' auth gateway | 4 |
+| C | A session service with opaque sessions only (a cookie, a session token header) | Put a proxy in front that turns the session into a JWT: one of your own that follows the token contract (or, later, Eolentis Labs' planned auth gateway) | 4 |
 | D | Groups (in the identity provider or the session service) that should decide roles in the application | Map the groups to roles | 5 |
 | E | A permission service that must stay the one place that decides access | Take grants from it | 6 |
 | F | Services that call each other with one shared key and a user id the caller chooses | Not supported; see why, and what to do instead | 8 |
@@ -24,7 +24,7 @@ Configure the issuer and the audience. The identity module binds each person to 
 | | Kotlin | .NET |
 |---|---|---|
 | Issuer (its keys come from its discovery document) | `eolent.jwt.issuer-uri` | `Authentication:Authority` |
-| Key set instead of discovery | `eolent.jwt.jwk-set-uri` | the JWT bearer options of the host |
+| Key set instead of discovery | `eolent.jwt.jwk-set-uri` | set in code: the JWT bearer options in the host's `Program.cs` (no configuration key) |
 | Audience | `eolent.jwt.audience` | `Authentication:Audience` |
 | Users without an invitation get a user with no role | `eolent.identity.sign-in.auto-provision` | `Identity:AutoProvision` |
 | Claim names, if your provider cannot write the defaults | `eolent.identity.sign-in.claims.*` | `Identity:Claims:*` |
@@ -35,7 +35,7 @@ The tenant comes from the token's `tenant_id` claim; a deployment with one tenan
 
 If your session service can give out a JWT for a session, or you run a proxy in front of your internal tools, the application needs nothing beyond section 2: configure the issuer of those tokens.
 
-The usual arrangement for the browser is a **same-origin proxy**: the proxy serves the web project and the API under one address, signs people in with its own login page and session cookie, and adds `Authorization: Bearer <token>` to every request it passes to the API. The web project then holds no token at all. `@eolent/core/proxy` (`createProxySession`) is its sign-in for this case: requests are sent with the browser's cookies and no token, "sign in" sends the browser to the proxy's login page with the address to come back to, a `401` sends it there again, and "sign out" goes to the proxy's logout page. `eolent new <Name> --web --auth proxy` (and `eolent web add --auth proxy` for an existing application) writes such a web project, with a host that verifies the tokens of your proxy as in section 2; the command lines of both stacks are getting the option.
+The usual arrangement for the browser is a **same-origin proxy**: the proxy serves the web project and the API under one address, signs people in with its own login page and session cookie, and adds `Authorization: Bearer <token>` to every request it passes to the API. The web project then holds no token at all. `@eolent/core/proxy` (`createProxySession`) is its sign-in for this case: requests are sent with the browser's cookies and no token, "sign in" sends the browser to the proxy's login page with the address to come back to, a `401` sends it there again, and "sign out" goes to the proxy's logout page. An option `--auth proxy` of `eolent new <Name> --web` and of `eolent web add`, which writes such a web project with a host that verifies the tokens of your proxy as in section 2, comes with the next release of both stacks' command lines; until then, create the session with `createProxySession` yourself.
 
 What your proxy must produce is the [token contract](../spec/tokens.md):
 
@@ -48,12 +48,9 @@ The proxy, not the application, must protect its cookie: `HttpOnly`, `Secure`, `
 
 ## 4. Opaque sessions only (C)
 
-If your session service cannot give out a JWT, something must turn its session into one. Two options, with the same result for the application:
+If your session service cannot give out a JWT, something must turn its session into one: **your own proxy** that follows section 3. It asks the session service whose the session is and signs a token. The token contract is public and every implementation is checked against it, so any proxy that follows it works. The application sees scenario A.
 
-- **Your own proxy** that follows section 3: it asks the session service whose the session is and signs a token. The token contract is public and every implementation is checked against it, so any proxy that follows it works.
-- **The auth gateway**, a commercial add-on of Eolentis Labs ([what is free and what is commercial](free-and-commercial.md)) that does this as a product: it checks the session with your session service each time it mints a token, signs 60-second tokens with a rotated key, publishes its key set, checks the origin of every change, and also offers a token exchange endpoint for services that hold a session token.
-
-The open-source application is the same in both cases: it sees scenario A.
+Eolentis Labs plans an **auth gateway** that does this as a commercial add-on, offered no earlier than the first release ([what is free and what is commercial](free-and-commercial.md), [ADR 0016](adr/0016-company-sign-in-and-permission-services.md)); it does not exist yet. The open-source path above does not depend on it.
 
 ## 5. Groups that decide roles (D)
 
@@ -103,7 +100,7 @@ A service that calls the application **for a person** uses either a token your i
 
 A service that acts **as itself** signs in as a **host principal** with its own credentials from your identity provider (client credentials) and holds host roles.
 
-Eolent does not accept one shared key together with a user id that the calling service chooses, and neither does the auth gateway. Such a key cannot prove that the person is there, one leaked key is every user at once, and it is the pattern behind real incidents. Give each service its own credentials instead.
+Eolent does not accept one shared key together with a user id that the calling service chooses, and the planned auth gateway is not to accept it either. Such a key cannot prove that the person is there, one leaked key is every user at once, and it is the pattern behind real incidents. Give each service its own credentials instead.
 
 ## 9. Trying it without your company's services
 
