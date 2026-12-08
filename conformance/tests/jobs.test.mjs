@@ -147,6 +147,7 @@ describe("jobs", { skip: needs(cfg, "cap:jobs") }, () => {
     const res = await request(cfg, { method: "POST", path: "/api/v1/holidays", principal: "tenantA", body: { date: "2027-12-30", calendar: "workingDays:CZ", kind: "add" } });
     assert.equal(res.status, 201, `creating the override: ${res.status} ${res.text.slice(0, 200)}`);
     const own = await request(cfg, { path: "/api/v1/holidays", principal: "tenantA" });
+    assert.equal(own.status, 200, `the tenant's own list: ${own.status}`);
     assert.ok(own.json?.items?.some((h) => h.id === res.json.id), "the tenant does not list its own override");
     const other = await request(cfg, { path: "/api/v1/holidays", principal: "tenantB" });
     assert.equal(other.status, 200);
