@@ -59,7 +59,7 @@ When the token carries the person's groups, a mapping in the configuration turns
 | | Kotlin | .NET |
 |---|---|---|
 | Group to a tenant role (by its name, or `@administrator` for the tenant administrator) | `eolent.identity.sign-in.group-roles.tenant-roles[<group>]=<role>` | `Identity:GroupRoles:TenantRoles:<group>` = `<role>` |
-| Group to a host role (host operators' tokens only) | `eolent.identity.sign-in.group-roles.host-roles[<group>]` | `Identity:GroupRoles:HostRoles:<group>` |
+| Group to a host role (by its name, or `@administrator` for the host administrator; host operators' tokens only) | `eolent.identity.sign-in.group-roles.host-roles[<group>]=<role>` | `Identity:GroupRoles:HostRoles:<group>` = `<role>` |
 | Longest life of a token with groups (1 to 60 seconds) | `eolent.identity.sign-in.group-roles.max-token-lifetime` | `Identity:GroupRoles:MaxTokenLifetime` |
 | The claim's name (default `groups`) | `eolent.identity.sign-in.claims.groups` | `Identity:Claims:Groups` |
 
@@ -73,7 +73,7 @@ What to know before you turn it on:
 
 ## 6. A permission service that decides (E)
 
-When your permission service must stay the one place that decides, the application asks it instead of keeping its own grants. You give it one address with placeholders and a mapping from your service's resources and verbs to Eolent permissions:
+When your permission service must stay the one place that decides, the application asks it instead of keeping its own grants. You give it one address with placeholders and a mapping from your service's resources and verbs to Eolent permissions. This mapping is not the one of section 5: that one turns groups into roles, this one turns your service's answers into permissions, and its `scope` says whether a row is for tenant users or for host operators:
 
 | | Kotlin | .NET |
 |---|---|---|
