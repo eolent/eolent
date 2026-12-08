@@ -62,6 +62,7 @@ More detail: [docs/vision.md](docs/vision.md).
 - [AI-friendliness](docs/ai-friendliness.md)
 - [Using Eolent with Claude Code and other coding agents](docs/using-with-coding-agents.md)
 - [Module author guide](docs/module-author-guide.md)
+- [Using your company's sign-in and permission services](docs/company-sign-in-and-permission-services.md)
 - [Multi-language approach](docs/multi-language.md)
 - [Roadmap](docs/roadmap.md)
 - [What is free and what is commercial](docs/free-and-commercial.md)
