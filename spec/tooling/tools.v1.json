@@ -146,7 +146,7 @@
                 }
               },
               "default": {
-                "description": "With values: the value a create without the field starts at; it must be one of the values, and a call with any other default is refused with a validation error naming default (the schema cannot express this, so the server checks it); the --field form default=Open.",
+                "description": "With values: the value a create without the field starts at; it must be one of the values, and a call with a default without values, or with any other default, is refused with a validation error naming default (the schema cannot express this, so the server checks it); the --field form default=Open.",
                 "type": [
                   "string",
                   "null"
@@ -216,17 +216,11 @@
             "null"
           ],
           "items": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": "object",
             "properties": {
               "code": {
-                "description": "The row\u0027s code, PascalCase.",
-                "type": [
-                  "string",
-                  "null"
-                ]
+                "description": "The row\u0027s code, PascalCase; never null (a row without a code is refused).",
+                "type": "string"
               },
               "name": {
                 "description": "The row\u0027s name.",
@@ -471,7 +465,7 @@
                 }
               },
               "default": {
-                "description": "With values: the value a create without the field starts at; it must be one of the values, and a call with any other default is refused with a validation error naming default (the schema cannot express this, so the server checks it); the --field form default=Open.",
+                "description": "With values: the value a create without the field starts at; it must be one of the values, and a call with a default without values, or with any other default, is refused with a validation error naming default (the schema cannot express this, so the server checks it); the --field form default=Open.",
                 "type": [
                   "string",
                   "null"
@@ -502,17 +496,11 @@
             "null"
           ],
           "items": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": "object",
             "properties": {
               "code": {
-                "description": "The row\u0027s code, PascalCase.",
-                "type": [
-                  "string",
-                  "null"
-                ]
+                "description": "The row\u0027s code, PascalCase; never null (a row without a code is refused).",
+                "type": "string"
               },
               "name": {
                 "description": "The row\u0027s name.",
