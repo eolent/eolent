@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-01
+- **Amended:** 2026-12-08 by [ADR 0024](0024-one-version-for-all-of-eolent.md): the add-ons no longer have their own version line; every kernel release releases them with its version
 - **Amends:** [ADR 0001](0001-repository-structure.md) (repository list), [ADR 0004](0004-naming-and-versioning-conventions.md) (repository names, lockstep, manifest versions), [ADR 0005](0005-technology-choices-and-dependency-policy.md) (`Eolent.Kernel.Testing` becomes a published test-only package)
 
 ## Context
