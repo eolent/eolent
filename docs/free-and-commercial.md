@@ -21,6 +21,7 @@ Eolentis Labs may offer the following separately:
 - **Support and consulting:** support plans, service-level agreements, training and migration help.
 - **Enterprise extras:** optional modules for needs that appear at scale, for example single sign-on federation and user provisioning (SAML, SCIM), compliance tooling, and advanced governance and usage metering for agents.
 - **Premium themes and starter applications.**
+- **Auth gateway:** a paid add-on for applications whose company sign-in gives out opaque sessions, not signed tokens. It turns the session into the token that Eolent accepts. Planned, offered no earlier than the first release. The open-source path (your own proxy, or a sign-in that already gives out tokens) is in [company sign-in and permission services](company-sign-in-and-permission-services.md) and stays free.
 - **Oracle Database support:** a paid add-on, planned for 2027. The databases supported today (PostgreSQL, SQL Server and MySQL; which one on which backend is in [architecture](architecture.md)) stay free.
 
 ## Principles
@@ -33,4 +34,4 @@ Eolentis Labs may offer the following separately:
 
 ## Status
 
-Eolent is in alpha (versions `0.1.0-alpha.N`). No commercial offering exists yet. The one with a date is Oracle Database support, planned for 2027.
+Eolent is in alpha (versions `0.1.0-alpha.N`). No commercial offering exists yet. The one with a date is Oracle Database support, planned for 2027. The auth gateway has no date.
