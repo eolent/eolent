@@ -102,7 +102,7 @@ Each test is tagged with the requirement it proves. Recorded files of the source
 | Requirement | Check |
 |---|---|
 | L1, L2 | The module manifest (jobs, tenancy, schedule, calendar), validated by `npm run validate` and by the manifest checks; a test that a load writes the current tenant's rows only |
-| L3 | A test that loading the same recorded file twice changes no row; a database unique index on (date, source, currency) |
+| L3 | A test that loading the same recorded file twice changes no row; a database unique index on (tenant, date, source, currency) |
 | L4, L5 | Tests with recorded files of a holiday and of a working day that answers an earlier list |
 | L6 | A parser test on a currency with an amount other than 1 |
 | L7 | A test that two tenants' runs of a published day cause one call, and that two concurrent first fetches do not fail |

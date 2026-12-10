@@ -54,4 +54,4 @@ Indexes: `(tenantId, companyId, provider, checkedAt)` for the last result of a c
 - A number that changed starts a new state: the old rows stay as history.
 - **Erasure:** on `parties.company.erased` the module clears `number`, `registerName`, `registerAddress` and `error` of that company's rows (R5): for a sole trader a VAT or registration number identifies a person, and Parties clears the company's own numbers the same way. The module subscribes to this event besides `created` and `updated`.
 - **Deactivated and erased companies** are never checked: an event handler, *Check now* and both jobs read the company's state through the Parties Contracts first and skip it (R5), so no subscription to `deactivated` or `reactivated` is needed.
-- Old rows may be pruned after a configured period, keeping the newest row of each company and provider.
+- Old rows may be pruned after a configured period, keeping, for each company, provider and number, the newest row and the newest row whose result is not `unavailable`. The comparison of R4 and the job selection therefore work from the retained rows.
