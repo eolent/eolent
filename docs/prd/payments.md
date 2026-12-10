@@ -29,7 +29,7 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 - **Payment.** One recorded movement of money for a seller. Its **kind** is `payment` (money received), `refund` (money given back for an earlier payment) or `reversal` (a record made by mistake is cancelled). It is immutable.
 - **Method.** How the money moved: `bankTransfer`, `qrPayment`, `cash`, `card`, `cashOnDelivery`, `voucher`, `cheque`, `virtualAsset`, `offset` or `other`. The list is the one of an invoice's payment method.
 - **Channel.** Where the payer was: `inPerson` (in personal contact, or at the seller's premises or vehicle), `remote`, or `postalCollection` (cash collected by a postal service and transferred). The method does not tell this: a QR code can be paid at the counter or at home.
-- **Fields of a payment.** The seller; optionally the invoice and its number; kind; for a refund or reversal the original payment; method; channel; `paidAt` (date and time with offset); amount and currency; the amount in the seller's accounting currency; optional `locationCode`, `registerCode` and `receiptNumber` (free codes for the shop, the cash register and the receipt, which this module does not interpret); a note; who recorded it and when.
+- **Fields of a payment.** The seller; optionally the invoice and its number; kind; for a refund or reversal the original payment; method; channel; `paidAt` (date and time with offset); amount and currency; the amount in the seller's accounting currency; optional `locationCode`, `registerCode` and `receiptNumber` (free codes for the shop, the cash register and the receipt, which this module does not interpret); a note; whether it was recorded at confirmation (P7); who recorded it and when.
 - **Sign of an amount.** Positive when the record adds to what the seller holds (a payment, and the reversal of a refund), negative when it takes away (a refund, and the reversal of a payment). A caller enters positive amounts; the module sets the sign.
 - **Invoice balance.** For a confirmed invoice: the grand total, the sum of the amounts of its payments, the outstanding amount and a state `unpaid`, `partlyPaid`, `paid` or `overpaid`. It is computed from the records; a client never writes it.
 
@@ -45,24 +45,24 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 ### Rules of payments
 
 - **P1.** A payment for an invoice is for a **confirmed** invoice, belongs to the invoice's seller and is in the invoice's currency. A draft cannot be paid. A payment is for one invoice or for none.
-- **P2.** A record is never changed or deleted. A mistake is cancelled by a **reversal** of the full amount, which keeps the original's method, channel, location and register and has its own `paidAt` (the time of the correction). A reversal targets a payment or a refund, never a reversal, and a record is reversed at most once. A payment that has refunds which are not reversed cannot be reversed: those refunds are reversed first.
+- **P2.** A record is never changed or deleted. A mistake is cancelled by a **reversal** of the full amount, which takes the original's method, channel, location and register (the caller does not state them) and has its own `paidAt` (the time of the correction). A reversal targets a payment or a refund, never a reversal, and a record is reversed at most once. A payment that has refunds which are not reversed cannot be reversed: those refunds are reversed first.
 - **P3.** A **refund** gives back at most the original payment's amount minus its earlier refunds that are not reversed. It has its own method, channel and `paidAt` (a cash payment can be refunded by transfer) and the original's currency, invoice and seller. A reversed payment cannot be refunded.
 - **P4.** An invoice may be overpaid; the balance shows it.
 - **P5.** The state of a balance is `unpaid` when the sum is zero and the grand total is not, `partlyPaid` when the sum is between zero and the grand total, `paid` when it equals the grand total (so an invoice with a total of zero is paid) and `overpaid` when it is above.
 - **P6.** Every confirmed invoice has a balance, also one confirmed before the module was installed: with no payment it is what P5 says for a sum of zero.
-- **P7.** When an invoice is confirmed with `paidAtConfirmation` ([Invoicing](invoicing.md), I14) and its grand total is above zero, the module records one payment of the grand total: the method of the invoice, channel `inPerson`, `paidAt` the confirmation time. A redelivered event records nothing more.
+- **P7.** When an invoice is confirmed with `paidAtConfirmation` ([Invoicing](invoicing.md), I14) and its grand total is above zero, the module records one payment of the grand total: the method of the invoice, channel `inPerson`, `paidAt` the confirmation time. The record is marked as recorded at confirmation, and there is **at most one such record per invoice**, enforced by a unique constraint in the database: a redelivered event records nothing more, also after that record was reversed.
 - **P8.** Every record publishes exactly one event, recorded in the same unit of work: `payments.payment.received`, `.refunded` or `.reversed` by kind.
 
 ### Channel
 
-- **H1.** The channel is required on every record. When a request leaves it out, the default of the method applies: `cash` is `inPerson`, `bankTransfer` is `remote`, and the other methods have **no default**, so the request is refused. A record made by P7 is always `inPerson`.
+- **H1.** The channel is required on every record. When a request leaves it out, the default of the method applies: `cash` is `inPerson`, `bankTransfer` is `remote`, and the other methods have **no default**, so the request is refused. A record made by P7 is always `inPerson`, and a reversal has the original's channel (P2).
 - **H2.** The tenant administrator can change the default of a method, or remove it. A change applies to later records only.
 - **H3.** A screen asks for the channel whenever there is no default, in words a person understands: paid on the spot, paid remotely, or collected by the post (for cash on delivery).
 
 ### Balance and Invoicing
 
 - **B1.** Every change of the records of an invoice increments the balance's version and publishes `payments.invoice.balance-changed`, also when the state stays the same. When the state enters `paid` or `overpaid` from another one, `payments.invoice.paid` is published too.
-- **B2.** The module tells Invoicing the paid state through the write operation of the Invoicing Contracts ([Invoicing](invoicing.md), K3): on the confirmation of an invoice and on every change of its balance. `overpaid` is sent as `paid`, with the paid amount. Delivery is at least once and the version makes repeats and reordering harmless.
+- **B2.** The module tells Invoicing the paid state through the write operation of the Invoicing Contracts ([Invoicing](invoicing.md), K3): on the confirmation of an invoice and on every change of its balance. `overpaid` is sent as `paid`, with the paid amount. Delivery is at least once and the version makes repeats and reordering harmless. Nothing is sent for invoices confirmed before the module was installed until their balance first changes: they may have been paid before anything was recorded, so their state stays absent rather than `unpaid`. Records and balances do not depend on the write: if the host has not granted it, the module reports the refusal and retries, and no record is lost or refused.
 - **B3.** A balance can be read for one invoice and for many at once.
 
 ### Reading, concurrency and permissions
@@ -102,8 +102,10 @@ All permissions follow the [permission contract](../../spec/permissions.md).
 | `payments.payment.received` | the record's id, seller, invoice id and number (if any), kind, method, channel, `paidAt`, amount, currency, accounting amount and currency, location, register and receipt codes |
 | `payments.payment.refunded` | the same, with the original payment's id |
 | `payments.payment.reversed` | the same, with the original record's id |
-| `payments.invoice.balance-changed` | invoice id, state, grand total, sum paid, outstanding, currency, version |
+| `payments.invoice.balance-changed` | invoice id, state (`unpaid`, `partlyPaid`, `paid`, `overpaid`; Invoicing has no `overpaid`, B2), grand total, sum paid, outstanding, currency, version |
 | `payments.invoice.paid` | invoice id and number, seller, grand total, sum paid, currency, `paidAt` of the payment that completed it |
+
+Amounts in events are **signed** as in section 3: a consumer that adds up the amounts of the records of an invoice gets the sum paid.
 
 **Consumed:** `invoicing.invoice.confirmed` (P7, B2).
 
@@ -123,6 +125,7 @@ All permissions follow the [permission contract](../../spec/permissions.md).
 
 ## 10. Open questions
 
+- The write of Invoicing K3 is the first write that a module's Contracts offer; [ADR 0009](../adr/0009-cross-module-references.md) describes lookups and events. The module changes only its own data, but whether the ADR needs an amendment is decided before K3 is built.
 - Invoicing's Contracts offer no lookup of a seller yet; R1 and R3 need one ([Invoicing](invoicing.md), K4, added with this document).
 - Whether the payment state can be set in the same transaction as the payment when both modules share one host and database is to be measured in the build. Delivery through the outbox (B2) is correct either way.
 
