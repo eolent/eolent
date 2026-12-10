@@ -6,7 +6,7 @@
 - **Code:** [eolent-invoicing-dotnet](https://github.com/eolent/eolent-invoicing-dotnet) and [eolent-invoicing-react](https://github.com/eolent/eolent-invoicing-react); catalog entry in [modules/catalog.json](../../modules/catalog.json)
 - **Date:** 2026-11-24
 - **Depends on:** `parties` (a customer and a seller are companies there), per [ADR 0009](../adr/0009-cross-module-references.md).
-- **Used by:** later modules that read issued invoices: tax reporting (VAT per period), cash planning and matching, payments. They use the module's Contracts, not its tables.
+- **Used by:** later modules that read issued invoices: tax reporting (VAT per period), cash planning and matching, [payments](payments.md). They use the module's Contracts, not its tables.
 - **Source:** the clean-room description of the owner's current invoicing area (`area-inv.md` and the INV data dictionary of the strategy repository). This PRD states the behaviour to keep, the rules to fix, and the one-way migration; nothing here was taken from the old code.
 
 ## 1. Purpose
@@ -30,13 +30,13 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 - **Customer.** A Parties company. Invoicing keeps its own facts about a customer in **customer settings**: the customer group and the e-mail the invoices are sent to.
 - **Catalog.** Tax rates, units of measurement, products, customer groups, price lists (valid for a period, belonging to one group) and product prices (the price of **one unit**, in one currency or in any).
 - **Invoice.** A header with the seller, the customer, the currency, three dates (issue, tax point, due), the payment term, the print language, a reverse-charge flag, a bank account and a conversion rate to the seller's accounting currency; **lines**; and, once confirmed, the totals, the **VAT rows** and a **snapshot** of the seller and the customer.
-- **Draft and confirmed.** A draft can be changed. Confirming computes the totals, takes the document number, freezes the invoice and publishes an event. A confirmed invoice never changes.
+- **Draft and confirmed.** A draft can be changed. Confirming computes the totals, takes the document number, freezes the invoice and publishes an event. A confirmed invoice never changes; the one thing recorded beside it is its payment state (I15), which is not part of the issued document.
 
 ## 4. Requirements
 
 ### Sellers and numbering
 
-- **S1.** The tenant administrator registers a seller by choosing a Parties company. A seller has a default currency, an accounting currency, a default payment term in days and a default print language, and can be deactivated. A seller that is deactivated or has no active number series cannot be chosen for a new invoice.
+- **S1.** The tenant administrator registers a seller by choosing a Parties company. A seller has a default currency, an accounting currency, a default payment term in days, a default print language and a default payment method (`bankTransfer` unless changed), and can be deactivated. A seller that is deactivated or has no active number series cannot be chosen for a new invoice.
 - **S2.** A seller has any number of **bank accounts** (name, IBAN, SWIFT, account number); at most one is the default. An invoice names one of its seller's bank accounts or none.
 - **N1.** A seller has at most one active invoice series, and never two series with the same format (the numbers of a format belong to one series). A series has a **format** and a **first counter**. The format must contain exactly one `{counter:0000}` (the zeros give the padding: four zeros pad to four digits) and may contain `{yyyy}` (the year of the issue date) and fixed text. With `{yyyy}` the counter restarts at the first counter every year.
 - **N2.** The document number is taken when an invoice is confirmed, **inside the transaction that confirms it**: either the invoice is confirmed and the number is used, or neither happens. A failed confirmation leaves no gap. Two confirmations at once get different numbers. The counter is a row that the platform's sequence service updates inside that transaction (not a database sequence object, which would not roll back), so a rollback gives the number back. The order inside the transaction is fixed: the reads and checks, the number from the series, the invoice and its event data written, then the commit; the event of K2 is built after the number is taken (the platform guarantees that order).
@@ -62,7 +62,7 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 - **I3.** A user **confirms** a draft. The invoice must have at least one line. Confirmation computes, in this order: the line totals; the **total of the lines**; the **VAT rows**, one per rate: the base is the sum of the line totals of that rate, the VAT is `base × rate / 100` rounded to the currency's decimals half away from zero (VAT is per rate group, never per line); the **grand total** = total of lines + the sum of the VAT rows. Then it converts to the accounting currency, row by row: `baseAccounting = round(base × rate)`, `vatAccounting = round(vat × rate)`, `totalAccounting = baseAccounting + vatAccounting`; and `totalLinesAccounting = Σ baseAccounting`, `grandTotalAccounting = Σ totalAccounting = totalLinesAccounting + Σ vatAccounting`, so the parts add up exactly.
 - **I3a.** The reverse-charge flag (`isReverseCharge`) is a statement on the invoice: it changes **no arithmetic** in v1 (the VAT rows are computed as for any invoice, and a user who charges no VAT uses a tax rate of 0) and the printed invoice says that the customer accounts for the VAT. Whether reverse charge needs rules of its own (a fixed rate, a text per country) is an open question for the owner.
 - **I4.** Confirming takes the document number (N2), stores a **snapshot** of the seller and the customer as they are at that moment (name, registration and tax numbers, address, e-mail, bank account), sets the status, and publishes `invoicing.invoice.confirmed`. The snapshot is the invoice's own data: a later change of the company in Parties does not change an issued invoice (ADR 0009, rule 4).
-- **I5.** A confirmed invoice is **final**: any change to its header or lines, adding or removing a line, or confirming it again, is refused with a conflict. The status cannot be set by a client.
+- **I5.** A confirmed invoice is **final**: any change to its header or lines, adding or removing a line, or confirming it again, is refused with a conflict. The status cannot be set by a client. The payment state (I15) is not part of the header and is the only thing that changes afterwards.
 - **I6.** A user can **duplicate** any invoice into a new draft: the header (with today's dates and no number) and the lines are copied.
 - **I7.** A user can **preview** the totals of a draft or a confirmed invoice without saving anything or taking a number. The preview uses exactly the rules of I3.
 - **I8.** Dates are calendar dates (no time zone). The due date defaults to the issue date plus the payment term; the tax point date defaults to the last day of the previous month. A client may send other values.
@@ -75,6 +75,9 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 - **I12c.** The link is **single-use**, and consuming it is **one atomic step**: of two requests for the same link that arrive together (a viewer's prefetch and the user's own load), exactly one gets the page and the other `410 Gone`. A later request (a reload) is `410` too, and so is a request that finds the link expired. There is no retry within the window; the user asks for a new link, which is cheap.
 - **I12d.** The link never leaks: the full URL is **never written to a log or an audit entry** (only a prefix of the hash), and the page is served with `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
 - **I12e.** The page is served with a strict Content-Security-Policy that allows no script, no frames and no outside resources (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`: the three directives that do not fall back to `default-src` are named), so nothing in it can run code or reach the application's storage.
+- **I13.** An invoice has a **payment method**: `bankTransfer`, `qrPayment`, `cash`, `card`, `cashOnDelivery`, `voucher`, `cheque`, `virtualAsset`, `offset` or `other`. A new draft takes the seller's default. The method is printed and is part of the issued document. A migrated invoice without one gets `bankTransfer`.
+- **I14.** A draft can be marked **paid at confirmation** (`paidAtConfirmation`, false by default): it is paid in full, in personal contact, at the moment it is confirmed. It is allowed only with the methods `cash`, `card` and `qrPayment`; confirming or saving it with another method is refused. Cash on delivery is paid later, so it is not one of them. Invoicing records the flag and passes it on; it does not record a payment.
+- **I15.** A confirmed invoice can have a **payment state**: `paymentState` (`unpaid`, `partlyPaid`, `paid`), `paidAmount`, `paymentStateVersion` (an integer) and `paymentStateAsOf` (the time Invoicing applied the last update). It is set only through K3, is read-only for clients, is shown on the invoice and in the list, and is not printed. Only `paymentStateVersion` orders updates (K3). Until a module sets the state, all four are **absent**, which says that nothing is known, not that the invoice is unpaid. An invoice paid above its total is `paid`, with the larger `paidAmount`.
 
 ### Concurrency, repeats and permissions
 
@@ -84,8 +87,10 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 
 ### Contract offered to other modules (ADR 0009)
 
-- **K1.** The module's Contracts offer, for confirmed invoices: **get by id**, **get many by ids**, **search** by document number, and **list by tax point date range** (what tax reporting needs). A result carries the document number, the seller and customer ids, the snapshot, the currency, the dates, the conversion rate, the total of lines, the VAT rows (rate, base, VAT, and the accounting amounts) and the grand total, in both currencies. Drafts are never returned.
-- **K2.** The event `invoicing.invoice.confirmed` carries the id, the seller, the customer, the document number and the grand total with its currency; a consumer that needs more asks the lookup. The event is recorded **in the same transaction that confirms the invoice and takes its number** (N2): there is no moment in which the invoice is confirmed and the event is lost. The platform builds the event data after the number is taken and before the transaction commits.
+- **K1.** The module's Contracts offer, for confirmed invoices: **get by id**, **get many by ids**, **search** by document number, and **list by tax point date range** (what tax reporting needs). A result carries the document number, the seller and customer ids, the snapshot, the currency, the dates, the conversion rate, the total of lines, the VAT rows (rate, base, VAT, and the accounting amounts) and the grand total, in both currencies. The result also carries the payment method and `paidAtConfirmation`. Drafts are never returned.
+- **K2.** The event `invoicing.invoice.confirmed` carries the id, the document number, the seller and the customer, the confirmation time with offset, the currency, the grand total, the accounting currency, the conversion rate, the grand total in the accounting currency, the payment method and `paidAtConfirmation`; a consumer that needs more asks the lookup. The id, seller, customer, document number and grand total with its currency are published today; the other facts are **planned**, and adding them changes none of the existing ones. The event is recorded **in the same transaction that confirms the invoice and takes its number** (N2): there is no moment in which the invoice is confirmed and the event is lost. The platform builds the event data after the number is taken and before the transaction commits.
+- **K3.** The Contracts offer one **write**: set the payment state of a confirmed invoice (state, paid amount, version). It is for a module the host grants it to. It is a new kind of Contracts operation ([ADR 0009](../adr/0009-cross-module-references.md) describes lookups and events only), so it is built only after ADR 0009 is amended to allow it. An update whose version is not newer than the stored `paymentStateVersion` (I15) is ignored (while none is stored, any version is newer); an update that is applied publishes `invoicing.invoice.payment-state-changed`. Invoicing does not compute the state and has no dependency on the module that does.
+- **K4.** The Contracts offer a **seller lookup**: id, accounting currency and whether the seller is active.
 
 ### Migration
 
@@ -118,7 +123,8 @@ All permissions follow the [permission contract](../../spec/permissions.md).
 
 | Event | Status |
 |---|---|
-| `invoicing.invoice.created`, `.updated`, `.confirmed`, `.deleted` (a draft) | published |
+| `invoicing.invoice.created`, `.updated`, `.confirmed`, `.deleted` (a draft) | published; `created`, `updated` and `confirmed` carry the payment method (I13) once that is built |
+| `invoicing.invoice.payment-state-changed` | **planned, not yet published** (K3) |
 | `invoicing.seller.deactivated`, `.reactivated` | published since eolent-dotnet#71; ADR 0009 requires them, because a seller's id is handed out in the result of an issued invoice |
 | `invoicing.seller.created`, `.updated` | **planned, not yet published** |
 
@@ -127,7 +133,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 ## 8. Out of scope for v1
 
 - **Credit notes and other corrections** of a confirmed invoice. The schema has a document type and a link to the invoice that is corrected, so they can be added without a migration; no operation creates them yet.
-- Sending an invoice by e-mail, payment matching, reminders, recurring invoices, a PDF generator on the server.
+- Sending an invoice by e-mail, recording payments (the [payments](payments.md) module), payment matching, reminders, recurring invoices, a PDF generator on the server.
 - Exchange-rate tables: the conversion rate is typed on the invoice.
 - Discounts, price quantities and price tiers; a line has a unit price or a typed total.
 - Row-level restriction per seller.
@@ -162,5 +168,6 @@ This section lists the checks that keep the code in line with this PRD. The modu
 | K2 (atomic with N2) | The platform's outbox with data built after numbering; a data contract test that a confirmed invoice and its event exist together, and that a failed confirmation leaves neither |
 | I12, I12a to I12e | HTTP tests: a draft, another tenant's invoice and an unknown invoice have no link (a); a link opens the page, expires one minute after creation (a fake clock), belongs to one invoice and tenant (b); a second request is `410` and so is an expired one, and of two requests at once exactly one gets the page (c); the response carries `Referrer-Policy`, `Cache-Control` and the Content-Security-Policy, and a test of the log capture finds no full URL in the log, in the audit entry, nor in the output of the `410` path (d, e); the response carries `base-uri`, `form-action` and `frame-ancestors` too (e). The operation joins the module manifest with the others (generated by the module's tests) |
 | I4, K1, K2 | Acceptance tests: the snapshot does not change when the Parties company changes; the lookup returns only confirmed invoices |
+| I13, I14, I15, K3, K4 | **Planned**: domain and acceptance tests, the data of `confirmed` in the conformance tests, and a test that an older version of the payment state changes nothing |
 | X1, X2, X3 | The platform's conformance suite and the module's HTTP tests |
 | G1 to G4 | The migration tests of the module and the migration check |
