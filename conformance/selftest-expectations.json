@@ -187,6 +187,7 @@
       "a group removal takes the administrator role, also from the tenant's last administrator",
       "a host principal's group gives a host role, and a later token without it takes it away",
       "a mapped group gives the role, and a later token without the group takes it away",
+      "a tenant left without an administrator is reported to host operators",
       "a token issued no later than the last one reconciled changes nothing",
       "a token without the groups claim removes nothing"
     ],
@@ -195,6 +196,7 @@
       "a group removal takes the administrator role, also from the tenant's last administrator",
       "a host principal's group gives a host role, and a later token without it takes it away",
       "a mapped group gives the role, and a later token without the group takes it away",
+      "a tenant left without an administrator is reported to host operators",
       "a tenant principal's token never gives a host role",
       "a token issued no later than the last one reconciled changes nothing"
     ],
@@ -205,7 +207,11 @@
       "a token issued no later than the last one reconciled changes nothing"
     ],
     "groupsLastAdminKept": [
-      "a group removal takes the administrator role, also from the tenant's last administrator"
+      "a group removal takes the administrator role, also from the tenant's last administrator",
+      "a tenant left without an administrator is reported to host operators"
+    ],
+    "groupsNoAdministratorReport": [
+      "a tenant left without an administrator is reported to host operators"
     ],
     "groupsHandAssignmentRemoved": [
       "a role assigned by hand stays when the group goes"

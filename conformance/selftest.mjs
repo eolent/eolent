@@ -80,15 +80,15 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 // 1. The correct stub passes in three deployments: multi without a fixed tenant but with an imported module; multi
 // with a fixed tenant and no imported module; and single. The number of skipped tests is fixed, so a wiring mistake
 // cannot make tests disappear. Skipped in the first run: the 3 fixed-tenant tests. In the second: the 2 tests that
-// need a tenant signal, the 13 tests of assignments from groups and external grants, which its fixtures do not
+// need a tenant signal, the 14 tests of assignments from groups and external grants, which its fixtures do not
 // claim, and the host-only check, since those fixtures name no host-only path. In the third: the 3 fixed-tenant
-// tests, the 13 of groups and external grants, the 3 audit tests that need tenant B or a host principal, and the
+// tests, the 14 of groups and external grants, the 3 audit tests that need tenant B or a host principal, and the
 // host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single mode in a
 // multi deployment) add no tests to any count.
 const runs = [
-  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 93, skipped: 4 },
-  { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true, localRoles: true }, pass: 49, skipped: 16 },
-  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 37, skipped: 20 }
+  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 94, skipped: 4 },
+  { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true, localRoles: true }, pass: 49, skipped: 17 },
+  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 37, skipped: 21 }
 ];
 let goodNames = new Set();
 for (const run of runs) {
