@@ -4,7 +4,7 @@ rules:
   - id: ADR-0025-R1
     severity: error
     appliesTo: ['src/**/*.cs', 'src/**/*.kt']
-    text: A private network may be allowed for an outgoing client only from the deployment's configuration, never from a setting, an entity, a request or a webhook subscription, and loopback, link-local, unspecified and multicast addresses must stay refused whatever the configuration says.
+    text: A private network may be allowed for an outgoing client only from the deployment's configuration, never from a setting, an entity, a manifest, a request or a webhook subscription, and loopback, link-local, unspecified and multicast addresses must stay refused whatever the configuration says.
 ---
 
 # ADR 0025: Private networks for outgoing calls

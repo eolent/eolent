@@ -2,7 +2,7 @@
 # each rule's `source`. Do not edit by hand: edit the document and run `node scripts/generate-standards.mjs`.
 # ReviewBot reads this file; CI fails when it is out of date.
 version: 1
-generatedFrom: sha256:3bd7d9af7d2a
+generatedFrom: sha256:1faddf829ac2
 rules:
   - id: ADR-0004-R1
     severity: warning
@@ -237,7 +237,7 @@ rules:
     appliesTo:
       - src/**/*.cs
       - src/**/*.kt
-    text: A private network may be allowed for an outgoing client only from the deployment's configuration, never from a setting, an entity, a request or a webhook subscription, and loopback, link-local, unspecified and multicast addresses must stay refused whatever the configuration says.
+    text: A private network may be allowed for an outgoing client only from the deployment's configuration, never from a setting, an entity, a manifest, a request or a webhook subscription, and loopback, link-local, unspecified and multicast addresses must stay refused whatever the configuration says.
     source: docs/adr/0025-private-networks-for-outgoing-calls.md
   - id: ADR-0026-R1
     severity: error
