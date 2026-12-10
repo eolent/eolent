@@ -48,7 +48,7 @@ Before a company is invoiced or paid, its VAT number and its registration should
 
 - **N1.** An outage, timeout, rate limit or malformed answer of a register is stored as `unavailable` and **never fails** creating or changing a company; the retry job tries again.
 - **N2.** The check runs outside the request that saved the company, and nothing it does is thrown back into Parties.
-- **N3.** Registers are called with timeouts, retries of safe calls only and a circuit breaker per register (the outgoing call convention); VIES's `MS_UNAVAILABLE` answer is `unavailable`, not `invalid`. What the register **answers** is a result, not a failure: ARES's `404` for an unknown IČO is `invalid`, like VIES's `isValid` false. `unavailable` is only for transport failures, timeouts, rate limits, `5xx` answers, malformed bodies and `MS_UNAVAILABLE`.
+- **N3.** Registers are called with timeouts, retries of safe calls only and a circuit breaker per register (the outgoing call convention). What the register **answers** is a result, not a failure: ARES's `404` for an unknown IČO is `invalid`, like VIES's `isValid` false, and a VIES `userError` that rejects the input itself (such as `INVALID_INPUT`) is `invalid` too, so the retry job does not ask again. `unavailable` is only for transport failures, timeouts, rate limits, `5xx` answers, malformed bodies, `MS_UNAVAILABLE` and the other transient `userError` values.
 
 ### Settings
 
@@ -95,7 +95,7 @@ From the integrations plan (IQ1 to IQ11, 2026-12-07) and the build plan of the s
 
 1. **VIES terms and limits.** Read on 2026-12-08: `GET https://ec.europa.eu/taxation_customs/vies/rest-api/ms/{country}/vat/{number}` answers JSON with `isValid`, `name`, `address`, `requestDate` and `userError`. The usage terms and any rate limit **could not be read by a program** (their pages render only in a browser).
 2. **ARES terms and limits.** `GET https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/{ico}` answers JSON (`ico`, `obchodniJmeno`, `dic`, `sidlo`); an unknown IČO is `404`. The terms could not be read for the same reason.
-3. **Defaults until a person has read both.** Re-checks are off (S2). **A person reads both terms in a browser before the first release of the module**, as an item of that release's checklist; only when the terms allow lookups on create and change does that release set the declared default of `PartyChecks.Providers` to `vies,ares`.
+3. **Defaults until a person has read both.** Re-checks are off (S2). **A person reads both terms in a browser before the first release of the module**, as an item of that release's checklist, together with the list of VIES `userError` values and whether each is `invalid` or `unavailable` (N3); only when the terms allow lookups on create and change does that release set the declared default of `PartyChecks.Providers` to `vies,ares`.
 
 ## 11. Enforced by
 
