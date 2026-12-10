@@ -21,7 +21,12 @@ const BODY_LIMIT = 256 * 1024;
 
 export function webhooksRoute(path) {
   const m = /^\/api\/v1\/(host-)?webhook-(subscriptions|deliveries)(?:\/([^/]+)(?:\/actions\/(rotate-secret|resend))?)?$/.exec(path);
-  return m ? { host: m[1] !== undefined, kind: m[2], id: m[3], action: m[4] } : undefined;
+  if (!m) return undefined;
+  // Each action belongs to one resource: rotate-secret to a subscription, resend to a delivery. Any other pairing is an
+  // unknown path, so the request ends as not found.
+  const actionOf = { subscriptions: "rotate-secret", deliveries: "resend" };
+  if (m[4] !== undefined && m[4] !== actionOf[m[2]]) return undefined;
+  return { host: m[1] !== undefined, kind: m[2], id: m[3], action: m[4] };
 }
 export function webhooksAllowed(route) {
   if (route.action) return ["POST"];
