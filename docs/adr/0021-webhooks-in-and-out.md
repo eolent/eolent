@@ -12,7 +12,7 @@ rules:
   - id: ADR-0021-R3
     severity: error
     appliesTo: ['src/**/*.cs', 'src/**/*.kt']
-    text: An outgoing request to an address that a tenant or an operator can set must be refused when the address resolves to a private, loopback, link-local or unspecified address, and the connection must use the address that passed the check, except that a client whose operator lists a private network for it ([ADR 0025](0025-private-networks-for-outgoing-calls.md)) may reach an address inside that network.
+    text: An outgoing request to an address that a tenant or an operator can set must be refused when the address resolves to a private, loopback, link-local or unspecified address, and the connection must use the address that passed the check, except that a client whose operator lists a private network for it ([ADR 0025](0025-private-networks-for-outgoing-calls.md)) may reach an address inside that network (never the webhooks module, whose subscriber addresses keep the strict check).
 ---
 
 # ADR 0021: Webhooks in and out

@@ -2,7 +2,7 @@
 # each rule's `source`. Do not edit by hand: edit the document and run `node scripts/generate-standards.mjs`.
 # ReviewBot reads this file; CI fails when it is out of date.
 version: 1
-generatedFrom: sha256:ced6238a5856
+generatedFrom: sha256:3bd7d9af7d2a
 rules:
   - id: ADR-0004-R1
     severity: warning
@@ -198,7 +198,7 @@ rules:
     appliesTo:
       - src/**/*.cs
       - src/**/*.kt
-    text: An outgoing request to an address that a tenant or an operator can set must be refused when the address resolves to a private, loopback, link-local or unspecified address, and the connection must use the address that passed the check, except that a client whose operator lists a private network for it ([ADR 0025](0025-private-networks-for-outgoing-calls.md)) may reach an address inside that network.
+    text: An outgoing request to an address that a tenant or an operator can set must be refused when the address resolves to a private, loopback, link-local or unspecified address, and the connection must use the address that passed the check, except that a client whose operator lists a private network for it ([ADR 0025](0025-private-networks-for-outgoing-calls.md)) may reach an address inside that network (never the webhooks module, whose subscriber addresses keep the strict check).
     source: docs/adr/0021-webhooks-in-and-out.md
   - id: ADR-0022-R1
     severity: error

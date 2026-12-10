@@ -19,11 +19,12 @@ rules:
 ## Decision
 
 1. **A client may list the private networks it can reach.** Per named outgoing client, the operator configures a list of CIDR ranges (`AllowedNetworks`). A call is allowed into a private address only when the resolved address lies in the client's list. A name that resolves to several addresses is allowed only when every address is public or allowed (a floor address anywhere refuses the whole answer), and the connection is pinned to the first allowed address, never to a refused one; the spec governs the detail. The check, the pinning of the address that passed, and the `https` requirement outside development all stay.
-2. **A floor that no list can lower.** Loopback, link-local (the cloud metadata address included), unspecified and multicast addresses are refused whatever the list says. A list entry that overlaps them, or that is not wholly inside a private class (RFC 1918, `fc00::/7` and the shared range `100.64.0.0/10`), which this ADR defines once: the *private classes* are `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7` and the shared range `100.64.0.0/10`, and the base check of ADR 0021 refuses all of them (the implementations' guard names the shared range among its refused classes), so a list entry is what lets a client reach one, stops the host at start-up and names the entry.
-3. **Operator only.** The list comes from the deployment's configuration. No setting, entity, manifest, request or webhook subscription can add to it.
-4. **The webhooks module does not use it.** Subscriber addresses are tenant data and keep the strict check. Allowing them is a separate decision.
-5. **The exemption stays for tests.** `Exempt` is unchanged and still refused in Production.
-6. **The host says so.** At start-up, each client with a list is logged once as a warning.
+2. **A floor that no list can lower.** Loopback, link-local, unspecified and multicast addresses are refused whatever the list says, and so are the well-known cloud metadata addresses even where they fall inside a private class: `169.254.169.254`, `fd00:ec2::254` (inside `fc00::/7`), `100.100.100.200` (inside the shared range) and `192.0.0.192`.
+3. **A list is checked at start-up.** A list entry that overlaps the floor, or that is not wholly inside a private class, stops the host and names the entry. The *private classes* are defined once here: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7` and the shared range `100.64.0.0/10`. The base check of ADR 0021 refuses all of them (the implementations' guard names the shared range among its refused classes), so a list entry is what lets a client reach one.
+4. **Operator only.** The list comes from the deployment's configuration. No setting, entity, manifest, request or webhook subscription can add to it.
+5. **The webhooks module does not use it.** Subscriber addresses are tenant data and keep the strict check. Allowing them is a separate decision.
+6. **The exemption stays for tests.** `Exempt` is unchanged and still refused in Production.
+7. **The host says so.** At start-up, each client with a list is logged once as a warning.
 
 ## Consequences
 
