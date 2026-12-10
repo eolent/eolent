@@ -70,6 +70,7 @@ A body whose publication date **is** the requested date is stored, so every late
 
 ## 5. Notes for the implementations
 
+- **`FetchedFile` is not an entity of the module**: the manifest does not declare it under `entities`, it has no operation, and it is written by the module's own infrastructure code, like the outbox and idempotency tables. The load jobs are `perTenant` and may use it because it holds no tenant data.
 - **The calendar `targetDays`** is registered by the module (weekdays except the TARGET closing days: 1 January, Good Friday, Easter Monday, 1 May, 25 and 26 December). It is not a built-in calendar of [spec/jobs.md](../../spec/jobs.md) section 6.
 - **Writes** go through the module's application services, so the audit log records creations; a rerun that changes nothing writes nothing (L3).
 - **Databases:** PostgreSQL and SQL Server (.NET), PostgreSQL and MySQL (Kotlin). `body` is the large text type of each product.

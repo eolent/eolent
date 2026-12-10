@@ -34,7 +34,7 @@ Business documents in a foreign currency need the exchange rate of a day from an
 - **L2.** `Rates.Cnb.Load` runs on Czech working days after the publication (14:30 Prague time) and `Rates.Ecb.Load` on TARGET business days after the publication (about 16:00 CET).
 - **L3.** The natural key of a rate is (date, source, currency). A load **upserts by that key**, so running it again for the same day changes no row and writes no audit entry of an update.
 - **L4.** The scheduled runs skip a day on which the source does not publish (the calendar of L2). A run **started by hand** on such a day is a **successful run with no new rows**: the source answers with the list of the previous working day, which is not an error.
-- **L5.** A list that is not yet published on a working day (the answer carries an earlier date although the day is a working day of the source) **fails the attempt**, and the job retries so that a list published late is still loaded the same day (at least two hours of retries).
+- **L5.** A list that is not yet published on a working day (the answer carries an earlier date although the day is a working day of the source) **fails the attempt**, and the job retries so that a list published late is still loaded the same day. Both load jobs declare `maxAttempts` 8 and `backoff` `PT15M`: with the doubling wait capped at one hour ([spec/jobs.md](../../spec/jobs.md)) that is 15 + 30 + 5 × 60 = 345 minutes of waiting, at least two hours as required.
 - **L6.** A currency published for 100 or 1000 units keeps its `amount`; the module never divides it away.
 - **L7.** Once the list of a source and date is published, it is **fetched once** and shared by all tenants' runs, through a cache that holds only the published files; the source is not called once per tenant. While it is not yet published (L5), an attempt may call again.
 - **L8.** A malformed answer, a timeout or a server error fails the attempt without changing any rate. An outage never blocks anything else.
@@ -103,7 +103,7 @@ Each test is tagged with the requirement it proves. Recorded files of the source
 |---|---|
 | L1, L2 | The module manifest (jobs, tenancy, schedule, calendar), validated by `npm run validate` and by the manifest checks; a test that a load writes the current tenant's rows only |
 | L3 | A test that loading the same recorded file twice changes no row; a database unique index on (tenant, date, source, currency) |
-| L4, L5 | Tests with recorded files of a holiday and of a working day that answers an earlier list |
+| L4, L5 | Tests with recorded files of a holiday and of a working day that answers an earlier list; the manifest declares the retry settings of L5 |
 | L6 | A parser test on a currency with an amount other than 1 |
 | L7 | A test that two tenants' runs of a published day cause one call, and that two concurrent first fetches do not fail |
 | L8 | Tests with a malformed body, a timeout and a `5xx` |
