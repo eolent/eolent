@@ -86,7 +86,7 @@ const messages = {
   cs: { "Eolent.NotFound.Title": "Nenalezeno", "Eolent.Validation.Title": "Požadavek není platný" }
 };
 
-export function createStub({ fault, fixedTenant = false, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [] } = {}) {
+export function createStub({ fault, fixedTenant = false, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [], localRoles = false } = {}) {
   const widgets = []; // { id, tenantId, name, version }
   const audit = []; // entries
   const idempotency = new Map(); // key -> { hash, status, body }
@@ -374,7 +374,9 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
           identityBody = {};
         }
       }
-      const managedWrite = roles || (users && (fault === "externalInvitationWithoutRoles409" || (Array.isArray(identityBody?.roleIds) && identityBody.roleIds.length > 0)));
+      // localRoles: the deployment keeps its grants itself, so an invitation that names roles is checked, not refused.
+      const namedRoles = users && Array.isArray(identityBody?.roleIds) ? identityBody.roleIds : [];
+      const managedWrite = roles || (users && (fault === "externalInvitationWithoutRoles409" || (!localRoles && namedRoles.length > 0)));
       if (managedWrite && fault === "external409BeforeForbidden") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
 
       // Permissions
@@ -388,6 +390,11 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
       }
 
       if (roles || users) {
+        if (users && localRoles) {
+          // The stub has no roles, so every id named is unknown.
+          if (fault === "emptyRoleId500" && namedRoles.includes("")) return problem(500, "Eolent.Internal", "Something went wrong");
+          if (namedRoles.length > 0 && fault !== "unknownRoleIdAccepted") return validation(namedRoles.map((_, i) => ({ code: "Eolent.Validation.UnknownValue", pointer: `/roleIds/${i}` })));
+        }
         if (managedWrite && fault !== "externalNot409") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
         return json(201, { id: randomUUID(), ...(users ? { email: identityBody?.email } : {}) });
       }
