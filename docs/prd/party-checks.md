@@ -30,8 +30,8 @@ Before a company is invoiced or paid, its VAT number and its registration should
 
 ### When a check runs
 
-- **W1.** Creating a company with a tax or registration number, and changing either number, **queues** a check for each provider that applies and that the tenant has switched on (S1), after the company is saved.
-- **W2.** `vies` applies to a company with a tax number whose country prefix (or `country`) is an EU member state; `ares` applies to a Czech registration number.
+- **W1.** Creating a company with a tax or registration number, and changing either number (a number that differs from the `number` of the newest check of that company and provider, so an event that changed neither queues nothing), **queues** a check for each provider that applies and that the tenant has switched on (S1), after the company is saved.
+- **W2.** `vies` applies to a company with a tax number whose VAT prefix (or, without one, its `country`, translated) is an EU member state code **as VIES uses it** (`EL` for Greece, not the ISO code `GR`); `ares` applies to a Czech registration number.
 - **W3.** A company can be checked on demand by a person with the permission (*Check now*).
 - **W4.** A job (`PartyChecks.Retry`, `perTenant`, hourly) checks again every company whose last result is `unavailable`, with the provider's backoff, skipping companies that are deactivated or erased (R5).
 - **W5.** A job (`PartyChecks.Recheck`, `perTenant`, daily) re-checks companies whose last `valid` or `invalid` result is older than `PartyChecks.Recheck.Days`, **only when `PartyChecks.Recheck.Enabled` is on** (default off, see [open questions](#10-open-questions)), skipping companies that are deactivated or erased (R5).

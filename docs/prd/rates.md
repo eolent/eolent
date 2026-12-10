@@ -53,7 +53,7 @@ Business documents in a foreign currency need the exchange rate of a day from an
 ### Screen
 
 - **U1.** A screen lists the rates with the filters and has a "rate on a date" box.
-- **U2.** Every list and answer **names the source and its attribution** ("Source: Czech National Bank", "Source: European Central Bank; rates are for information, not for transactions"), and the publication date.
+- **U2.** Every list and answer **names the source and its attribution** ("Source: the CNB", "Source: European Central Bank; rates are for information, not for transactions"), and the publication date.
 - **U3.** A person who may run the jobs finds the link to the jobs screen from the page; running a load by hand is the jobs screen's *Run now*.
 
 ## 5. Lifecycles
