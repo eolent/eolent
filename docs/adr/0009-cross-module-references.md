@@ -4,7 +4,7 @@ rules:
   - id: ADR-0009-R1
     severity: error
     appliesTo: ['src/*/Eolent.*.{Domain,Application,Contracts,Infrastructure,Api}/**/*.cs']
-    text: A module must not read, join, write or reference another module's tables, and reads another module's data only through that module's Contracts project, its lookup interfaces and its events.
+    text: A module must not read, join, write or reference another module's tables, reads another module's data only through that module's Contracts project, its lookup interfaces and its events, and has another module change data only by a write that module's Contracts offer (decision 7).
   - id: ADR-0009-R2
     severity: error
     appliesTo: ['src/*/Eolent.*.{Domain,Application,Contracts,Infrastructure,Api}/**/*.cs']

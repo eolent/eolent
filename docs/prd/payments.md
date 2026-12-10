@@ -29,7 +29,7 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 - **Payment.** One recorded movement of money for a seller. Its **kind** is `payment` (money received), `refund` (money given back for an earlier payment) or `reversal` (a record made by mistake is cancelled). It is immutable.
 - **Method.** How the money moved: `bankTransfer`, `qrPayment`, `cash`, `card`, `cashOnDelivery`, `voucher`, `cheque`, `virtualAsset`, `offset` or `other`. The list is the one of an invoice's payment method.
 - **Channel.** Where the payer was: `inPerson` (in personal contact, or at the seller's premises or vehicle), `remote`, or `postalCollection` (cash collected by a postal service and transferred). The method does not tell this: a QR code can be paid at the counter or at home.
-- **Fields of a payment.** The seller; optionally the invoice and its number; kind; for a refund or reversal the original payment; method; channel; `paidAt` (date and time with offset); amount and currency; the amount in the seller's accounting currency; optional `locationCode`, `registerCode` and `receiptNumber` (free codes for the shop, the cash register and the receipt, which this module does not interpret); a note; whether it was recorded at confirmation (P7); who recorded it and when.
+- **Fields of a payment.** The seller; optionally the invoice and its number; kind; for a refund or reversal the original payment; method; channel; `paidAt` (date and time, R2); amount and currency; the amount in the seller's accounting currency; optional `locationCode`, `registerCode` and `receiptNumber` (free codes for the shop, the cash register and the receipt, which this module does not interpret); a note; whether it was recorded at confirmation (P7); who recorded it and when.
 - **Sign of an amount.** Positive when the record adds to what the seller holds (a payment, and the reversal of a refund), negative when it takes away (a refund, and the reversal of a payment). A caller enters positive amounts; the module sets the sign.
 - **Invoice balance.** For a confirmed invoice: the grand total, the sum of the amounts of its payments, the outstanding amount and a state `unpaid`, `partlyPaid`, `paid` or `overpaid`. It is computed from the records; a client never writes it.
 
@@ -56,7 +56,7 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 ### Channel
 
 - **H1.** The channel is required on every record. When a request leaves it out, the default of the method applies: `cash` is `inPerson`, `bankTransfer` is `remote`, and the other methods have **no default**, so the request is refused. A record made by P7 is always `inPerson`, and a reversal has the original's channel (P2).
-- **H2.** The tenant administrator can change the default of a method, or remove it, with the settings of section 9. A change applies to later records only.
+- **H2.** The tenant administrator can change the default of a method with the settings of section 9. Removing it is setting `none`; clearing the setting brings back the declared default. A change applies to later records only.
 - **H3.** A screen asks for the channel whenever there is no default, in words a person understands: paid on the spot, paid remotely, or collected by the post (for cash on delivery).
 
 ### Balance and Invoicing
@@ -94,7 +94,7 @@ All permissions follow the [permission contract](../../spec/permissions.md).
 | `Payments.Payments.Refund` | record a refund |
 | `Payments.Payments.Reverse` | cancel a record made by mistake |
 
-The channel defaults are declared settings, so changing them takes the permission of the [settings contract](../../spec/settings.md).
+The channel defaults are declared settings, so changing them takes `Settings.Settings.Manage` of the [settings contract](../../spec/settings.md). That permission covers every tenant setting, which is accepted: it is the tenant administrator's.
 
 ## 7. Events
 
@@ -144,6 +144,7 @@ The channel defaults (H1, H2) are tenant settings of type `string`, one per meth
 
 ## 11. Open questions
 
+- Where the host records which module may call the write of Invoicing K3 is decided with the build of K3.
 - Invoicing's Contracts offer no lookup of a seller yet; R1 and R3 need one ([Invoicing](invoicing.md), K4, added with this document).
 - Whether the payment state can be set in the same transaction as the payment when both modules share one host and database is to be measured in the build. Delivery through the outbox (B2) is correct either way.
 
