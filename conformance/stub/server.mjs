@@ -5,7 +5,9 @@
 // shown to fail.
 //
 //   node conformance/stub/server.mjs [--port 8080] [--fault <name>] [--fixed-tenant | --single] [--permission-service <url>]
-//                                    [--webhook-allow <host:port>]...
+//                                    [--webhook-allow <host:port>]... [--local-roles]
+//
+// --local-roles makes the stub keep its roles itself: an invitation that names roles is checked instead of refused.
 //
 // --webhook-allow exempts an address from the check of private webhook targets, for the suite's webhook receiver.
 //
@@ -86,7 +88,7 @@ const messages = {
   cs: { "Eolent.NotFound.Title": "Nenalezeno", "Eolent.Validation.Title": "Požadavek není platný" }
 };
 
-export function createStub({ fault, fixedTenant = false, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [] } = {}) {
+export function createStub({ fault, fixedTenant = false, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [], localRoles = false } = {}) {
   const widgets = []; // { id, tenantId, name, version }
   const audit = []; // entries
   const idempotency = new Map(); // key -> { hash, status, body }
@@ -374,7 +376,9 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
           identityBody = {};
         }
       }
-      const managedWrite = roles || (users && (fault === "externalInvitationWithoutRoles409" || (Array.isArray(identityBody?.roleIds) && identityBody.roleIds.length > 0)));
+      // localRoles: the deployment keeps its grants itself, so an invitation that names roles is checked, not refused.
+      const namedRoles = users && Array.isArray(identityBody?.roleIds) ? identityBody.roleIds : [];
+      const managedWrite = roles || (users && (fault === "externalInvitationWithoutRoles409" || (!localRoles && namedRoles.length > 0)));
       if (managedWrite && fault === "external409BeforeForbidden") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
 
       // Permissions
@@ -388,6 +392,13 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
       }
 
       if (roles || users) {
+        if (users && localRoles) {
+          // The stub has no roles, so every id named is unknown.
+          if (fault === "emptyRoleId500" && namedRoles.includes("")) return problem(500, "Eolent.Internal", "Something went wrong");
+          const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          const code = (id) => (uuid.test(id) || fault === "invalidRoleIdAsUnknown" ? "Eolent.Validation.UnknownValue" : "Eolent.Validation.Invalid");
+          if (namedRoles.length > 0 && fault !== "unknownRoleIdAccepted") return validation(namedRoles.map((id, i) => ({ code: code(id), pointer: `/roleIds/${i}` })));
+        }
         if (managedWrite && fault !== "externalNot409") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
         return json(201, { id: randomUUID(), ...(users ? { email: identityBody?.email } : {}) });
       }
@@ -513,5 +524,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     return i === -1 ? undefined : process.argv[i + 1];
   };
   const port = Number(arg("--port") ?? 8080);
-  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), single: process.argv.includes("--single"), permissionServiceUrl: arg("--permission-service"), webhookAllow: process.argv.flatMap((a, i) => (process.argv[i - 1] === "--webhook-allow" ? [a] : [])) }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
+  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), single: process.argv.includes("--single"), localRoles: process.argv.includes("--local-roles"), permissionServiceUrl: arg("--permission-service"), webhookAllow: process.argv.flatMap((a, i) => (process.argv[i - 1] === "--webhook-allow" ? [a] : [])) }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
 }

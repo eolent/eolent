@@ -109,6 +109,16 @@
         }
       }
     },
+    "userInvitation": {
+      "description": "Optional: the invitation of a user, for the check of role ids that name no role (spec/permissions.md, section 1). The body names no roles; the suite adds roleIds. A string \"{unique}\" in it is replaced by a new identifier on each request. tenantA holds the operation's permission.",
+      "type": "object",
+      "required": ["path", "body"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "pattern": "^/api/v1/" },
+        "body": { "type": "object" }
+      }
+    },
     "externalGrants": {
       "description": "Grants from an external source (spec/permissions.md, section 2), needed when the deployment claims the capability externalGrants. A string \"{unique}\" in a body is replaced by a new identifier on each request. tenantA calls these operations and must hold their permissions (for example as the tenant administrator).",
       "type": "object",

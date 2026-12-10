@@ -86,9 +86,9 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 // host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single mode in a
 // multi deployment) add no tests to any count.
 const runs = [
-  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 93, skipped: 3 },
-  { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true }, pass: 48, skipped: 16 },
-  { name: "single", fixtures: "example-single", options: { single: true }, pass: 36, skipped: 20 }
+  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 93, skipped: 4 },
+  { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true, localRoles: true }, pass: 49, skipped: 16 },
+  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 37, skipped: 20 }
 ];
 let goodNames = new Set();
 for (const run of runs) {
@@ -111,7 +111,7 @@ for (const title of new Set([...Object.values(faults), ...Object.values(singleFa
 // example-shop, and those of a single deployment with example-single.
 const faultRuns = [
   ...Object.entries(faults).map(([fault, expected]) => ({ fault, expected, options: { fault }, fixtures: "example-shop", label: fault })),
-  ...Object.entries(singleFaults).map(([fault, expected]) => ({ fault, expected, options: { fault, single: true }, fixtures: "example-single", label: `${fault} (single)` }))
+  ...Object.entries(singleFaults).map(([fault, expected]) => ({ fault, expected, options: { fault, single: true, localRoles: true }, fixtures: "example-single", label: `${fault} (single)` }))
 ];
 for (const { expected, options, fixtures, label: fault } of faultRuns) {
   const r = await withStub(options, (port, permissionPort, receiverPort) => runSuite(port, fixtures, permissionPort, receiverPort));

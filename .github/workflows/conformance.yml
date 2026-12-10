@@ -48,7 +48,7 @@ jobs:
             eolent-conformance
       - name: Run the image against the stub in single mode
         run: |
-          node conformance/stub/server.mjs --port 8081 --single &
+          node conformance/stub/server.mjs --port 8081 --single --local-roles &
           ready=0
           for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8081/ && ready=1 && break; sleep 1; done
           [ "$ready" = 1 ] || { echo "the single-mode stub did not start"; exit 1; }

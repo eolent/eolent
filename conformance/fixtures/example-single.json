@@ -17,6 +17,7 @@
     "permission": "Widgets.Widgets.Create",
     "sortProperty": "name"
   },
+  "userInvitation": { "path": "/api/v1/users", "body": { "email": "{unique}@alpha.example" } },
   "deployment": {
     "tenancy": "single",
     "hostOnlyPaths": ["/api/v1/tenants"],
