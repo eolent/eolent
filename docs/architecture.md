@@ -23,7 +23,7 @@ Do not promise every database on day one. EF Core makes switching providers look
 |---|---|---|
 | 1 (reference) | PostgreSQL, SQL Server | Full CI on every change, migrations tested, documented. PostgreSQL is the default. |
 | 2 (supported) | MySQL / MariaDB | Runs in CI and fixes are accepted, but a failure does not block a release. Added once the kernel is stable. |
-| 3 (on demand) | Oracle | Only if a sponsor or contributor owns it. |
+| 3 (planned) | Oracle | Planned for 2027, as a paid add-on ([free and commercial](free-and-commercial.md)). |
 | Development only | SQLite | Quick local runs. Not used as the test oracle. |
 
 ### Where the real cost is
