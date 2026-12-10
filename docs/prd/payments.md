@@ -49,7 +49,7 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 - **P3.** A **refund** gives back at most the original payment's amount minus its earlier refunds that are not reversed. It has its own method, channel and `paidAt` (a cash payment can be refunded by transfer) and the original's currency, invoice and seller. A reversed payment cannot be refunded.
 - **P4.** An invoice may be overpaid; the balance shows it.
 - **P5.** The state of a balance is `unpaid` when the sum is zero and the grand total is not, `partlyPaid` when the sum is between zero and the grand total, `paid` when it equals the grand total (so an invoice with a total of zero is paid) and `overpaid` when it is above.
-- **P6.** An invoice confirmed while the module is installed has a balance from its confirmation. One confirmed before has **no balance until a record is made for it** (B2): until then it has no state, which is not `unpaid`. From then on its balance follows P5 for the sum of its records.
+- **P6.** An invoice confirmed while the module is installed has a balance from its confirmation. One confirmed before has **no balance until a record is made for it** (B2): until then it has no state, which is not `unpaid`. From then on its balance follows P5 for the sum of its records, and **it knows only what is recorded**: money received before the module was installed has to be recorded too (R2 allows a `paidAt` in the past), or the invoice shows less paid than it was.
 - **P7.** When an invoice is confirmed with `paidAtConfirmation` ([Invoicing](invoicing.md), I14) and its grand total is above zero, the module records one payment of the grand total: the method of the invoice, channel `inPerson`, `paidAt` the confirmation time. The record is marked as recorded at confirmation, and there is **at most one such record per invoice**, enforced by a unique constraint in the database: a redelivered event records nothing more, also after that record was reversed.
 - **P8.** Every record publishes exactly one event, recorded in the same unit of work: `payments.payment.received`, `.refunded` or `.reversed` by kind.
 
@@ -125,7 +125,7 @@ Amounts in events are **signed** as in section 3: a consumer that adds up the am
 
 ## 10. Open questions
 
-- The write of Invoicing K3 is the first write that a module's Contracts offer; [ADR 0009](../adr/0009-cross-module-references.md) describes lookups and events. The module changes only its own data, but whether the ADR needs an amendment is decided before K3 is built.
+- The write of Invoicing K3 is the first write that a module's Contracts offer; [ADR 0009](../adr/0009-cross-module-references.md) describes lookups and events. The module changes only its own data, but the ADR is amended to allow it before K3 is built.
 - Invoicing's Contracts offer no lookup of a seller yet; R1 and R3 need one ([Invoicing](invoicing.md), K4, added with this document).
 - Whether the payment state can be set in the same transaction as the payment when both modules share one host and database is to be measured in the build. Delivery through the outbox (B2) is correct either way.
 
@@ -140,3 +140,5 @@ The module does not exist yet, so every check below is **planned, not running**.
 | X1 | A contract test with two writers, on PostgreSQL and SQL Server |
 | B1, B2, K1, K2 | Acceptance tests of the events, of repeated and reordered delivery, and of the Contracts |
 | X2 | The platform's tenant-isolation and permission checks |
+| A1, B3 | **Planned**: acceptance tests of the module's HTTP API |
+| H3 | **Planned**: tests of the screens in the frontend package |
