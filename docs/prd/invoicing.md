@@ -3,6 +3,7 @@
 - **Module:** `invoicing`
 - **Status:** Draft
 - **ERD:** [Invoicing](../erd/invoicing.md)
+- **Code:** [eolent-invoicing-dotnet](https://github.com/eolent/eolent-invoicing-dotnet) and [eolent-invoicing-react](https://github.com/eolent/eolent-invoicing-react); catalog entry in [modules/catalog.json](../../modules/catalog.json)
 - **Date:** 2026-11-24
 - **Depends on:** `parties` (a customer and a seller are companies there), per [ADR 0009](../adr/0009-cross-module-references.md).
 - **Used by:** later modules that read issued invoices: tax reporting (VAT per period), cash planning and matching, payments. They use the module's Contracts, not its tables.
