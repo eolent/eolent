@@ -18,7 +18,7 @@ rules:
 
 ## Decision
 
-1. **A client may list the private networks it can reach.** Per named outgoing client, the operator configures a list of CIDR ranges (`AllowedNetworks`). A call is allowed into a private address only when the resolved address lies in the client's list. The check, the pinning of the address that passed, and the `https` requirement outside development all stay.
+1. **A client may list the private networks it can reach.** Per named outgoing client, the operator configures a list of CIDR ranges (`AllowedNetworks`). A call is allowed into a private address only when the resolved address lies in the client's list. A name that resolves to several addresses is allowed only when every address is public or allowed (a floor address anywhere refuses the whole answer), and the connection is pinned to the first allowed address, never to a refused one; the spec governs the detail. The check, the pinning of the address that passed, and the `https` requirement outside development all stay.
 2. **A floor that no list can lower.** Loopback, link-local (the cloud metadata address included), unspecified and multicast addresses are refused whatever the list says. A list entry that overlaps them, or that is not wholly inside a private class (RFC 1918, `fc00::/7` and the shared range `100.64.0.0/10`), stops the host at start-up and names the entry.
 3. **Operator only.** The list comes from the deployment's configuration. No setting, entity, manifest, request or webhook subscription can add to it.
 4. **The webhooks module does not use it.** Subscriber addresses are tenant data and keep the strict check. Allowing them is a separate decision.
@@ -27,7 +27,7 @@ rules:
 
 ## Consequences
 
-- [spec/events.md](../../spec/events.md) section 9 gains the rules above as its rules N1 to N5 (the floor and start-up refusal, the resolved address, pinning and `https`, operator-only configuration, the log line; the exemption for tests is restated there), and the conformance suite keeps its check that a subscription to a private address is refused with no list configured.
+- [spec/events.md](../../spec/events.md) section 9 gains the rules above as its rules N1 to N5 (the floor and start-up refusal, the resolved address, pinning and `https`, operator-only configuration, the log line; the exemption for tests is only referred back to there, and stays as ADR 0021 left it), and the conformance suite keeps its check that a subscription to a private address is refused with no list configured.
 - Both implementations add the option to their outgoing-client package and test the floor, the mapped IPv6 forms and the start-up refusal.
 - A broad range such as `10.0.0.0/8` allows the whole company network, including services that trust the network. That is the operator's decision, and the documentation says so.
 
