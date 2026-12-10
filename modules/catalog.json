@@ -1,5 +1,54 @@
 {
   "$schema": "./catalog.schema.json",
   "catalogVersion": "1",
-  "modules": []
+  "modules": [
+    {
+      "name": "parties",
+      "displayName": "Parties",
+      "summary": "Keep companies, people and who works where: customers, suppliers and contacts with addresses, memberships and a company hierarchy, which other modules point at by id.",
+      "keywords": ["parties", "companies", "people", "contacts", "customers", "suppliers", "addresses", "address book", "CRM", "organisation hierarchy"],
+      "contract": { "prd": "docs/prd/parties.md", "erd": "docs/erd/parties.md" },
+      "licence": "Apache-2.0",
+      "implementations": {
+        "dotnet": {
+          "repository": "https://github.com/eolent/eolent-parties-dotnet",
+          "package": "Eolent.Parties",
+          "kernel": ">=0.2.0-alpha.6 <0.3.0",
+          "module": "Eolent.Parties.Api.PartiesModule",
+          "endpoints": "MapEolentParties"
+        },
+        "react": {
+          "repository": "https://github.com/eolent/eolent-parties-react",
+          "package": "@eolent/parties",
+          "kernel": ">=0.2.0-alpha.6 <0.3.0",
+          "module": "partiesModule"
+        }
+      }
+    },
+    {
+      "name": "invoicing",
+      "displayName": "Invoicing",
+      "summary": "Issue sales invoices: sellers with number series and bank accounts, tax rates, products and price lists, draft and confirmed invoices with VAT per rate, printable invoices.",
+      "keywords": ["invoice", "invoicing", "billing", "bill customers", "VAT", "tax", "sales", "price list", "products", "number series"],
+      "contract": { "prd": "docs/prd/invoicing.md", "erd": "docs/erd/invoicing.md" },
+      "dependencies": [{ "name": "parties", "versionRange": ">=0.2.0-alpha.1 <0.3.0" }],
+      "licence": "Apache-2.0",
+      "settings": ["Invoicing:PublicBaseUrl"],
+      "implementations": {
+        "dotnet": {
+          "repository": "https://github.com/eolent/eolent-invoicing-dotnet",
+          "package": "Eolent.Invoicing",
+          "kernel": ">=0.2.0-alpha.6 <0.3.0",
+          "module": "Eolent.Invoicing.Api.InvoicingModule",
+          "endpoints": "MapEolentInvoicing"
+        },
+        "react": {
+          "repository": "https://github.com/eolent/eolent-invoicing-react",
+          "package": "@eolent/invoicing",
+          "kernel": ">=0.2.0-alpha.6 <0.3.0",
+          "module": "invoicingModule"
+        }
+      }
+    }
+  ]
 }

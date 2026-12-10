@@ -3,6 +3,7 @@
 - **Module:** `parties`
 - **Status:** Draft
 - **ERD:** [Parties](../erd/parties.md)
+- **Code:** [eolent-parties-dotnet](https://github.com/eolent/eolent-parties-dotnet) and [eolent-parties-react](https://github.com/eolent/eolent-parties-react); catalog entry in [modules/catalog.json](../../modules/catalog.json)
 - **Date:** 2026-11-22
 - **Depends on:** nothing. It is a shared-concept module under [ADR 0009](../adr/0009-cross-module-references.md), rule 3.
 - **Used by:** sales invoicing (first), a later CRM module, and every module that needs "who is the customer, the supplier or the contact".
@@ -138,7 +139,7 @@ No open questions remain for v1.
 
 ## 10. Enforced by
 
-This section lists the checks that keep the code in line with this PRD. The module exists (eolent-dotnet, `src/Eolent.Parties`). Every test is tagged with the requirement it proves, and `scripts/requirements-check.mjs` runs in the module repository's CI and fails when a requirement has no test, except D4 (nothing of the module's own to test: it reaches into no document). The rules that span rows (M2, M2a, M4, M6) run in the application layer. Requirement X3 asks for a serialisable transaction around them; the platform feature (`ExecuteSerializableAsync`, planned in eolent-dotnet `docs/plans/kernel-isolation-unique-events.md`) is not shipped yet, so until the Parties change that uses it merges, two requests that race can both pass the check, and a database constraint backs M3 and C2, C3 and P3 only.
+This section lists the checks that keep the code in line with this PRD. The module exists ([eolent-parties-dotnet](https://github.com/eolent/eolent-parties-dotnet), `src/Eolent.Parties`). Every test is tagged with the requirement it proves, and `scripts/requirements-check.mjs` runs in the module repository's CI and fails when a requirement has no test, except D4 (nothing of the module's own to test: it reaches into no document). The rules that span rows (M2, M2a, M4, M6) run in the application layer. Requirement X3 asks for a serialisable transaction around them; the platform feature (`ExecuteSerializableAsync`, planned in eolent-dotnet `docs/plans/kernel-isolation-unique-events.md`) is not shipped yet, so until the Parties change that uses it merges, two requests that race can both pass the check, and a database constraint backs M3 and C2, C3 and P3 only.
 
 | Requirement | Check |
 |---|---|

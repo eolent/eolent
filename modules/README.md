@@ -2,7 +2,7 @@
 
 [`catalog.json`](catalog.json) lists the **add-on modules** an Eolent application can install, such as Parties and Invoicing. Its format is [`catalog.schema.json`](catalog.schema.json). The decision behind it is [ADR 0013](../docs/adr/0013-add-on-modules.md), and the plan is [docs/plans/add-on-modules.md](../docs/plans/add-on-modules.md).
 
-The catalog is empty until the first add-on repository releases (phases 4 to 6 of the plan). Until then, Parties and Invoicing are still inside `eolent-dotnet` and `eolent-react`.
+It lists Parties and Invoicing, each with a .NET and a React implementation in its own repositories (`eolent-parties-dotnet`, `eolent-parties-react`, `eolent-invoicing-dotnet`, `eolent-invoicing-react`). Like the kernel, they share one version for all of Eolent ([ADR 0024](../docs/adr/0024-one-version-for-all-of-eolent.md)); the first release from their own repositories in this catalog is `0.2.0-alpha.6`.
 
 ## Who reads it
 
