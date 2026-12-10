@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { check, findTags, parseRequirements } from "./requirements-check.mjs";
 
@@ -55,4 +57,17 @@ test("the command line refuses an option without its value and an unknown option
   assert.equal(spawnSync("node", [script, "a.md", ".", "--module"]).status, 2);
   assert.equal(spawnSync("node", [script, "a.md", ".", "--module", "--json"]).status, 2);
   assert.equal(spawnSync("node", [script, "a.md", ".", "--bogus"]).status, 2);
+});
+
+test("Kotlin test sources are read", () => {
+  const folder = mkdtempSync(join(tmpdir(), "requirements-"));
+  try {
+    writeFileSync(join(folder, "RulesTest.kt"), '@Trait("requirement", "C1")\nfun `a rule`() {}\n');
+    writeFileSync(join(folder, "prd.md"), prd);
+    const script = new URL("./requirements-check.mjs", import.meta.url).pathname;
+    const run = spawnSync(process.execPath, [script, join(folder, "prd.md"), folder, "--json"], { encoding: "utf8" });
+    assert.deepEqual(JSON.parse(run.stdout).covered, ["C1"], run.stderr);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
