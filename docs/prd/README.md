@@ -8,6 +8,7 @@ Each PRD has the same parts: purpose and users, the concepts it uses, numbered r
 |---|---|---|
 | [Parties](parties.md) | `parties`: companies, people and who works where | Draft |
 | [Invoicing](invoicing.md) | `invoicing`: sales invoices, VAT, numbering, price lists | Draft |
+| [Payments](payments.md) | `payments`: money received and given back, invoice balances | Draft |
 
 ## Tests name the requirement they prove
 
