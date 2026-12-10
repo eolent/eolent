@@ -4,7 +4,7 @@ rules:
   - id: ADR-0009-R1
     severity: error
     appliesTo: ['src/*/Eolent.*.{Domain,Application,Contracts,Infrastructure,Api}/**/*.cs']
-    text: A module must not read, join, write or reference another module's tables, and reads another module's data only through that module's Contracts project, its lookup interfaces and its events.
+    text: A module must not read, join, write or reference another module's tables, reads another module's data only through that module's Contracts project, its lookup interfaces and its events, and has another module change data only by a write that module's Contracts offer (decision 7).
   - id: ADR-0009-R2
     severity: error
     appliesTo: ['src/*/Eolent.*.{Domain,Application,Contracts,Infrastructure,Api}/**/*.cs']
@@ -34,6 +34,7 @@ rules:
 - **Status:** Accepted
 - **Date:** 2026-11-22
 - **Amended:** 2026-11-26, rule 2 and `ADR-0009-R4`: what "an entity that other modules may reference" means (an id the owner's Contracts hand out, in a lookup or inside a result), and that a record the Contracts have not handed out, such as a draft invoice, may be deleted (clarification, it takes effect when this pull request is merged, as for a decision change)
+- **Amended:** 2026-12-10, decision 7 added: a module's Contracts may offer a write of its own data, under conditions; the first is the payment state of an invoice (takes effect when this pull request is merged)
 
 ## Context
 
@@ -43,7 +44,7 @@ The first real module, sales invoicing, needs customers. A later CRM module will
 
 ## Decision
 
-1. **A module owns its data.** The tables of a module are private to it, even when all modules share one database. No module reads, joins, writes or references another module's tables; there are no foreign keys across modules and no query that spans them. A module reads another module's data only through that module's Contracts project: its lookup interfaces and its events. The module's HTTP API is for clients outside the process and is not how modules call each other.
+1. **A module owns its data.** The tables of a module are private to it, even when all modules share one database. No module reads, joins, writes or references another module's tables; there are no foreign keys across modules and no query that spans them. A module reads another module's data only through that module's Contracts project: its lookup interfaces and its events; the one way it may have another module change data is decision 7. The module's HTTP API is for clients outside the process and is not how modules call each other.
 2. **Other modules' entities are referenced by id.**
    - A reference is a column holding the other entity's identifier (named `<entity>Id`, for example `customerId`), with no foreign key.
    - The owning module's Contracts offer lookups: get by id, get many by ids, search. For migrations only (rule 5) they also offer **resolve by legacy identifiers**, which returns the new ids for a list of `legacyId` values. It is not an HTTP operation; it is enforced by a permission the module declares in its manifest (`<Module>.Migration.Resolve`) with scope `host`, so only a host principal holds it, through a host-level role granted to the migration run, and a test of the module checks that no other principal and no HTTP route reaches it. The referencing module checks that the id exists when it writes, through the lookup.
@@ -56,6 +57,13 @@ The first real module, sales invoicing, needs customers. A later CRM module will
 4. **A document that must not change takes a snapshot.** A record that becomes legally or commercially fixed when it is issued (an invoice, an order confirmation, a contract) copies the facts it needs from the referenced entities (names, addresses, identifiers, tax numbers, bank details) into itself at that moment. The reference stays for navigation and reporting; later edits of the referenced entity never change the issued document. The snapshot is part of the owning module's data and is described in its documentation.
 5. **Data from a legacy system keeps its old identifier.** An entity that is migrated from another system carries a nullable `legacyId` (text, up to 100 characters, indexed) next to its new identifier. It is unique within the entity, and within the tenant for a tenant-scoped entity (a host-level entity, `tenancy: none`, has no tenant, so only the entity). The migration chooses the value: when more than one source system is migrated into the same entities, it qualifies the value with the system (`erp:1234`, `crm:1234`) so the identifier spaces cannot collide. **Migrations load modules in dependency order:** a module's migration resolves every reference through the `legacyId` of the referenced entity, so the modules it references must already be loaded; the new identifiers of other modules need not be known in advance, and a module that is loaded can be checked and re-run on its own (the migration upserts by `legacyId`). A reference whose target is not loaded is reported, never guessed. **A legacy record whose key has a tombstone (it was erased) is skipped and reported as erased, never inserted again**, because the legacy source still holds the data; so a re-run cannot bring an erased entity back. Dependency cycles are forbidden for migrations as for everything else (rule 2). `legacyId` is internal data of the module: it is not part of its HTTP API, and its only cross-module use is the migrations-only resolve operation of rule 2.
 6. **Composition across modules is done at the edges.** A screen or a report that shows data of several modules gets it by calling each module's operations (the frontend composes, or an application service composes through Contracts), or from a read model that is built from events. It does not run a query over the modules' tables.
+7. **A Contracts project may offer a write, as an exception.** It serves a fact that another module computes about the owner's entity and that the owner has to show as its own, such as the payment state of an invoice. All of these hold:
+   - the owner offers the operation, and it changes only the owner's tables;
+   - the caller already depends on the owner, and the owner neither depends on the caller nor knows it, so the dependencies stay without cycles;
+   - the host decides which module may call it; it is not an HTTP operation;
+   - it is safe against repeats and reordering (for example, it carries a version and ignores one that is not newer), and the owner checks that the entity exists in the tenant;
+   - the owner audits the change and publishes its own event;
+   - the owner's PRD names the operation. Everything else that crosses modules stays a lookup or an event.
 
 **Rules in this ADR's frontmatter.** `ADR-0009-R5` is left unused on purpose: it said that a record that becomes fixed when it is issued copies the facts it needs into itself, which cannot be told from a pull request's diff (rule 4 above says it in prose), so it stays prose.
 
