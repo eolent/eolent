@@ -46,7 +46,7 @@ The platform's usual columns: `id` (uuid, time-ordered), `tenantId` (first in ev
 | `error` | text(200) | yes | A short reason for `unavailable` (never a stack trace or a body) |
 
 Constraints: `provider` and `result` in their sets.
-Indexes: `(tenantId, companyId, provider, checkedAt)` for the last result of a company (R2); `(tenantId, result, checkedAt)` for the list with the result filter (R3) and for the retry and re-check jobs. Those jobs select by the **newest row** of each company and provider, never by any older row with the result, so a company whose later check succeeded is not retried.
+Indexes: `(tenantId, companyId, provider, checkedAt)` for the last result of a company (R2) and for the retry and re-check jobs, which select by the **newest row** of each company and provider (never by any older row with a result, so a company whose later check succeeded is not retried); `(tenantId, result, checkedAt)` for the list with the result filter (R3).
 
 ## 4. Rules of the application
 
