@@ -64,13 +64,20 @@ describe("permissions", () => {
   });
 
   test("an invitation that names a role id that is no role is 400 at that id", { skip: invitationOff }, async () => {
-    const cases = [["", "Eolent.Validation.Invalid"], ["not-a-uuid", "Eolent.Validation.Invalid"], [randomUUID(), "Eolent.Validation.UnknownValue"]];
-    for (const [id, code] of cases) {
-      const body = { ...JSON.parse(JSON.stringify(invitation.body).replaceAll("{unique}", randomUUID())), roleIds: [id] };
+    // The last case: the pointer is the position in the array, here the second.
+    const cases = [
+      [[""], 0, "Eolent.Validation.Invalid"],
+      [["not-a-uuid"], 0, "Eolent.Validation.Invalid"],
+      [[randomUUID()], 0, "Eolent.Validation.UnknownValue"],
+      [[randomUUID(), "not-a-uuid"], 1, "Eolent.Validation.Invalid"]
+    ];
+    for (const [roleIds, index, code] of cases) {
+      const body = { ...JSON.parse(JSON.stringify(invitation.body).replaceAll("{unique}", randomUUID())), roleIds };
       const res = await request(cfg, { method: "POST", path: invitation.path, principal: "tenantA", body });
       const p = assertProblem(res, { status: 400, code: "Eolent.Validation" });
       assertValidationItems(p);
-      assert.ok(p.errors.some((e) => e.pointer === "/roleIds/0" && e.code === code), `roleIds ["${id}"]: expected a ${code} item for /roleIds/0`);
+      const pointer = `/roleIds/${index}`;
+      assert.ok(p.errors.some((e) => e.pointer === pointer && e.code === code), `roleIds ${JSON.stringify(roleIds)}: expected a ${code} item for ${pointer}`);
     }
   });
 });

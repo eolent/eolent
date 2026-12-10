@@ -5,7 +5,9 @@
 // shown to fail.
 //
 //   node conformance/stub/server.mjs [--port 8080] [--fault <name>] [--fixed-tenant | --single] [--permission-service <url>]
-//                                    [--webhook-allow <host:port>]...
+//                                    [--webhook-allow <host:port>]... [--local-roles]
+//
+// --local-roles makes the stub keep its roles itself: an invitation that names roles is checked instead of refused.
 //
 // --webhook-allow exempts an address from the check of private webhook targets, for the suite's webhook receiver.
 //
