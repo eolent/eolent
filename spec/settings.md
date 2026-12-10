@@ -2,7 +2,7 @@
 
 > **Status:** draft `0.1`. Everything here can change until the first release.
 
-This contract defines how settings are declared and resolved, and the rules for secret settings. It builds on the [tenancy contract](tenancy.md) and the [audit log contract](audit.md). The decision behind secret settings is [ADR 0020](../docs/adr/0020-secret-settings.md). Section 3 gives the operations of the settings module for tenant and deployment values; values per user are specified later.
+This contract defines how settings are declared and resolved, and the rules for secret settings. It builds on the [tenancy contract](tenancy.md) and the [audit log contract](audit.md). The decision behind secret settings is [ADR 0020](../docs/adr/0020-secret-settings.md); secrets that belong to a record are in section 2a. Section 3 gives the operations of the settings module for tenant and deployment values; values per user are specified later.
 
 The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
@@ -22,6 +22,15 @@ A setting with `valueType` `secret` holds a credential that an operator sets at 
 - **Code.** The module's code reads the value through the implementation's settings interface, in the tenant context of the call, as for any other setting.
 - **Never recorded.** The value MUST NOT appear in audit entries, events, logs, traces, error responses or exception messages. A change of a secret setting is audited like a change of any setting, with the setting's change recorded with `redacted` `true` and no `old` or `new`, whatever its name ([audit log contract](audit.md), section 5).
 - **Not for the deployment's own secrets.** Values that the deployment needs to start (database credentials, the identity provider's keys) stay in environment variables or the platform's secret store.
+
+## 2a. Secrets that belong to a record
+
+A module whose data holds a secret per row (a password per source system, a token per environment) does not use a secret setting, which is one value per declared name. The decision is [ADR 0026](../docs/adr/0026-secrets-that-belong-to-a-record.md).
+
+- **Written, never read.** The value is accepted on a write and never returned by a read, a list, a search or an export. A read shows `isSet` or the time it was set.
+- **Never recorded.** It MUST NOT appear in an audit entry (the property is recorded with `redacted` `true`: it is listed in the entity's `sensitiveProperties` and named by the rule in the [audit log contract](audit.md), section 5), in an event's `data`, a log, a trace or an exception message.
+- **Stored protected.** With the secret protector of section 2, under a purpose that names the module, the entity, the property and the record's id, so a value copied to another row cannot be read there. The module registers its secret storage and each such column for re-encryption, so that an old key of the key ring can be removed.
+- **Lives with the row.** Deleting the row deletes the secret; copying or cloning a row leaves the secret unset.
 
 ## 3. Operations
 
