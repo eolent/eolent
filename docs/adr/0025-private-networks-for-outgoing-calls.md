@@ -9,7 +9,7 @@ rules:
 
 # ADR 0025: Private networks for outgoing calls
 
-- **Status:** Accepted
+- **Status:** Accepted. **Amends [ADR 0021](0021-webhooks-in-and-out.md) decision 5 and rule ADR-0021-R3** for outgoing clients that have an `AllowedNetworks` list, and only for them: every other client, and the webhooks module, keep the check of ADR 0021 unchanged.
 - **Date:** 2026-12-10
 
 ## Context
@@ -27,7 +27,7 @@ rules:
 
 ## Consequences
 
-- [spec/events.md](../../spec/events.md) section 9 gains the rules above (N1 to N7 of the plan), and the conformance suite keeps its check that a subscription to a private address is refused with no list configured.
+- [spec/events.md](../../spec/events.md) section 9 gains the rules above as its rules N1 to N5 (the floor and start-up refusal, the resolved address, pinning and `https`, operator-only configuration, the log line; the exemption for tests is restated there), and the conformance suite keeps its check that a subscription to a private address is refused with no list configured.
 - Both implementations add the option to their outgoing-client package and test the floor, the mapped IPv6 forms and the start-up refusal.
 - A broad range such as `10.0.0.0/8` allows the whole company network, including services that trust the network. That is the operator's decision, and the documentation says so.
 
