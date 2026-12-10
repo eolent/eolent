@@ -64,12 +64,13 @@ describe("permissions", () => {
   });
 
   test("an invitation that names a role id that is no role is 400 at that id", { skip: invitationOff }, async () => {
-    for (const id of ["", "not-a-uuid", randomUUID()]) {
+    const cases = [["", "Eolent.Validation.Invalid"], ["not-a-uuid", "Eolent.Validation.Invalid"], [randomUUID(), "Eolent.Validation.UnknownValue"]];
+    for (const [id, code] of cases) {
       const body = { ...JSON.parse(JSON.stringify(invitation.body).replaceAll("{unique}", randomUUID())), roleIds: [id] };
       const res = await request(cfg, { method: "POST", path: invitation.path, principal: "tenantA", body });
       const p = assertProblem(res, { status: 400, code: "Eolent.Validation" });
       assertValidationItems(p);
-      assert.ok(p.errors.some((e) => e.pointer === "/roleIds/0"), `roleIds ["${id}"]: expected an item for /roleIds/0`);
+      assert.ok(p.errors.some((e) => e.pointer === "/roleIds/0" && e.code === code), `roleIds ["${id}"]: expected a ${code} item for /roleIds/0`);
     }
   });
 });

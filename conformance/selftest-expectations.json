@@ -318,6 +318,9 @@
     "emptyRoleId500": [
       "an invitation that names a role id that is no role is 400 at that id"
     ],
+    "invalidRoleIdAsUnknown": [
+      "an invitation that names a role id that is no role is 400 at that id"
+    ],
     "unknownRoleIdAccepted": [
       "an invitation that names a role id that is no role is 400 at that id"
     ],

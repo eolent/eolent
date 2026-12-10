@@ -393,7 +393,9 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
         if (users && localRoles) {
           // The stub has no roles, so every id named is unknown.
           if (fault === "emptyRoleId500" && namedRoles.includes("")) return problem(500, "Eolent.Internal", "Something went wrong");
-          if (namedRoles.length > 0 && fault !== "unknownRoleIdAccepted") return validation(namedRoles.map((_, i) => ({ code: "Eolent.Validation.UnknownValue", pointer: `/roleIds/${i}` })));
+          const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          const code = (id) => (uuid.test(id) || fault === "invalidRoleIdAsUnknown" ? "Eolent.Validation.UnknownValue" : "Eolent.Validation.Invalid");
+          if (namedRoles.length > 0 && fault !== "unknownRoleIdAccepted") return validation(namedRoles.map((id, i) => ({ code: code(id), pointer: `/roleIds/${i}` })));
         }
         if (managedWrite && fault !== "externalNot409") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
         return json(201, { id: randomUUID(), ...(users ? { email: identityBody?.email } : {}) });
