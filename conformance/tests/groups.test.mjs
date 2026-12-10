@@ -64,6 +64,21 @@ describe("assignments from groups", () => {
     assert.ok(await becomes(await member([], tenantId), permission, false), "a later token without the group must take the administrator role away, even from the last administrator");
   });
 
+  const reporter = g?.administrator?.reportPrincipal;
+  test("a tenant left without an administrator is reported to host operators", { skip: off || (!reporter && "the fixtures have no groups.administrator.reportPrincipal") }, async () => {
+    const permission = cfg.fixtures.resource.permission;
+    const { group, tenantId } = g.administrator;
+    const reported = async () => {
+      const res = await request(cfg, { path: `/api/v1/tenants/${tenantId}`, principal: reporter });
+      assert.equal(res.status, 200, `the tenant read answered ${res.status}: ${res.text.slice(0, 200)}`);
+      return res.json.administrator;
+    };
+    assert.ok(await becomes(await member([group], tenantId), permission, true), "the administrators' group must give the administrator role");
+    assert.equal(await reported(), "active", "a tenant with an active administrator");
+    assert.ok(await becomes(await member([], tenantId), permission, false), "a later token without the group must take the administrator role away");
+    assert.equal(await reported(), "none", "a tenant whose last administrator a group removal took");
+  });
+
   test("a role assigned by hand stays when the group goes", { skip: off || (!g?.handAssigned && "the fixtures have no groups.handAssigned") }, async () => {
     const permission = g.role.permission;
     const hand = (groups) => groupToken(cfg, { subject: g.handAssigned.subject, tenantId: tenantA, groups });

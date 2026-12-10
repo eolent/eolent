@@ -87,7 +87,11 @@
           "type": "object",
           "required": ["group", "tenantId"],
           "additionalProperties": false,
-          "properties": { "group": { "type": "string", "minLength": 1 }, "tenantId": { "type": "string", "format": "uuid" } }
+          "properties": {
+            "group": { "type": "string", "minLength": 1 },
+            "tenantId": { "type": "string", "format": "uuid" },
+            "reportPrincipal": { "description": "Optional: the name, in principals, of a host principal that may read tenantId at GET /api/v1/tenants/{tenantId}. With it the suite checks the tenant's administrator property: active while the group gives the role, none after the removal.", "type": "string", "minLength": 1 }
+          }
         },
         "handAssigned": {
           "description": "Optional: a user of tenant A who holds the role of groups.role by an assignment by hand.",
