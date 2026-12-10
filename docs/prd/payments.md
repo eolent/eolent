@@ -49,7 +49,7 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 - **P3.** A **refund** gives back at most the original payment's amount minus its earlier refunds that are not reversed. It has its own method, channel and `paidAt` (a cash payment can be refunded by transfer) and the original's currency, invoice and seller. A reversed payment cannot be refunded.
 - **P4.** An invoice may be overpaid; the balance shows it.
 - **P5.** The state of a balance is `unpaid` when the sum is zero and the grand total is not, `partlyPaid` when the sum is between zero and the grand total, `paid` when it equals the grand total (so an invoice with a total of zero is paid) and `overpaid` when it is above.
-- **P6.** Every confirmed invoice has a balance, also one confirmed before the module was installed: with no payment it is what P5 says for a sum of zero.
+- **P6.** An invoice confirmed while the module is installed has a balance from its confirmation. One confirmed before has **no balance until a record is made for it** (B2): until then it has no state, which is not `unpaid`. From then on its balance follows P5 for the sum of its records.
 - **P7.** When an invoice is confirmed with `paidAtConfirmation` ([Invoicing](invoicing.md), I14) and its grand total is above zero, the module records one payment of the grand total: the method of the invoice, channel `inPerson`, `paidAt` the confirmation time. The record is marked as recorded at confirmation, and there is **at most one such record per invoice**, enforced by a unique constraint in the database: a redelivered event records nothing more, also after that record was reversed.
 - **P8.** Every record publishes exactly one event, recorded in the same unit of work: `payments.payment.received`, `.refunded` or `.reversed` by kind.
 
@@ -103,7 +103,7 @@ All permissions follow the [permission contract](../../spec/permissions.md).
 | `payments.payment.refunded` | the same, with the original payment's id |
 | `payments.payment.reversed` | the same, with the original record's id |
 | `payments.invoice.balance-changed` | invoice id, state (`unpaid`, `partlyPaid`, `paid`, `overpaid`; Invoicing has no `overpaid`, B2), grand total, sum paid, outstanding, currency, version |
-| `payments.invoice.paid` | invoice id and number, seller, grand total, sum paid, currency, `paidAt` of the payment that completed it |
+| `payments.invoice.paid` | invoice id and number, seller, grand total, sum paid, currency, and the id, kind and `paidAt` of the record that moved the balance into `paid` or `overpaid` (usually a payment; for the reversal of a refund, `paidAt` is the time of that correction) |
 
 Amounts in events are **signed** as in section 3: a consumer that adds up the amounts of the records of an invoice gets the sum paid.
 
