@@ -134,7 +134,7 @@ All operations are tenant-scoped, under `/api/v1`, and follow the [API conventio
 
 The three `POST` operations require `Idempotency-Key` (R4). A balance's `id` is the invoice's id. An invoice with no balance (P6) is not in the list, and reading it answers `404`.
 
-The channel defaults (H1, H2) are tenant settings of type `string`, one per method, named `Payments.DefaultChannel.<Method>` (for example `Payments.DefaultChannel.BankTransfer`), with the value `inPerson`, `remote`, `postalCollection` or `none`. The declared default is `inPerson` for `Cash`, `remote` for `BankTransfer` and `none` for every other method.
+The channel defaults (H1, H2) are settings of type `string` and scope `tenant`, one per method, named `Payments.DefaultChannel.<Method>` (for example `Payments.DefaultChannel.BankTransfer`), with the value `inPerson`, `remote`, `postalCollection` or `none`. The declared default is `inPerson` for `Cash`, `remote` for `BankTransfer` and `none` for every other method. The settings contract checks only the type of a value, so the module reads **any other value as `none`**: a mistyped value is never recorded as a channel, and a request without a channel is refused (H1).
 
 ## 10. Decisions of the design
 
