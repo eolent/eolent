@@ -38,7 +38,7 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 ### Recording
 
 - **R1.** A user records a payment with a seller, method, channel, `paidAt`, amount and currency, with or without an invoice. The amount is greater than zero and has no more decimals than its currency. Without an invoice the seller is an active seller of Invoicing.
-- **R2.** `paidAt` is when the money was received, or when the payment order was given if that was earlier (a card or a QR payment). It carries an offset, may be in the past, and is never more than five minutes in the future.
+- **R2.** `paidAt` is when the money was received, or when the payment order was given if that was earlier (a card or a QR payment). A request gives it with any offset, and it is returned in UTC, as the [API conventions](../../spec/api-conventions.md) have timestamps; it may be in the past, and is never more than five minutes in the future.
 - **R3.** The amount in the accounting currency is `amount × the invoice's conversion rate`, rounded half away from zero to that currency's decimals. For a payment without an invoice in another currency than the seller's accounting currency, the caller states it.
 - **R4.** Recording a payment, a refund or a reversal requires an `Idempotency-Key`, as the [API conventions](../../spec/api-conventions.md) define: a repeat returns the first record and creates nothing.
 
@@ -56,7 +56,7 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 ### Channel
 
 - **H1.** The channel is required on every record. When a request leaves it out, the default of the method applies: `cash` is `inPerson`, `bankTransfer` is `remote`, and the other methods have **no default**, so the request is refused. A record made by P7 is always `inPerson`, and a reversal has the original's channel (P2).
-- **H2.** The tenant administrator can change the default of a method, or remove it. A change applies to later records only.
+- **H2.** The tenant administrator can change the default of a method, or remove it, with the settings of section 9. A change applies to later records only.
 - **H3.** A screen asks for the channel whenever there is no default, in words a person understands: paid on the spot, paid remotely, or collected by the post (for cash on delivery).
 
 ### Balance and Invoicing
@@ -93,17 +93,20 @@ All permissions follow the [permission contract](../../spec/permissions.md).
 | `Payments.Payments.Record` | record a payment |
 | `Payments.Payments.Refund` | record a refund |
 | `Payments.Payments.Reverse` | cancel a record made by mistake |
-| `Payments.Settings.Manage` | change the channel defaults |
+
+The channel defaults are declared settings, so changing them takes the permission of the [settings contract](../../spec/settings.md).
 
 ## 7. Events
 
-| Event | Data |
+| Event | `data` |
 |---|---|
-| `payments.payment.received` | the record's id, seller, invoice id and number (if any), kind, method, channel, `paidAt`, amount, currency, accounting amount and currency, location, register and receipt codes |
-| `payments.payment.refunded` | the same, with the original payment's id |
-| `payments.payment.reversed` | the same, with the original record's id |
-| `payments.invoice.balance-changed` | invoice id, state (`unpaid`, `partlyPaid`, `paid`, `overpaid`; Invoicing has no `overpaid`, B2), grand total, sum paid, outstanding, currency, version |
-| `payments.invoice.paid` | invoice id and number, seller, grand total, sum paid, currency, and the id, kind and `paidAt` of the record that moved the balance into `paid` or `overpaid` (usually a payment; for the reversal of a refund, `paidAt` is the time of that correction) |
+| `payments.payment.received` | `paymentId`, `sellerId`, `invoiceId`, `invoiceNumber`, `kind`, `method`, `channel`, `paidAt`, `amount`, `currency`, `accountingAmount`, `accountingCurrency`, `locationCode`, `registerCode`, `receiptNumber`, `recordedAtConfirmation` |
+| `payments.payment.refunded` | the same, and `originalPaymentId` |
+| `payments.payment.reversed` | the same, and `originalPaymentId` |
+| `payments.invoice.balance-changed` | `invoiceId`, `state` (`unpaid`, `partlyPaid`, `paid`, `overpaid`; Invoicing has no `overpaid`, B2), `grandTotal`, `paidAmount`, `outstanding`, `currency`, `version` |
+| `payments.invoice.paid` | `invoiceId`, `invoiceNumber`, `sellerId`, `grandTotal`, `paidAmount`, `currency`, and the `paymentId`, `kind` and `paidAt` of the record that moved the balance into `paid` or `overpaid` (usually a payment; for the reversal of a refund, `paidAt` is the time of that correction) |
+
+An optional value that is absent (`invoiceId`, the three codes) is omitted.
 
 Amounts in events are **signed** as in section 3: a consumer that adds up the amounts of the records of an invoice gets the sum paid.
 
@@ -117,25 +120,40 @@ Amounts in events are **signed** as in section 3: a consumer that adds up the am
 - Credit notes: a refund is money given back, not a correcting document.
 - Any country's fiscal registration. It is a module of its own that consumes the events.
 
-## 9. Decisions of the design
+## 9. Operations and settings
+
+All operations are tenant-scoped, under `/api/v1`, and follow the [API conventions](../../spec/api-conventions.md).
+
+| Operation | Method and path | Permission |
+|---|---|---|
+| List and read records | `GET /payments`, `GET /payments/{paymentId}` | `Payments.Payments.Read` |
+| Record a payment | `POST /payments` with `sellerId`, `method`, `paidAt`, `amount`, `currency` and optionally `invoiceId`, `channel`, `accountingAmount`, `locationCode`, `registerCode`, `receiptNumber`, `note` | `Payments.Payments.Record` |
+| Refund a payment | `POST /payments/{paymentId}/refunds` with `method`, `paidAt`, `amount` and optionally `channel`, `locationCode`, `registerCode`, `receiptNumber`, `note` | `Payments.Payments.Refund` |
+| Reverse a payment or a refund | `POST /payments/{paymentId}/actions/reverse` with `paidAt` and optionally `note`; answers with the reversal | `Payments.Payments.Reverse` |
+| Read balances | `GET /payment-balances` (`filter[invoiceId]`, `filter[state]`), `GET /payment-balances/{invoiceId}` | `Payments.Payments.Read` |
+
+The three `POST` operations require `Idempotency-Key` (R4). A balance's `id` is the invoice's id. An invoice with no balance (P6) is not in the list, and reading it answers `404`.
+
+The channel defaults (H1, H2) are tenant settings of type `string`, one per method, named `Payments.DefaultChannel.<Method>` (for example `Payments.DefaultChannel.BankTransfer`), with the value `inPerson`, `remote`, `postalCollection` or `none`. The declared default is `inPerson` for `Cash`, `remote` for `BankTransfer` and `none` for every other method.
+
+## 10. Decisions of the design
 
 1. **Immutable records.** A correction is a reversal, so the history of what was received is complete.
 2. **The balance is kept here, the paid state is also on the invoice.** Invoicing shows it without depending on this module (B2).
 3. **The channel is a stated fact.** It is never guessed from a method that cannot tell it (H1).
 
-## 10. Open questions
+## 11. Open questions
 
-- The write of Invoicing K3 is the first write that a module's Contracts offer; [ADR 0009](../adr/0009-cross-module-references.md) describes lookups and events. The module changes only its own data, but the ADR is amended to allow it before K3 is built.
 - Invoicing's Contracts offer no lookup of a seller yet; R1 and R3 need one ([Invoicing](invoicing.md), K4, added with this document).
 - Whether the payment state can be set in the same transaction as the payment when both modules share one host and database is to be measured in the build. Delivery through the outbox (B2) is correct either way.
 
-## 11. Enforced by
+## 12. Enforced by
 
-The module does not exist yet, so every check below is **planned, not running**. A requirement that is not listed has **no check yet**.
+The module does not exist yet, so every check below is **planned, not running**. The tests are in the module's repository, each tagged with the requirement it proves, and `scripts/requirements-check.mjs` runs there with `--fail-on-missing` ([how](README.md)). The hub's conformance suite has no tests for add-on modules. A requirement that is not listed has **no check yet**.
 
 | Requirement | Check |
 |---|---|
-| P1 to P8, R4 | Conformance tests against a sample application, and domain tests |
+| P1 to P8, R4 | Domain tests, and HTTP tests of the module on PostgreSQL and SQL Server |
 | R1 to R3, H1, H2 | Domain and acceptance tests |
 | X1 | A contract test with two writers, on PostgreSQL and SQL Server |
 | B1, B2, K1, K2 | Acceptance tests of the events, of repeated and reordered delivery, and of the Contracts |
