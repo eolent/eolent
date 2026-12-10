@@ -45,6 +45,7 @@
   "secretSettings": { "name": "Conformance.Register.ApiKey" },
   "webhooks": { "eventType": "widgets.widget.created", "privateUrl": "http://169.254.169.254/latest/meta-data" },
   "incomingWebhooks": { "path": "/hooks/conformance/alpha", "secretEnv": "EOLENT_INCOMING_WEBHOOK_SECRET", "effectPath": "/api/v1/widgets?filter[name]={marker}" },
+  "userInvitation": { "path": "/api/v1/users", "body": { "email": "{unique}@alpha.example" } },
   "deployment": {
     "tenancy": "multi",
     "hostOnlyPaths": ["/api/v1/tenants"],
