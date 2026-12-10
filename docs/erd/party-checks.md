@@ -50,7 +50,7 @@ Indexes: `(tenantId, companyId, provider, checkedAt)` for the last result of a c
 
 ## 4. Rules of the application
 
-- The **state** of a company with a provider is its newest row. The event `party-checks.check.invalidated` is published when a new `invalid` row follows a newest `valid` row for the same company, provider and number, in the same unit of work as the row (R4).
+- The **state** of a company with a provider is its newest row. The event `party-checks.check.invalidated` is published when a new `invalid` row follows a `valid` row as the latest row **that is not `unavailable`** for the same company, provider and number, in the same unit of work as the row (R4).
 - A number that changed starts a new state: the old rows stay as history.
 - **Erasure:** on `parties.company.erased` the module clears `number`, `registerName`, `registerAddress` and `error` of that company's rows (R5): for a sole trader a VAT or registration number identifies a person, and Parties clears the company's own numbers the same way. The module subscribes to this event besides `created` and `updated`.
 - **Deactivated and erased companies** are never checked: an event handler, *Check now* and both jobs read the company's state through the Parties Contracts first and skip it (R5), so no subscription to `deactivated` or `reactivated` is needed.

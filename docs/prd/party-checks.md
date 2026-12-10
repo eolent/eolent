@@ -30,7 +30,7 @@ Before a company is invoiced or paid, its VAT number and its registration should
 
 ### When a check runs
 
-- **W1.** Creating a company with a tax or registration number, and changing either number, **queues** a check for each provider that applies, after the company is saved.
+- **W1.** Creating a company with a tax or registration number, and changing either number, **queues** a check for each provider that applies and that the tenant has switched on (S1), after the company is saved.
 - **W2.** `vies` applies to a company with a tax number whose country prefix (or `country`) is an EU member state; `ares` applies to a Czech registration number.
 - **W3.** A company can be checked on demand by a person with the permission (*Check now*).
 - **W4.** A job (`PartyChecks.Retry`, `perTenant`, hourly) checks again every company whose last result is `unavailable`, with the provider's backoff, skipping companies that are deactivated or erased (R5).
@@ -41,7 +41,7 @@ Before a company is invoiced or paid, its VAT number and its registration should
 - **R1.** Every check stores the company, the provider, the number checked, the time, the result and, when the register gives them, the name and address it returned.
 - **R2.** The company screen shows the last result per provider with its time and the register's name and address.
 - **R3.** A user can list the checks of the tenant with a filter on the result.
-- **R4.** A change from `valid` to `invalid` for a company and provider publishes `party-checks.check.invalidated` **once**; `unavailable` never changes a `valid` into an event.
+- **R4.** A change from `valid` to `invalid` for a company, provider and number publishes `party-checks.check.invalidated` **once**. `unavailable` results are not a change: they publish nothing and are looked past, so `valid`, `unavailable`, `invalid` publishes the event.
 - **R5.** No check of a company that is erased or deactivated is started, by an event, a person or a job: before any call the module reads the company's state through the Parties Contracts. Erasing a company removes the checked number, the register's name and address and the error text from its checks.
 
 ### Never blocking
@@ -52,7 +52,7 @@ Before a company is invoiced or paid, its VAT number and its registration should
 
 ### Settings
 
-- **S1.** `PartyChecks.Providers` (tenant, string, comma-separated, see [open questions](#10-open-questions) for its default) lists the providers a tenant uses; an empty value switches all calls off, including the retry job's.
+- **S1.** `PartyChecks.Providers` (tenant, string, comma-separated) lists the providers a tenant uses; its declared default is **empty** until the terms are read (see [open questions](#10-open-questions)), then `vies,ares` if they allow it. An empty value, set or by default, switches all calls off, including the retry job's: nothing is queued.
 - **S2.** `PartyChecks.Recheck.Enabled` (boolean, default `false`) and `PartyChecks.Recheck.Days` (integer, default 30).
 - **S3.** The base address of each register is a setting of the deployment.
 
@@ -95,7 +95,7 @@ From the integrations plan (IQ1 to IQ11, 2026-12-07) and the build plan of the s
 
 1. **VIES terms and limits.** Read on 2026-12-08: `GET https://ec.europa.eu/taxation_customs/vies/rest-api/ms/{country}/vat/{number}` answers JSON with `isValid`, `name`, `address`, `requestDate` and `userError`. The usage terms and any rate limit **could not be read by a program** (their pages render only in a browser).
 2. **ARES terms and limits.** `GET https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/{ico}` answers JSON (`ico`, `obchodniJmeno`, `dic`, `sidlo`); an unknown IČO is `404`. The terms could not be read for the same reason.
-3. **Defaults until a person has read both.** Re-checks are off (S2). **A person reads both terms in a browser before the first release of the module**, as an item of that release's checklist; the default of `PartyChecks.Providers` is `vies,ares` only when the terms allow lookups on create and change, and empty otherwise.
+3. **Defaults until a person has read both.** Re-checks are off (S2). **A person reads both terms in a browser before the first release of the module**, as an item of that release's checklist; only when the terms allow lookups on create and change does that release set the declared default of `PartyChecks.Providers` to `vies,ares`.
 
 ## 11. Enforced by
 

@@ -58,7 +58,7 @@ Indexes: unique `(tenantId, date, source, currency)` (L3: the natural key a load
 
 Primary key `(source, requestedDate)` (L7). No `tenantId`: a run in a tenant's context reads and writes it without breaking fail closed, because it holds no tenant data ([spec/tenancy.md](../../spec/tenancy.md) section 4 is about tenant-scoped data). The first run that fetches inserts the row; a run that loses the insert reads the stored one, so two instances that fetch at the same moment cost one extra call at most.
 
-A body whose publication date is not the requested one is stored **only when the requested date is not a working day of the source** (then the previous list is the answer for that day). On a working day it is not stored, so the next attempt fetches again (L5). Old rows may be pruned after a configured period; the rates are already copied into the tenants' tables.
+A body whose publication date is not the requested one is stored **only when the requested date is not a working day of the source** (then the previous list is the answer for that day). On a working day it is not stored, so the next attempt fetches again (L5), for each tenant's run until the list is published (L7). Old rows may be pruned after a configured period; the rates are already copied into the tenants' tables.
 
 ## 4. Lookups
 
