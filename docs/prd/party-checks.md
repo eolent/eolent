@@ -48,7 +48,7 @@ Before a company is invoiced or paid, its VAT number and its registration should
 
 - **N1.** An outage, timeout, rate limit or malformed answer of a register is stored as `unavailable` and **never fails** creating or changing a company; the retry job tries again.
 - **N2.** The check runs outside the request that saved the company, and nothing it does is thrown back into Parties.
-- **N3.** Registers are called with timeouts, retries of safe calls only and a circuit breaker per register (the outgoing call convention); VIES's `MS_UNAVAILABLE` answer is `unavailable`, not `invalid`.
+- **N3.** Registers are called with timeouts, retries of safe calls only and a circuit breaker per register (the outgoing call convention); VIES's `MS_UNAVAILABLE` answer is `unavailable`, not `invalid`. What the register **answers** is a result, not a failure: ARES's `404` for an unknown IČO is `invalid`, like VIES's `isValid` false. `unavailable` is only for transport failures, timeouts, rate limits, `5xx` answers, malformed bodies and `MS_UNAVAILABLE`.
 
 ### Settings
 
@@ -110,5 +110,5 @@ Each test is tagged with the requirement it proves. Recorded answers (valid, inv
 | R1 | A test of each recorded answer |
 | R4 | A `valid` then `invalid` recording publishes the event once |
 | R5 | Tests with an erased and a deactivated company: no call, and the erased columns are empty |
-| N1, N3 | Tests with a timeout, a `5xx`, a malformed body and `MS_UNAVAILABLE` |
+| N1, N3 | Tests with a timeout, a `5xx`, a malformed body and `MS_UNAVAILABLE` stored as `unavailable`, and an unknown IČO `404` stored as `invalid` and not retried |
 | S1, S3 | Tests of the empty setting (no call) and the base address |
