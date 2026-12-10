@@ -10,7 +10,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SOURCE_EXTENSIONS = new Set([".cs", ".ts", ".tsx", ".js", ".mjs"]);
+const SOURCE_EXTENSIONS = new Set([".cs", ".ts", ".tsx", ".js", ".mjs", ".kt"]);
 const SKIP_FOLDERS = new Set(["node_modules", "bin", "obj", ".git", "dist"]);
 
 /** The requirement ids of a PRD: the bold ids that start a list item in "## 4. Requirements". */
