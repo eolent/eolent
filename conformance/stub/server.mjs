@@ -520,5 +520,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     return i === -1 ? undefined : process.argv[i + 1];
   };
   const port = Number(arg("--port") ?? 8080);
-  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), single: process.argv.includes("--single"), permissionServiceUrl: arg("--permission-service"), webhookAllow: process.argv.flatMap((a, i) => (process.argv[i - 1] === "--webhook-allow" ? [a] : [])) }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
+  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), single: process.argv.includes("--single"), localRoles: process.argv.includes("--local-roles"), permissionServiceUrl: arg("--permission-service"), webhookAllow: process.argv.flatMap((a, i) => (process.argv[i - 1] === "--webhook-allow" ? [a] : [])) }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
 }
