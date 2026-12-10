@@ -19,6 +19,8 @@ erDiagram
         text result
         text registerName
         text registerAddress
+        text error
+        timestamp createdAt
     }
 ```
 
@@ -36,7 +38,7 @@ The platform's usual columns: `id` (uuid, time-ordered), `tenantId` (first in ev
 |---|---|---|---|
 | `companyId` | uuid | no | The company in Parties |
 | `provider` | text(10) | no | `vies` or `ares` |
-| `number` | text(50) | no | The number that was checked, as sent |
+| `number` | text(50) | yes | The number that was checked, as sent; null only after the company was erased |
 | `checkedAt` | timestamp (UTC) | no | |
 | `result` | text(12) | no | `valid`, `invalid`, `unavailable` |
 | `registerName` | text(500) | yes | As returned |
@@ -50,5 +52,6 @@ Indexes: `(tenantId, companyId, provider, checkedAt)` for the last result of a c
 
 - The **state** of a company with a provider is its newest row. The event `party-checks.check.invalidated` is published when a new `invalid` row follows a newest `valid` row for the same company, provider and number, in the same unit of work as the row (R4).
 - A number that changed starts a new state: the old rows stay as history.
-- **Erasure:** on `parties.company.erased` the module clears `registerName`, `registerAddress` and `error` of that company's rows (R5). The module subscribes to this event besides `created` and `updated`.
+- **Erasure:** on `parties.company.erased` the module clears `number`, `registerName`, `registerAddress` and `error` of that company's rows (R5): for a sole trader a VAT or registration number identifies a person, and Parties clears the company's own numbers the same way. The module subscribes to this event besides `created` and `updated`.
+- **Deactivated and erased companies** are never checked: an event handler, *Check now* and both jobs read the company's state through the Parties Contracts first and skip it (R5), so no subscription to `deactivated` or `reactivated` is needed.
 - Old rows may be pruned after a configured period, keeping the newest row of each company and provider.
