@@ -30,7 +30,7 @@
 //   localization: noContentLanguage, wrongResourcesCulture
 //   audit:        noAudit, noDeniedAudit, noSwitchAudit, auditLeakAcrossTenants, auditWritable, wrongTraceId
 //   groups:       groupsIgnored, groupsNoRemoval, groupsAbsentRemoves, groupsOlderTokenWins, groupsLastAdminKept,
-//                 groupsHandAssignmentRemoved, groupsHostFromTenant, groupsNoAudit
+//                 groupsHandAssignmentRemoved, groupsHostFromTenant, groupsNoAudit, groupsNoAdministratorReport
 //   external:     externalNot409, external409BeforeForbidden, externalInvitationWithoutRoles409,
 //                 externalRemovalIgnored, externalOutagePasses
 //   shop:         see shop.mjs (the imported module, bound to tenant A)
@@ -72,7 +72,7 @@ export const TOKENS = {
   "token-b": { id: "3d5f7b91-2a4c-4e6d-9f8b-0c1d2e3f4051", tenant: TENANT_B, permissions: ALL },
   "token-a-limited": { id: "4e608ca2-3b5d-4f7e-8a9c-1d2e3f405162", tenant: TENANT_A, permissions: [] },
   // Host principals hold host permissions only (spec/permissions.md), never the collection's or the audit log's.
-  "token-host": { id: "5f719db3-4c6e-408f-9bad-2e3f40516273", tenant: null, level: "host", permissions: [...JOBS_HOST_PERMISSIONS, ...SETTINGS_HOST_PERMISSIONS, ...WEBHOOKS_HOST_PERMISSIONS] },
+  "token-host": { id: "5f719db3-4c6e-408f-9bad-2e3f40516273", tenant: null, level: "host", permissions: ["Tenants.Tenants.Read", ...JOBS_HOST_PERMISSIONS, ...SETTINGS_HOST_PERMISSIONS, ...WEBHOOKS_HOST_PERMISSIONS] },
   "token-host-switch": { id: "60822ec4-5d7f-4190-8cbe-3f4051627384", tenant: null, level: "host", switch: true, permissions: ["Tenants.Tenants.Switch"] },
   // A user of tenant A whose grants come from the permission service.
   "token-external": { id: "71933fd5-6e80-41a1-9dcf-405162738495", tenant: TENANT_A, external: "conformance-external-member", permissions: [] },
@@ -209,6 +209,7 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
       const resources = /^\/api\/v1\/localization\/resources\/([^/]+)$/.exec(path);
       // A host operation: a single deployment has no host principals and does not serve it.
       const tenantsList = path === "/api/v1/tenants" && (!single || fault === "singleHostOnlyServed");
+      const tenantItem = !single && /^\/api\/v1\/tenants\/([^/]+)$/.exec(path)?.[1];
       const roles = path === "/api/v1/roles";
       const users = path === "/api/v1/users";
 
@@ -270,7 +271,7 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
         });
       }
 
-      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !roles && !users && !shopPath && !jobsPath && !settingsPath && !webhooksPath) return problem(404, "Eolent.NotFound", "Not found");
+      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !roles && !users && !shopPath && !jobsPath && !settingsPath && !webhooksPath) return problem(404, "Eolent.NotFound", "Not found");
       const allowed = shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
       if (!allowed.includes(req.method)) {
         return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, fault === "no405Allow" ? {} : { allow: allowed.join(", ") });
@@ -289,6 +290,16 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
         const permissions = permissionServiceUrl ? await fromSource(principal.external) : null;
         if (permissions === null) return problem(503, "Eolent.Unavailable", "Service unavailable", {}, { "retry-after": "2" });
         principal = { ...principal, permissions };
+      }
+
+      // One tenant, with the report of its administrator (spec/permissions.md, section 2).
+      if (tenantItem) {
+        if (principal.tenant !== null || !principal.permissions.includes("Tenants.Tenants.Read")) return problem(403, "Eolent.Forbidden", "Forbidden");
+        if (![TENANT_A, TENANT_B, TENANT_C].includes(tenantItem)) return problem(404, "Eolent.NotFound", "Not found");
+        const held = [...assignments].some(([key, st]) => key.startsWith(`${tenantItem}|`) && [...st.external, ...st.hand].includes("administrator"));
+        // Tenants A and B have the principals of the fixtures' tokens as their administrators.
+        const administrator = held || tenantItem !== TENANT_C ? "active" : "none";
+        return json(200, { id: tenantItem, status: "active", ...(fault === "groupsNoAdministratorReport" ? {} : { administrator }) });
       }
 
       // A host operation (tenancy none): only a host principal with the host permission.

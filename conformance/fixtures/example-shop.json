@@ -22,7 +22,7 @@
   "groups": {
     "member": { "subject": "conformance-group-member" },
     "role": { "group": "conformance-readers", "permission": "Widgets.Widgets.Read" },
-    "administrator": { "group": "conformance-admins", "tenantId": "d3e5f7a9-2b4c-4d6e-8f0a-1b2c3d4e5f60" },
+    "administrator": { "group": "conformance-admins", "tenantId": "d3e5f7a9-2b4c-4d6e-8f0a-1b2c3d4e5f60", "reportPrincipal": "host" },
     "handAssigned": { "subject": "conformance-hand-member" },
     "host": { "group": "conformance-host-operators", "probePath": "/api/v1/tenants" }
   },
