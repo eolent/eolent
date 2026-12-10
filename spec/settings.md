@@ -29,8 +29,9 @@ A module whose data holds a secret per row (a password per source system, a toke
 
 - **Written, never read.** The value is accepted on a write and never returned by a read, a list, a search or an export. A read shows `isSet` or the time it was set.
 - **Never recorded.** It MUST NOT appear in an audit entry (the property is recorded with `redacted` `true`: it is listed in the entity's `sensitiveProperties` and named by the rule in the [audit log contract](audit.md), section 5), in an event's `data`, a log, a trace or an exception message.
-- **Stored protected.** With the secret protector of section 2, under a purpose that names the module, the entity, the property and the record's id, so a value copied to another row cannot be read there. The module registers its secret storage and each such column for re-encryption, so that an old key of the key ring can be removed.
-- **Lives with the row.** Deleting the row deletes the secret; copying or cloning a row leaves the secret unset.
+- **Stored protected.** With the secret protector of section 2, under a purpose that names the module, the entity, the property and the record's id, so a value written under the record purpose and copied to another row cannot be read there. Rows still written under a legacy purpose (a module that moves to the record purpose) are read under it until the module's re-encryption has rewritten them and the fallback is removed ([ADR 0026](../docs/adr/0026-secrets-that-belong-to-a-record.md) Consequences); the guarantee holds for a row only after that. The module registers its secret storage and each such column for re-encryption, so that an old key of the key ring can be removed.
+- **Like a secret setting.** The value is a runtime value, never a manifest value, has no default, and an empty string is `400 Eolent.Validation` (section 2).
+- **Lives with the row.** Deleting the row deletes the secret (a soft-deleted row keeps it until it is purged, and a restore needs no new one; an entity that never restores clears it on soft delete); copying or cloning a row leaves the secret unset.
 
 ## 3. Operations
 
