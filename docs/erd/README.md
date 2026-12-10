@@ -6,3 +6,5 @@ An ERD states **which data a module keeps and which rules the database itself en
 |---|---|---|
 | [Parties](parties.md) | `parties` | [Parties](../prd/parties.md) |
 | [Invoicing](invoicing.md) | `invoicing` | [Invoicing](../prd/invoicing.md) |
+| [Rates](rates.md) | `rates` | [Rates](../prd/rates.md) |
+| [Party checks](party-checks.md) | `party-checks` | [Party checks](../prd/party-checks.md) |
