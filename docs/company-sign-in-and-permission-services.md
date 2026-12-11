@@ -107,3 +107,20 @@ Eolent does not accept one shared key together with a user id that the calling s
 - Both stacks' sample hosts sign tokens of a test identity provider with groups, so you can try section 5 without any external service.
 - The hub's conformance suite has a small permission service (`conformance/permission-service`) that you can point the application at to try section 6: it answers the application's checks and you change its answers over HTTP. It has no authentication; use it on your own machine only.
 - The React kit's end-to-end tests include a minimal test proxy (`e2e/test-proxy.ts` in `eolent-react`) that shows the same-origin arrangement of section 3.
+
+## 10. Checking that the mapping matches
+
+A mapping that matches nothing grants nothing and says nothing: a group that was renamed, a typo in a role name, a resource or verb that your permission service never allows. The application keeps a short record of what it has seen, so a host operator can check the mapping against the real tokens. It is the host operation `GET /api/v1/group-mapping` (`identityGroupMappingGet`), read only, and it needs the host permission `Identity.GroupMapping.Read` (the host administrator holds it; give it to an operator by a host role). The reference is [the permission contract](../spec/permissions.md) section 2, "Checking the mapping".
+
+What it shows, for the last 90 days:
+
+- **Each row of the mapping**: how many users hold the role from it now, how many active tenants lack a role of that name (the mapping skips it there), and when a token last carried the group. A row with no `lastSeenAt` has matched nothing in the window.
+- **Groups no row maps**: names that tokens carried and nothing maps, the most recent first (at most 200). A group you meant to map is usually here, spelled a little differently from the row.
+- **Tokens without the groups claim**: how many arrived without the claim while the mapping is on, and when the last one did. Section 5's "absent is not empty" is why this number should stay at zero.
+- **Rows of a permission service (section 6)**: for each row, how many times the service was asked and when it last allowed it. A row with no `lastAllowedAt` was never allowed: look for a misspelled resource or verb. The service answers yes or no to the application's questions only, so a name the service knows and no row asks about cannot show here; compare the mapping with your service's own list.
+
+Things to know:
+
+- **The numbers are lower bounds.** Recording happens in the background and writes at most once per name every five minutes per instance, so a count is never more than what was seen, and a time may be up to five minutes late. A first sighting shows within about a minute.
+- **It records names and times only**, never a person, a tenant or a token. A group name can still be business information, so do not name groups after people.
+- **It starts when the mapping starts**: `since` says when recording began and does not move. Read it a few days after turning the mapping on, not at once.
