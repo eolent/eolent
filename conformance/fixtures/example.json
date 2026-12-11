@@ -23,6 +23,7 @@
     "member": { "subject": "conformance-group-member" },
     "role": { "group": "conformance-readers", "permission": "Widgets.Widgets.Read" },
     "administrator": { "group": "conformance-admins", "tenantId": "d3e5f7a9-2b4c-4d6e-8f0a-1b2c3d4e5f60", "reportPrincipal": "host" },
+    "mappingReport": { "principal": "host" },
     "handAssigned": { "subject": "conformance-hand-member" },
     "host": { "group": "conformance-host-operators", "probePath": "/api/v1/tenants" }
   },
@@ -33,7 +34,8 @@
       "withRoles": { "email": "{unique}@alpha.example", "roleIds": ["0f0e0d0c-0b0a-4908-8706-050403020100"] },
       "withoutRoles": { "email": "{unique}@alpha.example" }
     },
-    "source": { "tokenEnv": "EOLENT_TOKEN_EXTERNAL", "subject": "conformance-external-member", "resource": "widgets", "verb": "create", "permission": "Widgets.Widgets.Create" }
+    "source": { "tokenEnv": "EOLENT_TOKEN_EXTERNAL", "subject": "conformance-external-member", "resource": "widgets", "verb": "create", "permission": "Widgets.Widgets.Create" },
+    "reportPrincipal": "host"
   },
   "jobs": {
     "succeeds": "Conformance.Jobs.Touch",

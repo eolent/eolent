@@ -74,6 +74,26 @@ describe("external grants", () => {
       assert.ok(Date.now() - removed <= 60000 + 2000, `the removal took ${Date.now() - removed} ms, more than 60 seconds`);
     });
 
+    // The report of the mapping (spec/permissions.md, section 2, Checking the mapping): the row of the source's resource
+    // and verb shows when the source last allowed it, absent for a row the source never allowed.
+    const reporter = x?.reportPrincipal;
+    test("the report of the mapping shows when the source last allowed a row", { skip: sourceOff || (!reporter && "the fixtures have no externalGrants.reportPrincipal") }, async () => {
+      await control("allow", question());
+      assert.ok(await waitFor(cfg, holds, { intervalMs: 500, waitMs: cfg.grantsWaitMs }), "a permission allowed at the source must be held");
+      let row;
+      assert.ok(
+        await waitFor(cfg, async () => {
+          const res = await request(cfg, { path: "/api/v1/group-mapping", principal: reporter });
+          assert.equal(res.status, 200, `the report answered ${res.status}: ${res.text.slice(0, 200)}`);
+          row = res.json.externalGrants?.find((r) => r.resource === source.resource && r.verb === source.verb);
+          return row?.lastAllowedAt !== undefined;
+        }, { intervalMs: 500, waitMs: cfg.grantsWaitMs }),
+        "the row of the source's resource and verb must show lastAllowedAt once the source has allowed it"
+      );
+      assert.ok(row.answers >= 1 && row.grants.includes(source.permission), "the row has its answers and the permissions it grants");
+      assert.ok(Number.isFinite(Date.parse(row.lastAllowedAt)), "lastAllowedAt is a date-time");
+    });
+
     test("a source that cannot answer gives 503 Unavailable, never a pass", { skip: sourceOff }, async () => {
       // The request needs the permission; while a fresh answer is cached it may still pass, after that it must be 503:
       // neither a pass nor a 403, because the source has not said no.

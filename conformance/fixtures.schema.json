@@ -93,6 +93,13 @@
             "reportPrincipal": { "description": "Optional: the name, in principals, of a host principal that may read tenantId at GET /api/v1/tenants/{tenantId}. Naming it says that the deployment serves the property, so an absent one fails. With it the suite checks the tenant's administrator property: active while the group gives the role, none after the removal.", "type": "string", "minLength": 1 }
           }
         },
+        "mappingReport": {
+          "description": "Optional: the report of the mapping, GET /api/v1/group-mapping (spec/permissions.md, section 2, Checking the mapping). Naming it says that the deployment serves it, so an absent one fails.",
+          "type": "object",
+          "required": ["principal"],
+          "additionalProperties": false,
+          "properties": { "principal": { "description": "The name, in principals, of a host principal that holds Identity.GroupMapping.Read.", "type": "string", "minLength": 1 } }
+        },
         "handAssigned": {
           "description": "Optional: a user of tenant A who holds the role of groups.role by an assignment by hand.",
           "type": "object",
@@ -166,7 +173,8 @@
             "verb": { "type": "string", "minLength": 1 },
             "permission": { "type": "string" }
           }
-        }
+        },
+        "reportPrincipal": { "description": "Optional: the name, in principals, of a host principal that holds Identity.GroupMapping.Read. Naming it says that the deployment serves the report of the mapping (spec/permissions.md, section 2, Checking the mapping), so an absent externalGrants part fails. With source, the suite checks that the row of the source's resource and verb shows when the source last allowed it.", "type": "string", "minLength": 1 }
       }
     },
     "deployment": {
