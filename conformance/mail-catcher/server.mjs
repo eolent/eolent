@@ -26,16 +26,15 @@ export function createMailCatcher() {
       buffer += chunk;
       for (;;) {
         if (data !== undefined) {
-          const end = buffer.indexOf("\r\n.\r\n");
-          const first = data === "" && buffer.startsWith(".\r\n");
-          if (end === -1 && !first) {
-            data += buffer;
-            buffer = "";
-            return;
-          }
-          const text = first ? "" : buffer.slice(0, end + 2);
-          buffer = first ? buffer.slice(3) : buffer.slice(end + 5);
-          const raw = (data + text).replace(/^\.\./gm, ".");
+          // The terminator may arrive split over several chunks: look for it in everything read since DATA.
+          data += buffer;
+          buffer = "";
+          const empty = data.startsWith(".\r\n");
+          const end = empty ? 0 : data.indexOf("\r\n.\r\n");
+          if (end === -1) return;
+          const text = empty ? "" : data.slice(0, end + 2);
+          buffer = empty ? data.slice(3) : data.slice(end + 5);
+          const raw = text.replace(/^\.\./gm, ".");
           received.push({ from: message.from, to: message.to, raw });
           data = undefined;
           message = { from: undefined, to: [] };

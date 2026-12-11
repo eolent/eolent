@@ -19,7 +19,7 @@ Every implementation offers its modules one operation: **queue a message** under
 | `html` | optional HTML body |
 | `replyTo` | optional address |
 
-- An address is a single `local@domain` mailbox: no display name, no comment, no group, no CR, LF or NUL. A message that breaks a rule is refused at queuing with `400 Eolent.Validation` (the code throws the standard validation exception), and nothing is queued.
+- An address is a single `local@domain` mailbox: no display name, no comment, no group, no CR, LF or NUL. Beyond that the grammar is the implementation's (whether a domain without a dot is accepted, for example, is not specified); the conformance suite sends only addresses whose domain has a dot. A message that breaks a rule is refused at queuing with `400 Eolent.Validation` (the code throws the standard validation exception), and nothing is queued.
 - There are no attachments, no `cc` or `bcc` and no tracking in this version. The caller localizes the message: the sender does not choose a language.
 - The **`From` address and name** come only from settings (section 2): a caller cannot name them. The implementation MAY refuse a header value that the caller can influence (for example the subject) if it contains a line break, which is covered above.
 
@@ -39,7 +39,7 @@ The module `mail` declares these settings ([settings contract](settings.md), sec
 | `Mail.Sender.TenantDomains` | `string`, `global` | empty | comma-separated domains in which a tenant may set its own `Mail.Sender.Address` |
 
 - **The relay is the operator's.** Host, port, security, user and password exist at the `global` level only. No tenant setting changes where a message goes.
-- **The sender.** A tenant's `Mail.Sender.Address` is used only when its domain is in `Mail.Sender.TenantDomains` (compared case-insensitively); otherwise it is ignored, with a warning in the log that names the tenant and the setting (never the address), and the global value is used. A domain matches when it equals an entry of the list, compared case-insensitively; a subdomain does not match its parent. With no usable address the message is not sent: it ends as failed (section 4).
+- **The sender.** A tenant's `Mail.Sender.Address` is used only when its domain is in `Mail.Sender.TenantDomains` (compared case-insensitively); otherwise it is ignored, with a warning in the log that names the tenant and the setting (never the address), and the global value is used. A domain matches when it equals an entry of the list, compared case-insensitively; a subdomain does not match its parent. With no usable address the message is not sent: it ends as failed with the reason `not-configured` (section 4).
 - **`Mail.Smtp.Security` `none`** is refused outside development: a host with any other environment MUST NOT send over an unencrypted connection, and the module reports the problem when a message is delivered and at start-up when it can.
 
 ## 3. Queuing and idempotency
