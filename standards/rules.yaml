@@ -2,7 +2,7 @@
 # each rule's `source`. Do not edit by hand: edit the document and run `node scripts/generate-standards.mjs`.
 # ReviewBot reads this file; CI fails when it is out of date.
 version: 1
-generatedFrom: sha256:3e4a5e36c86e
+generatedFrom: sha256:6c010101d19c
 rules:
   - id: ADR-0004-R1
     severity: warning
@@ -258,7 +258,7 @@ rules:
     appliesTo:
       - src/**/*.cs
       - src/**/*.kt
-    text: A module must send e-mail only by queuing it with the kernel's mail sender inside its unit of work, never by opening an SMTP connection or calling a mail provider itself, so that a rolled-back change sends nothing.
+    text: A module other than the mail module must send e-mail only by queuing it with the kernel's mail sender inside its unit of work, never by opening an SMTP connection or calling a mail provider itself, so that a rolled-back change sends nothing. The transport of the mail module is the one place that opens the SMTP connection.
     source: docs/adr/0027-outgoing-email.md
   - id: ADR-0027-R2
     severity: error
