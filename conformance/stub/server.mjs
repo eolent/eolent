@@ -320,13 +320,14 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
       if (mappingReport) {
         if (fault !== "groupsReportToTenants" && (principal.tenant !== null || !principal.permissions.includes("Identity.GroupMapping.Read"))) return problem(403, "Eolent.Forbidden", "Forbidden");
         const holders = (role) => [...assignments.values()].filter((st) => st.external.has(role)).length;
-        const unmapped = [...sightings].filter(([name]) => !GROUPS[name]).sort((a, b) => (a[1].lastSeenAt < b[1].lastSeenAt ? 1 : -1)).slice(0, 200);
+        const allUnmapped = [...sightings].filter(([name]) => !GROUPS[name]).sort((a, b) => (a[1].lastSeenAt < b[1].lastSeenAt ? 1 : -1));
+        const unmapped = allUnmapped.slice(0, 200);
         return json(200, {
           since: startedAt,
           windowDays: 90,
           rows: Object.entries(GROUPS).map(([group, g]) => ({ group, role: g.role, scope: g.scope, holders: holders(g.role), ...(g.scope === "tenant" ? { tenantsWithoutRole: 0 } : {}), ...(sightings.has(group) ? { lastSeenAt: sightings.get(group).lastSeenAt } : {}) })),
           unmappedGroups: unmapped.map(([name, v]) => ({ name, tokens: v.tokens, lastSeenAt: v.lastSeenAt })),
-          unmappedTruncated: false,
+          unmappedTruncated: allUnmapped.length > 200,
           tokensWithoutGroups: { claim: "groups", count: noGroups.count, ...(noGroups.lastSeenAt ? { lastSeenAt: noGroups.lastSeenAt } : {}) },
           ...(permissionServiceUrl ? { externalGrants: EXTERNAL.map((row) => ({ resource: row.resource, verb: row.verb, scope: "tenant", grants: [row.permission], answers: externalRows.get(`${row.resource}|${row.verb}`)?.answers ?? 0, ...(externalRows.get(`${row.resource}|${row.verb}`)?.lastAllowedAt ? { lastAllowedAt: externalRows.get(`${row.resource}|${row.verb}`).lastAllowedAt } : {}) })) } : {})
         });
