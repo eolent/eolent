@@ -213,6 +213,18 @@
     "groupsNoAdministratorReport": [
       "a tenant left without an administrator is reported to host operators"
     ],
+    "groupsUnmappedNotRecorded": [
+      "the report of the mapping shows a mapped group and a group nothing maps, with when they were seen"
+    ],
+    "groupsNoClaimNotCounted": [
+      "the report of the mapping counts tokens without the groups claim"
+    ],
+    "groupsReportToTenants": [
+      "the report of the mapping is a host operation"
+    ],
+    "externalNoAllowedTime": [
+      "the report of the mapping shows when the source last allowed a row"
+    ],
     "groupsHandAssignmentRemoved": [
       "a role assigned by hand stays when the group goes"
     ],
