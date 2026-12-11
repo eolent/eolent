@@ -25,6 +25,7 @@ The conformance suite is a set of black-box HTTP tests. It runs against any back
 | Secret settings | runs when the deployment claims `secretSettings` | A secret setting's value is never returned (item, list, the answer to the write), only `isSet` and `updatedAt`; clearing makes `isSet` `false` and an empty value is `400`; tenant A's value is not set for tenant B; the audit entry is redacted with no `old` or `new`; on the host operations a host principal does not see a global value either ([settings contract](../settings.md) section 4) |
 | Webhooks | runs when the deployment claims `webhooks` | Through the suite's webhook receiver: a subscription receives its tenant's event in the CloudEvents structured mode, `webhook-id` is the event id, and the signature verifies with the secret shown once at creation, which no read returns; another tenant's subscription and a host subscription never receive it; a resent delivery carries the same `webhook-id`; a subscription to a private address is refused ([event envelope](../events.md) section 9) |
 | Incoming webhooks | runs when the deployment claims `incomingWebhooks` | A wrong signature, an hour-old timestamp or no signature is `401` with no effect; the same event id twice has one effect; an endpoint bound to tenant A never writes tenant B's data, whatever the body names ([event envelope](../events.md) section 10) |
+| Mail | runs when the deployment claims `mail` | Through the suite's mail catcher and a test-only operation of the deployment: a queued message arrives once, from the configured sender, with a `Message-Id`; a second message with the same key queues nothing and the same key in another tenant is another message; an abandoned unit of work sends nothing; a subject with a line break or an invalid address is `400` and sends nothing ([mail contract](../mail.md)) |
 | Events | planned, needs the conformance event sink | Published events use the CloudEvents envelope with tenant, trace and actor context, are recorded with the change, and match the manifest |
 | Manifest consistency | planned | The permissions, entities and events exposed at run time match each module's manifest |
 
@@ -42,6 +43,7 @@ conformance/
   stub/               a minimal stub backend, used only to test the runner
   permission-service/ a permission service that the suite controls, for the external grants category
   webhook-receiver/   a webhook receiver that the suite reads, for the webhooks category
+  mail-catcher/       an SMTP sink that the suite reads over HTTP, for the mail category
   selftest.mjs        proves the runner: passes on the stub, fails on stubs that break one rule
   Dockerfile          runner image
 ```
@@ -57,6 +59,7 @@ conformance/
 | `EOLENT_JOBS_WAIT_MS` | How long the jobs tests wait for a run to end, default `60000` |
 | `EOLENT_WEBHOOK_RECEIVER_URL` | The suite's webhook receiver, as both the deployment and the suite reach it, for the webhooks category (see below) |
 | the variable named in `incomingWebhooks.secretEnv` | The `whsec_` secret of the deployment's conformance incoming-webhook endpoint, a test value |
+| `EOLENT_MAIL_CATCHER_URL` | The HTTP address of the suite's mail catcher, as the suite reaches it, for the mail category; the deployment sends to its SMTP port with `Mail.Smtp.Security` `none` (see [mail contract](../mail.md), section 6) |
 | `EOLENT_GRANTS_WAIT_MS` | How long the groups and external grants tests wait for a change of what a principal holds, default `65000`: the 60 seconds an implementation may cache effective permissions, and a margin |
 | `EOLENT_GROUP_TOKEN_URL` | The deployment's endpoint for tokens with a `groups` claim, for assignments from groups (see below) |
 | `EOLENT_PERMISSION_SERVICE_URL` | The suite's permission service that the deployment asks, for the external grants tests that change the source (see below) |

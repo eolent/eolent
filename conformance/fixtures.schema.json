@@ -188,7 +188,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -227,6 +227,16 @@
       "properties": {
         "eventType": { "description": "The type of the event that creating the fixtures resource publishes.", "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$" },
         "privateUrl": { "description": "A target on a private, loopback or link-local address that the deployment does not exempt, so a subscription to it must be refused.", "type": "string" }
+      }
+    },
+    "mail": {
+      "description": "Required when the deployment claims the capability mail (spec/mail.md). Tenant A's and tenant B's principals can call the test-only operation at path, which queues one message as a module would inside its unit of work, or abandons the unit of work. The deployment sends to the suite's mail catcher (the SMTP address of conformance/mail-catcher, with Mail.Smtp.Security none) and its sender address is from.",
+      "type": "object",
+      "required": ["path", "from"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "description": "POST {\"to\": [address], \"subject\", \"text\", \"key\", \"rollback\"?: true}: queues the message and answers 202, or answers 202 and sends nothing when rollback is true, or 400 Eolent.Validation for an invalid message.", "type": "string", "pattern": "^/" },
+        "from": { "description": "The sender address of the deployment's messages.", "type": "string" }
       }
     },
     "incomingWebhooks": {

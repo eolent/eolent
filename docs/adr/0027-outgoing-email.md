@@ -52,7 +52,7 @@ An e-mail is a call to an outside service at an address that an operator sets ([
 
 ## Consequences
 
-- A hub specification, `spec/mail.md` (the next pull request), states the contract of decisions 1 to 8 and the conformance checks (a message queued once per key, nothing sent on rollback, nothing for a refused address, no secret or address in the log), with a mail catcher for the suite that the deployment sends to.
+- A hub specification, [spec/mail.md](../../spec/mail.md), states the contract of decisions 1 to 8 and the conformance checks (a message queued once per key, nothing sent on rollback, nothing for a refused address, no secret or address in the log), with a mail catcher for the suite that the deployment sends to.
 - [ADR 0005](0005-technology-choices-and-dependency-policy.md) gains the choices row and the licence row for MailKit (its dependencies are in the row).
 - Both implementations add the `mail` module, the transport, the address check for the client `mail`, the settings and the compose development profile. .NET goes first; Kotlin follows later and passes the same conformance category.
 - A deployment that sends e-mail needs an operator who sets a relay, a sending domain and its SPF and DKIM records. Deliverability is the operator's work; the documentation says so.
