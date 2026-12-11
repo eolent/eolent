@@ -9,6 +9,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { loadConfig, needs, accessPath } from "../lib/config.mjs";
 import { request, waitFor } from "../lib/http.mjs";
+import { randomUUID } from "node:crypto";
 import { groupToken } from "../lib/groups.mjs";
 
 const cfg = loadConfig();
@@ -77,6 +78,65 @@ describe("assignments from groups", () => {
     assert.equal(await reported(), "active", "a tenant with an active administrator");
     assert.ok(await becomes(await member([], tenantId), permission, false), "a later token without the group must take the administrator role away");
     assert.equal(await reported(), "none", "a tenant whose last administrator a group removal took");
+  });
+
+  // The report of the mapping (spec/permissions.md, section 2, Checking the mapping). Recording is in the background and
+  // may be throttled, so a count is a lower bound and a sighting is waited for; a name that no token has carried before
+  // is recorded at its first sighting, which is why the unmapped group here is new in every run.
+  const mapping = g?.mappingReport?.principal;
+  const mappingOff = off || (!mapping && "the fixtures have no groups.mappingReport");
+  const report = async (principal = mapping) => request(cfg, { path: "/api/v1/group-mapping", principal });
+  const readReport = async () => {
+    const res = await report();
+    assert.equal(res.status, 200, `the report answered ${res.status}: ${res.text.slice(0, 200)}`);
+    return res.json;
+  };
+  const recent = (value) => Number.isFinite(Date.parse(value)) && Date.now() - Date.parse(value) < 90 * 24 * 3600 * 1000 + 60000;
+
+  test("the report of the mapping shows a mapped group and a group nothing maps, with when they were seen", { skip: mappingOff }, async () => {
+    const unmapped = `conformance-unmapped-${randomUUID()}`;
+    // The token is presented once; whether the role is given is the first test's business.
+    await holds(await member([g.role.group, unmapped]), g.role.permission);
+    let found;
+    assert.ok(
+      await waitFor(cfg, async () => {
+        found = await readReport();
+        return found.unmappedGroups?.some((x) => x.name === unmapped);
+      }, { intervalMs: 500, waitMs: cfg.grantsWaitMs }),
+      "a group that no row maps must show in unmappedGroups"
+    );
+    assert.ok(Number.isFinite(Date.parse(found.since)), "since must be a date-time");
+    assert.equal(found.windowDays, 90, "the window is 90 days");
+    assert.equal(typeof found.unmappedTruncated, "boolean", "unmappedTruncated must say whether names were dropped");
+    const entry = found.unmappedGroups.find((x) => x.name === unmapped);
+    assert.ok(entry.tokens >= 1 && recent(entry.lastSeenAt), "an unmapped group has a count of at least one and a recent lastSeenAt");
+    assert.ok(!found.rows.some((x) => x.group === unmapped) && !found.unmappedGroups.some((x) => x.name === g.role.group), "a mapped group is a row, never an unmapped group");
+    const row = found.rows.find((x) => x.group === g.role.group);
+    assert.ok(row, "the mapped group must be a row");
+    assert.equal(row.scope, "tenant");
+    assert.equal(typeof row.role, "string");
+    assert.ok(Number.isInteger(row.holders) && row.holders >= 0, "holders is a count");
+    assert.ok(recent(row.lastSeenAt), "a mapped group a token carried has a recent lastSeenAt");
+    if (!cfg.deployment.capabilities.includes("externalGrants")) assert.equal(found.externalGrants, undefined, "externalGrants is absent in a deployment that takes no grants from outside");
+  });
+
+  test("the report of the mapping counts tokens without the groups claim", { skip: mappingOff }, async () => {
+    await holds(await groupToken(cfg, { subject: g.member.subject, tenantId: tenantA, groups: undefined }), g.role.permission);
+    let found;
+    assert.ok(
+      await waitFor(cfg, async () => {
+        found = (await readReport()).tokensWithoutGroups;
+        return found?.count >= 1;
+      }, { intervalMs: 500, waitMs: cfg.grantsWaitMs }),
+      "a token without the groups claim must be counted"
+    );
+    assert.equal(typeof found.claim, "string", "the claim name looked for");
+    assert.ok(recent(found.lastSeenAt), "lastSeenAt of the last one");
+  });
+
+  test("the report of the mapping is a host operation", { skip: mappingOff }, async () => {
+    assert.equal((await request(cfg, { path: "/api/v1/group-mapping" })).status, 401, "without a token");
+    assert.equal((await request(cfg, { path: "/api/v1/group-mapping", token: await member([]) })).status, 403, "a tenant principal is refused");
   });
 
   test("a role assigned by hand stays when the group goes", { skip: off || (!g?.handAssigned && "the fixtures have no groups.handAssigned") }, async () => {
