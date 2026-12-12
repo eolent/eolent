@@ -19,6 +19,7 @@ The specification is the language-neutral contract that every Eolent implementat
 | [jobs.md](jobs.md) | Background jobs: the manifest `jobs` entry, schedules and working-day calendars, one run per occurrence, the jobs module's operations, audit and events |
 | [settings.md](settings.md) | Settings: declaration and resolution, the settings module's operations, and secret settings (encrypted, write-only through the API, never recorded) |
 | [events.md](events.md) | Event envelope: a CloudEvents 1.0 profile with tenant, trace and actor context and delivery rules; webhooks out (signed with Standard Webhooks) and incoming webhooks |
+| [mail.md](mail.md) | Outgoing e-mail: the mail sender (queued in the unit of work, idempotent by key), the settings of the `mail` module, SMTP delivery with STARTTLS through the outgoing-address check, events and what is never recorded |
 | [tooling/tools.v1.json](tooling/tools.v1.json) | The 13 tools of the development-time MCP server `eolent mcp`: names, input schemas and annotations that every stack's server must match (descriptions are per stack) ([tooling/README.md](tooling/README.md)) |
 | [examples/](examples/) | Example manifests; each must validate against the schema |
 | [conformance/](conformance/README.md) | Layout and categories of the black-box conformance tests |
