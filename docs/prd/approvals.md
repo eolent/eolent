@@ -59,7 +59,7 @@ There is **no organisation chart and no resolver** (APQ2): "the requester's own 
 
 ### Deciding
 
-- **D1.** A person decides the current step with `approve` or `reject` and a comment (up to 2000 characters, **required** for `reject`). The person must be a current assignee of the step, or an active delegate of one (L2). Anyone else gets `403 Eolent.Forbidden` without learning whether the request exists, unless they are the requester or hold `Approvals.Requests.Read`.
+- **D1.** A person decides the current step with `approve` or `reject` and a comment (up to 2000 characters, **required** for `reject`). The person must be a current assignee of the step, or an active delegate of one (L2). Anyone else gets `403 Eolent.Forbidden` without learning whether the request exists, unless they took part in the request (the requester, an assignee of any step, a person who decided a step, or the active delegate of an assignee, for the flows the delegation covers) or hold `Approvals.Requests.Read`.
 - **D2.** The decision names the step it is about (its index). When the current step is another one, because the step already finished while the person had the page open, the answer is `409 Approvals.Requests.StepChanged` and nothing is recorded.
 - **D3.** Under `any`, the first decision settles the step: `approve` makes the next step current (or approves the request after the last one), `reject` rejects the request. Under `all`, every assignee must approve; the first `reject` rejects the request; the step is approved when every assignee has approved. A person decides a step at most once (`409 Approvals.Requests.AlreadyDecided`).
 - **D4.** A rejection ends the request at once: later steps are not started, other assignees' pending decisions are void.
@@ -117,7 +117,7 @@ There is **no organisation chart and no resolver** (APQ2): "the requester's own 
 | Permission | Allows |
 |---|---|
 | `Approvals.Requests.Submit` | submit through the API (the owning module checks its own permission before it calls the Contracts) |
-| `Approvals.Requests.Read` | read any request of the tenant and the history of a subject (a requester and an assignee also read their own) |
+| `Approvals.Requests.Read` | read any request of the tenant and the history of a subject (without it a person reads and lists the requests they took part in: as the requester, as an assignee of any step, as a person who decided a step, or as the active delegate of an assignee, for the flows the delegation covers) |
 | `Approvals.Delegations.Manage` | manage other people's delegations (everyone manages their own) |
 | `Approvals.Flows.Read` | the read-only flows page and `GET /api/v1/approvals/flows` |
 
