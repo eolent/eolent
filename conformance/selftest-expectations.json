@@ -18,12 +18,14 @@
     "a refused request produces a denied entry, and the response is the same 403",
     "a refused tenant switch produces a denied tenantSwitch entry in the named tenant's log",
     "a source that cannot answer gives 503 Unavailable, never a pass",
+    "a subject with a line break is refused and nothing is sent",
     "a subscription to a private address is refused",
     "a tenant header naming a nonexistent tenant is also a tenant mismatch",
     "a tenant header that differs from the token is a tenant mismatch",
     "a tenant header that is not a UUID is a validation error",
     "an error is localized by Accept-Language and the code does not change",
     "an error response carries the trace id of the request's traceparent",
+    "an invalid address is refused and nothing is sent",
     "an unauthenticated request is 401 before any permission check",
     "an unauthenticated request returns 401 with WWW-Authenticate: Bearer",
     "an unknown path returns 404 problem details",
@@ -330,6 +332,21 @@
     ],
     "wrongTenancyMode": [
       "the access endpoint names the deployment's tenancy mode"
+    ],
+    "mailDuplicateSent": [
+      "a second message with the same key queues nothing"
+    ],
+    "mailSentOnRollback": [
+      "a rolled-back unit of work sends nothing"
+    ],
+    "mailHeaderInjection": [
+      "a subject with a line break is refused and nothing is sent"
+    ],
+    "mailKeyAcrossTenants": [
+      "the same key in another tenant is another message"
+    ],
+    "mailNoMessageId": [
+      "a queued message arrives once, from the configured sender, with a Message-Id"
     ]
   },
   "singleFaults": {

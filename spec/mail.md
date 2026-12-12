@@ -1,0 +1,84 @@
+# Mail contract
+
+> **Status:** draft `0.1`. Everything here can change until the first release.
+
+This contract defines how modules send e-mail and how the platform module `mail` delivers it. It builds on the [settings contract](settings.md) (secret settings), the [event envelope](events.md) (the outbox, section 5, and the address check of outgoing calls, section 9) and the [audit log contract](audit.md). The decision behind it is [ADR 0027](../docs/adr/0027-outgoing-email.md).
+
+The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+
+## 1. The mail sender
+
+Every implementation offers its modules one operation: **queue a message** under a key. It is a service for code, not an HTTP operation: no endpoint of the platform sends a message (ADR 0027 decision 11).
+
+| Input | Rule |
+|---|---|
+| `key` | 1 to 255 visible ASCII characters (`0x21` to `0x7e`), chosen by the caller |
+| `to` | 1 to 50 addresses |
+| `subject` | non-empty, at most 255 characters, no CR or LF |
+| `text` | non-empty plain-text body |
+| `html` | optional HTML body |
+| `replyTo` | optional address |
+
+- An address is a single `local@domain` mailbox: no display name, no comment, no group, no CR, LF or NUL. Beyond that the grammar is the implementation's (whether a domain without a dot is accepted, for example, is not specified); the conformance suite sends only addresses whose domain has a dot. A message that breaks a rule is refused at queuing with `400 Eolent.Validation` (the code throws the standard validation exception), and nothing is queued.
+- There are no attachments, no `cc` or `bcc` and no tracking in this version. The caller localizes the message: the sender does not choose a language.
+- The **`From` address and name** come only from settings (section 2): a caller cannot name them. The implementation MAY refuse a header value that the caller can influence (for example the subject) if it contains a line break, which is covered above.
+
+## 2. Settings
+
+The module `mail` declares these settings ([settings contract](settings.md), section 1):
+
+| Name | `valueType`, `scope` | Default | Meaning |
+|---|---|---|---|
+| `Mail.Smtp.Host` | `string`, `global` | empty | the relay; empty means mail is off |
+| `Mail.Smtp.Port` | `integer`, `global` | `587` | |
+| `Mail.Smtp.Security` | `string`, `global` | `starttls` | `starttls` or `none` |
+| `Mail.Smtp.User` | `string`, `global` | empty | |
+| `Mail.Smtp.Password` | `secret`, `global` | none | never returned, audited as redacted ([settings contract](settings.md), section 2) |
+| `Mail.Sender.Address` | `string`, `tenant` | empty | the `From` address; a tenant value applies only under the rule below |
+| `Mail.Sender.Name` | `string`, `tenant` | empty | the display name of `From` |
+| `Mail.Sender.TenantDomains` | `string`, `global` | empty | comma-separated domains in which a tenant may set its own `Mail.Sender.Address` |
+
+- **The relay is the operator's.** Host, port, security, user and password exist at the `global` level only. No tenant setting changes where a message goes.
+- **The sender.** A tenant's `Mail.Sender.Address` is used only when its domain is in `Mail.Sender.TenantDomains` (compared case-insensitively); otherwise it is ignored, with a warning in the log that names the tenant and the setting (never the address), and the global value is used. A domain matches when it equals an entry of the list, compared case-insensitively; a subdomain does not match its parent. With no usable address the message is not sent: it ends as failed with the reason `not-configured` (section 4).
+- **`Mail.Smtp.Security` `none`** is refused outside development: a host with any other environment MUST NOT send over an unencrypted connection, and the module reports the problem when a message is delivered and at start-up when it can.
+
+## 3. Queuing and idempotency
+
+- The message is written **in the caller's unit of work**, in the same transaction as the caller's change ([event envelope](events.md), section 5): if the unit of work is rolled back, nothing is queued and nothing is sent. Delivery starts after the commit, from the same store as events, with the same retry rules.
+- **A key belongs to a tenant** (or to the host when the call has no tenant) and is kept at least 7 days. Queuing a message with a key already used in that tenant queues nothing and is not an error; the first message stays as it was, whatever the second says. Two tenants may use the same key.
+- Delivery to the relay is **at least once**. The message carries a `Message-Id` header derived from the tenant and the key by a one-way hash (the key itself never reaches a header), so a repeat is the same message to a receiver. A key MUST NOT contain personal data.
+- Queued messages do not reach webhook subscriptions or the audit log as such: they are not events (section 5 lists what is).
+
+## 4. Delivery
+
+- The message is sent by SMTP. With `Mail.Smtp.Security` `starttls` the connection is encrypted with STARTTLS before authentication, the server's certificate is validated against `Mail.Smtp.Host`, and a server that does not offer STARTTLS is refused. Authentication is used when `Mail.Smtp.User` is set.
+- **The relay is an outgoing client named `mail`** ([event envelope](events.md), section 9, N1 to N5): the host is resolved, a private, loopback, link-local, unspecified or shared address is refused unless the resolved address lies in the operator's `AllowedNetworks` for the client `mail` ([ADR 0025](../docs/adr/0025-private-networks-for-outgoing-calls.md)), the floor of ADR 0025 is never lowered, the connection goes to the address that passed, and the certificate is checked against the original host name.
+- A temporary failure (connection, timeout, a 4xx reply) is retried with the outbox's backoff and attempt limit. A permanent failure (a 5xx reply, a missing sender or relay, or the limit reached) ends the message as failed and is not retried.
+- A message that ends as failed or sent keeps its key, status and reason for the retention period (at least 7 days, so the key still blocks a repeat); its recipients, subject, bodies and reply-to are erased when it ends.
+
+## 5. Events and what is never recorded
+
+The module publishes:
+
+| Event | When | `data` |
+|---|---|---|
+| `mail.message.sent` | the relay accepted the message | `messageId`, `key`, `recipientCount` |
+| `mail.message.failed` | the message ended as failed | `messageId`, `key`, `recipientCount`, `reason` (a code from a closed list: `relay-unavailable`, `rejected`, `not-configured`, `refused-address`, `tls-required`) |
+
+For a message queued with no tenant the events are `mail.host-message.sent` and `mail.host-message.failed`, without `tenantid`, as for the webhooks module ([example manifest](examples/mail.module.json)).
+
+- **Never recorded.** A recipient address, a subject, a body, a reply-to or sender address MUST NOT appear in logs, traces, events, audit entries, error responses or exception messages. A delivery's log line names the message id, the key and the outcome. A key is chosen by the caller and MUST NOT contain personal data; the contract says so, and the implementation cannot check it.
+- A change of a mail setting is audited as any setting change; the password with `redacted` `true` and no values.
+
+## 6. Conformance
+
+The category **mail** runs when the deployment claims `mail` ([conformance README](conformance/README.md)). The deployment is configured with the suite's mail catcher ([`conformance/mail-catcher`](../conformance/mail-catcher)) as its relay (`Mail.Smtp.Security` `none`, in a deployment that runs in development mode, and the catcher's address allowed for the client `mail`) and with a known sender address, and offers one **test-only operation** (the fixtures' `mail.path`) that queues a message through the mail sender in a unit of work: it commits the unit of work, or abandons it when the body has `"rollback": true`, and answers `202`; a message that breaks section 1 gets `400 Eolent.Validation`. No package maps it: a **conformance host** (the stack's sample project, which is never published) maps it itself, outside `/api/`. It needs a signed-in tenant principal, takes no sender (the `From` is the settings' and cannot be changed or bypassed), queues through the same mail sender as every module, and the host MUST refuse to start with it when its environment is Production.
+
+The suite checks that:
+
+- a queued message arrives once, with the envelope sender and `From` header of the configured sender, the recipients, a `Message-Id` and the subject;
+- a second message with the same key in the same tenant queues nothing and the first message is not replaced, and the same key in another tenant is another message;
+- a unit of work that is abandoned sends nothing;
+- a subject with a line break and an invalid address are refused with `400 Eolent.Validation` and nothing arrives.
+
+That STARTTLS is required and the certificate checked, that the relay goes through the address check, that the password is never returned or logged, that a tenant sender outside `Mail.Sender.TenantDomains` is ignored, and that no address or body appears in a log, are tested in each implementation's own tests.

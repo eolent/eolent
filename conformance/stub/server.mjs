@@ -9,6 +9,7 @@
 //
 // --local-roles makes the stub keep its roles itself: an invitation that names roles is checked instead of refused.
 //
+// --mail-smtp <host:port> is the suite's mail catcher (conformance/mail-catcher): without it the stub has no mail endpoint.
 // --webhook-allow exempts an address from the check of private webhook targets, for the suite's webhook receiver.
 //
 // With --single the stub is a single deployment (spec/tenancy.md, section 2a): tenant A is the built-in tenant, a
@@ -47,6 +48,7 @@ import { fileURLToPath } from "node:url";
 import { createShop, shopRoute, shopAllowed, shopPermission, SHOP_PERMISSIONS } from "./shop.mjs";
 import { createJobs, jobsRoute, jobsAllowed, jobsPermission, JOBS_TENANT_PERMISSIONS, JOBS_HOST_PERMISSIONS } from "./jobs.mjs";
 import { createSettings, settingsRoute, settingsAllowed, settingsPermission, SETTINGS_TENANT_PERMISSIONS, SETTINGS_HOST_PERMISSIONS } from "./settings.mjs";
+import { createMail } from "./mail.mjs";
 import { createWebhooks, webhooksRoute, webhooksAllowed, webhooksPermission, incomingRoute, WEBHOOKS_TENANT_PERMISSIONS, WEBHOOKS_HOST_PERMISSIONS } from "./webhooks.mjs";
 
 export const TENANT_A = "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10";
@@ -89,7 +91,7 @@ const messages = {
   cs: { "Eolent.NotFound.Title": "Nenalezeno", "Eolent.Validation.Title": "Požadavek není platný" }
 };
 
-export function createStub({ fault, fixedTenant = false, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [], localRoles = false } = {}) {
+export function createStub({ fault, fixedTenant = false, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [], localRoles = false, mailSmtp } = {}) {
   const widgets = []; // { id, tenantId, name, version }
   const audit = []; // entries
   const idempotency = new Map(); // key -> { hash, status, body }
@@ -173,6 +175,7 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
   const shop = createShop({ fault, boundTenant: TENANT_A });
   const jobs = createJobs({ fault, record: (entry) => record(entry) });
   const settings = createSettings({ fault, record: (entry) => record(entry) });
+  const mail = createMail({ fault, smtp: mailSmtp });
   const webhooks = createWebhooks({
     fault,
     allowAddresses: webhookAllow,
@@ -250,6 +253,7 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
       const shopPath = shopRoute(path);
       const webhooksPath = webhooksRoute(path);
       const jobsPath = jobsRoute(path);
+      const mailPath = path === "/conformance/mail" && mailSmtp !== undefined;
       const settingsPath = settingsRoute(path);
 
       // Stub only: a direct SQL write to the shop's tables, sent by stub/sql.mjs (EOLENT_SQL_COMMAND).
@@ -282,8 +286,8 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
         });
       }
 
-      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !users && !shopPath && !jobsPath && !settingsPath && !webhooksPath) return problem(404, "Eolent.NotFound", "Not found");
-      const allowed = shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
+      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !users && !shopPath && !jobsPath && !settingsPath && !webhooksPath && !mailPath) return problem(404, "Eolent.NotFound", "Not found");
+      const allowed = mailPath ? ["POST"] : shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
       if (!allowed.includes(req.method)) {
         return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, fault === "no405Allow" ? {} : { allow: allowed.join(", ") });
       }
@@ -462,6 +466,7 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
         });
       }
 
+      if (mailPath) return mail.handle({ tenant, body: parsedBody(), json, validation });
       if (webhooksPath) return webhooks.handle({ route: webhooksPath, req, owner: tenant, body: parsedBody(), json, problem, validation });
       if (settingsPath) return settings.handle({ route: settingsPath, req, tenant, actor, body: parsedBody(), json, problem, validation, traceId });
       if (jobsPath) return jobs.handle({ route: jobsPath, req, tenant, principal, actor, body: parsedBody(), json, problem, validation });
@@ -576,5 +581,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     return i === -1 ? undefined : process.argv[i + 1];
   };
   const port = Number(arg("--port") ?? 8080);
-  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), single: process.argv.includes("--single"), localRoles: process.argv.includes("--local-roles"), permissionServiceUrl: arg("--permission-service"), webhookAllow: process.argv.flatMap((a, i) => (process.argv[i - 1] === "--webhook-allow" ? [a] : [])) }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
+  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), single: process.argv.includes("--single"), localRoles: process.argv.includes("--local-roles"), permissionServiceUrl: arg("--permission-service"), mailSmtp: arg("--mail-smtp") ? { host: arg("--mail-smtp").split(":")[0], port: Number(arg("--mail-smtp").split(":")[1]) } : undefined, webhookAllow: process.argv.flatMap((a, i) => (process.argv[i - 1] === "--webhook-allow" ? [a] : [])) }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
 }
