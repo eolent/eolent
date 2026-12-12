@@ -42,6 +42,7 @@ A deployment declares its tenancy mode, `single` or `multi` ([ADR 0017](../docs/
 - **`single`**: the deployment has exactly one tenant, the **built-in tenant**, whose `id` is a UUID chosen when the application is created and kept in its configuration; it MUST NOT be the nil UUID. Then:
   - every request, and all code that runs without a request, runs in the built-in tenant. Section 2 does not apply: `X-Eolent-Tenant` and the host name are ignored, and `Eolent.TenantRequired`, `Eolent.TenantNotFound`, `Eolent.TenantMismatch` and `Eolent.TenantSuspended` are never returned;
   - an access token MAY omit `tenant_id`; a token whose `tenant_id` names another tenant is refused with `401 Eolent.Unauthenticated` ([token contract](tokens.md));
+  - the 401 applies to operations that need a caller. An operation that needs no authentication ignores the token and serves the request as an anonymous one, so a token naming another tenant is not refused there (both reference stacks behave this way);
   - there are no host principals: every authenticated caller is a tenant principal of the built-in tenant. Operations that only a host principal may call are not offered (not served and absent from the OpenAPI description), and the tenants module is not installed;
   - data isolation (section 4) is unchanged: tenant-scoped rows record the built-in tenant.
   - the built-in tenant is always `active` and cannot be suspended: there is no host principal and no tenants module that could reactivate it.
