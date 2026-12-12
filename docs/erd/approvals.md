@@ -43,8 +43,8 @@ The record being approved is **not** a table here: the owning module's record is
 | `subjectTitle` | text(255) | no | Copied for lists and e-mails |
 | `subjectLink` | text(500) | no | A path or URL of the record |
 | `data` | jsonb / nvarchar(max) | yes | The small snapshot for the skip condition, at most 16 KiB (S1) |
-| `requestedBy` | uuid | no | The principal who submitted; for an agent, the agent |
-| `onBehalfOf` | uuid | yes | The user an agent acted for (S6) |
+| `requestedBy` | uuid | no | The person who is the requester: the caller, or for an agent the user it acts for (the agent itself is in `submittedByAgent`); four-eyes compares this person with the decider |
+| `submittedByAgent` | uuid | yes | The agent that submitted for `requestedBy` (S6) |
 | `requestedAt` | timestamp | no | |
 | `state` | text | no | `pending`, `approved`, `rejected`, `withdrawn`, `cancelled` |
 | `currentStepIndex` | int | yes | Not null exactly while `pending` |
@@ -99,7 +99,7 @@ Unique `(tenantId, requestId, stepIndex, principalId)`: a person is assigned onc
 | `comment` | text(2000) | yes | Required when `outcome` is `reject` (D1): a check |
 | `decidedAt` | timestamp | no | |
 
-**Unique `(tenantId, requestId, stepIndex, decidedBy)`**: a person decides a step once (D3). For a delegate who is also an assignee, the unique key holds for the person: they decide once for the step, in one of the two capacities (the PRD's D3 says a person at most once). The row is never updated or deleted (D7): the data layer refuses a change to it (the append-only marker of the kernel).
+**Unique `(tenantId, requestId, stepIndex, decidedBy)`**: a person decides a step once (D3). For a delegate who is also an assignee, the unique key holds for the person: they decide once for the step, in one of the two capacities (the PRD's D3 says a person at most once). The row is never updated or deleted (D7): the implementation's data layer refuses a change to it, and a deployment can also withdraw UPDATE and DELETE on the table from the application's database user.
 
 ### Delegation
 
