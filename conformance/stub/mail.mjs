@@ -1,4 +1,4 @@
-// The mail module of the stub (spec/mail.md): one test-only endpoint, POST /conformance/mail, that queues a message the
+// The mail module of the stub (spec/mail.md): one test-only endpoint, POST /conformance/mail (the path of the stub's own fixtures, fixtures/example.json), that queues a message the
 // way a module would inside its unit of work, or abandons the unit of work, and delivers by SMTP to the suite's mail
 // catcher. The stub delivers at once; a real deployment delivers after the commit.
 //
@@ -44,6 +44,8 @@ function smtpSend({ host, port }, from, to, raw) {
       }
     });
     socket.on("error", reject);
+    // A relay that closes before the dialogue ends must not leave the request waiting.
+    socket.on("close", () => reject(new Error("SMTP connection closed")));
   });
 }
 
