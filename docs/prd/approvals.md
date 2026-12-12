@@ -117,7 +117,7 @@ There is **no organisation chart and no resolver** (APQ2): "the requester's own 
 | Permission | Allows |
 |---|---|
 | `Approvals.Requests.Submit` | submit through the API (the owning module checks its own permission before it calls the Contracts) |
-| `Approvals.Requests.Read` | read any request of the tenant and the history of a subject (a requester and an assignee also read their own) |
+| `Approvals.Requests.Read` | read any request of the tenant and the history of a subject (without it a person reads and lists the requests they took part in: as the requester, as an assignee of any step, as a person who decided a step, or as the active delegate of an assignee) |
 | `Approvals.Delegations.Manage` | manage other people's delegations (everyone manages their own) |
 | `Approvals.Flows.Read` | the read-only flows page and `GET /api/v1/approvals/flows` |
 
