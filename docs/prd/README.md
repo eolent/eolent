@@ -11,6 +11,7 @@ Each PRD has the same parts: purpose and users, the concepts it uses, numbered r
 | [Rates](rates.md) | `rates`: published exchange rates of a day (ČNB, ECB) | Draft |
 | [Party checks](party-checks.md) | `party-checks`: VAT and register checks of companies | Draft |
 | [Payments](payments.md) | `payments`: money received and given back, invoice balances | Draft |
+| [Approvals](approvals.md) | `approvals`: requests that people approve, steps, deadlines, delegation | Draft |
 
 ## Tests name the requirement they prove
 
