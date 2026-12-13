@@ -2,7 +2,7 @@
 
 [`catalog.json`](catalog.json) lists the **add-on modules** an Eolent application can install, such as Parties and Invoicing. Its format is [`catalog.schema.json`](catalog.schema.json). The decision behind it is [ADR 0013](../docs/adr/0013-add-on-modules.md), and the plan is [docs/plans/add-on-modules.md](../docs/plans/add-on-modules.md).
 
-It lists Parties and Invoicing, each with a .NET and a React implementation in its own repositories (`eolent-parties-dotnet`, `eolent-parties-react`, `eolent-invoicing-dotnet`, `eolent-invoicing-react`). Like the kernel, they share one version for all of Eolent ([ADR 0024](../docs/adr/0024-one-version-for-all-of-eolent.md)); their entries name the kernel range of `0.2.0-alpha.6`, the first release under that rule (their earlier releases from their own repositories, `0.2.0-alpha.1` and `0.2.0-alpha.2`, were on their own version line).
+It lists Parties and Invoicing, each with a .NET and a React implementation in its own repositories (`eolent-parties-dotnet`, `eolent-parties-react`, `eolent-invoicing-dotnet`, `eolent-invoicing-react`), and, once released, Rates and Party checks, each with .NET, React and Kotlin implementations, and a Kotlin implementation of Parties (`eolent-parties-kotlin`). The Kotlin entries name Maven coordinates (group `com.eolentislabs.eolent`) and the module's Spring Boot auto-configuration class. Like the kernel, they share one version for all of Eolent ([ADR 0024](../docs/adr/0024-one-version-for-all-of-eolent.md)); their entries name the kernel range of `0.2.0-alpha.6`, the first release under that rule (their earlier releases from their own repositories, `0.2.0-alpha.1` and `0.2.0-alpha.2`, were on their own version line).
 
 ## Who reads it
 
@@ -20,7 +20,7 @@ It lists Parties and Invoicing, each with a .NET and a React implementation in i
 | `licence` | SPDX expression of its packages |
 | `settings` | Settings the application fills in after installing |
 | `agentGuide` | The module's guide for coding agents, inside its packages |
-| `implementations.<stack>` | For `dotnet`, `react` or `java`: the repository, the package, the supported `kernel` range, the `module` the installer registers and, for a backend, the `endpoints` method |
+| `implementations.<stack>` | For `dotnet`, `react`, `kotlin` or `java`: the repository, the package, the supported `kernel` range, the `module` the installer registers and, for a backend, the `endpoints` method |
 
 ## Rules
 
