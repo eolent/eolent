@@ -96,7 +96,7 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 const runs = [
   { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 104, skipped: 4 },
   { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true, localRoles: true }, pass: 49, skipped: 21 },
-  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 37, skipped: 25 }
+  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 38, skipped: 25 }
 ];
 let goodNames = new Set();
 for (const run of runs) {

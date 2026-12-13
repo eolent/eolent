@@ -373,6 +373,9 @@
     ],
     "singleHostOnlyServed": [
       "no host-only operation is served"
+    ],
+    "singlePublicForeignClaimRefused": [
+      "a token whose tenant_id names another tenant is ignored on an operation that needs no authentication"
     ]
   }
 }
