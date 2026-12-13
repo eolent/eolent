@@ -59,5 +59,5 @@ The conformance suite checks, against a running backend, that:
 
 - a token with a wrong signature, a wrong issuer, a wrong audience or a past expiry is refused with `401 Eolent.Unauthenticated`
 - a token with a present but malformed `tenant_id` or `principal_type` is refused with `401`
-- in a `single` deployment, a token without `tenant_id` is accepted and a token whose `tenant_id` is not the built-in tenant is refused with `401`
+- in a `single` deployment, a token without `tenant_id` is accepted and a token whose `tenant_id` is not the built-in tenant is refused with `401` on an operation that needs a caller (on one that needs no authentication that tenant check is skipped, see [tenancy](tenancy.md) section 2a)
 - a request that sends a credential only as a cookie or another header, with no bearer token, is treated as unauthenticated
