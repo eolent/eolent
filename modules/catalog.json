@@ -90,7 +90,7 @@
       "displayName": "Party checks",
       "summary": "Check the VAT and registration numbers of the companies in Parties against the VIES and ARES registers, queued by changes to a company, on demand and by a periodic recheck.",
       "keywords": ["VAT check", "VIES", "ARES", "company registration", "verify company", "VAT number", "registry check", "due diligence"],
-      "contract": { "prd": "docs/prd/party-checks.md" },
+      "contract": { "prd": "docs/prd/party-checks.md", "erd": "docs/erd/party-checks.md" },
       "dependencies": [{ "name": "parties", "versionRange": ">=0.2.0-alpha.6 <0.3.0" }],
       "licence": "Apache-2.0",
       "settings": ["PartyChecks.Providers"],
