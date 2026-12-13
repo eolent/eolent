@@ -37,7 +37,7 @@
 //                 externalRemovalIgnored, externalOutagePasses, externalNoAllowedTime
 //   shop:         see shop.mjs (the imported module, bound to tenant A)
 //   mode:         wrongTenancyMode; with --single: singleNoClaimRefused, singleForeignClaimAccepted, singleHeaderHonoured,
-//                 singleHostOnlyServed
+//                 singleHostOnlyServed, singlePublicForeignClaimRefused
 //   jobs:         see jobs.mjs (the jobs module and its conformance jobs)
 //   settings:     see settings.mjs (the settings module, with a secret setting)
 //   webhooks:     see webhooks.mjs (subscriptions, signed deliveries and an incoming endpoint)
@@ -265,6 +265,11 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
 
       // The public localization operation: no authentication, no tenant.
       if (resources) {
+        // The fault: a single deployment that refuses another tenant's token even here, where no caller is needed.
+        if (single && fault === "singlePublicForeignClaimRefused") {
+          const named = TOKENS[/^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1]]?.tenant;
+          if (named && named !== TENANT_A) return problem(401, "Eolent.Unauthenticated", "Authentication required", {}, { "www-authenticate": "Bearer" });
+        }
         if (req.method !== "GET") return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, { allow: "GET" });
         let tag;
         try {

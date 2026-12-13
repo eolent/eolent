@@ -49,6 +49,12 @@ describe("single mode", { skip: !single && "the deployment is multi" }, () => {
     }
   });
 
+  test("a token whose tenant_id names another tenant is ignored on an operation that needs no authentication", { skip: needs(cfg, "otherTenantClaim", "cap:localization") }, async () => {
+    // The public localization operation needs no caller, so only the tenant check is skipped (spec/tenancy.md, section 2a).
+    const res = await request(cfg, { path: "/api/v1/localization/resources/en", principal: "otherTenantClaim" });
+    assert.equal(res.status, 200, `a token naming another tenant must not be refused where no caller is needed: ${res.status} ${res.text.slice(0, 200)}`);
+  });
+
   test("a tenant header changes nothing, whatever it names", async () => {
     for (const value of [randomUUID(), builtIn, "not-a-tenant-id"]) {
       const res = await request(cfg, { path: accessPath, principal: "tenantA", headers: { "x-eolent-tenant": value } });
