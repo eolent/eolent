@@ -136,6 +136,7 @@ Erasure (D3) updates the row in place. For a Person: `firstName` and `lastName` 
 | Search companies | `(tenantId, name)`, the two number indexes, `email` |
 | Search people | `(tenantId, lastName, firstName)`, `email` |
 | Resolve by legacy id (migration only) | the `(tenantId, legacyId)` indexes |
+| `companyIds` and `linkedCompanyId` of the people of a list page or a search (P2, C4) | `Membership` by `personId` (the memberships in force today, one lookup per person of the page) and the unique `(tenantId, personId)` index of `Company` (one query for the whole page) |
 | Tree of a company, direct reports, chain of managers | `Membership` by `companyId` and `reportsToMembershipId`; the chain and the loop check use a recursive query, depth bounded by the number of memberships of the company |
 
 Every result carries the state (`status`, and whether `erasedAt` is set), never the `legacyId`.
