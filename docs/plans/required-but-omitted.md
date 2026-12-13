@@ -17,7 +17,7 @@ So one description says "always there" while the stacks differ on the wire, and 
 
 | | A. Always write the key, `null` when empty, keep `required` and mark `nullable` | B. The key may be absent: not `required`, still nullable |
 |---|---|---|
-| Wire change | .NET starts writing `null` for 22 properties. A secret setting would carry `"value": null`, which contradicts "never `value`" in the settings contract | None. Both stacks keep what they write today |
+| Wire change | .NET starts writing `null` for 23 properties. A secret setting would carry `"value": null`, which contradicts "never `value`" in the settings contract | None. Both stacks keep what they write today |
 | Released alpha.8 consumers | A client that checks `"value" in body` or `=== undefined` for a secret changes behaviour | The wire is the same. Generated types widen from `T \| null` to `T \| null \| undefined`: honest, but a place that read the field as `null`-only must handle `undefined`, which it already receives at run time |
 | Fits the specification | Needs the contract changed in four places (they say "absent") | Already what the contract says |
 | Secret `value` | Weaker: a key with null suggests a value exists in principle | Stronger: the key is never there |
