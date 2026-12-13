@@ -97,6 +97,7 @@ export function loadConfig(env = process.env) {
     if (!incomingWebhookSecret) throw new Error(`incomingWebhooks: environment variable ${fixtures.incomingWebhooks.secretEnv} is not set`);
   }
   if (claims("secretSettings") && !fixtures.secretSettings) throw new Error('the deployment claims "secretSettings" but the fixtures have no "secretSettings" section');
+  if (claims("describedResponses") && !fixtures.describedResponses) throw new Error('the deployment claims "describedResponses" but the fixtures have no "describedResponses" section');
   if (claims("jobs") && !fixtures.jobs) throw new Error('the deployment claims "jobs" but the fixtures have no "jobs" section');
   if (claims("externalGrants")) {
     if (!fixtures.externalGrants) throw new Error('the deployment claims "externalGrants" but the fixtures have no "externalGrants" section');

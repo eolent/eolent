@@ -36,6 +36,7 @@
 //   external:     externalNot409, external409BeforeForbidden, externalInvitationWithoutRoles409,
 //                 externalRemovalIgnored, externalOutagePasses, externalNoAllowedTime
 //   shop:         see shop.mjs (the imported module, bound to tenant A)
+//   described:    describedValueRequired
 //   mode:         wrongTenancyMode; with --single: singleNoClaimRefused, singleForeignClaimAccepted, singleHeaderHonoured,
 //                 singleHostOnlyServed, singlePublicForeignClaimRefused
 //   jobs:         see jobs.mjs (the jobs module and its conformance jobs)
@@ -244,6 +245,14 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
         const token = `${part({ alg: "none", typ: "JWT" })}.${part(claims)}.${randomBytes(8).toString("hex")}`;
         issued.set(token, payload);
         return json(200, { token });
+      }
+
+      // The description of the stub's settings operations (the category "described responses"): served without authentication
+      // like the real one. The fault describedValueRequired lists `value` as required of a setting, which a secret never has.
+      if (path === "/openapi/v1.json" && req.method === "GET") {
+        const setting = { type: "object", required: ["name", "valueType", "scope", "isSet", ...(fault === "describedValueRequired" ? ["value"] : [])], properties: { name: { type: "string" }, valueType: { type: "string" }, scope: { type: "string" }, value: true, isSet: { type: "boolean" }, updatedAt: { type: ["string", "null"], format: "date-time" } } };
+        const ok = (schema) => ({ get: { responses: { 200: { content: { "application/json": { schema } } } } } });
+        return json(200, { openapi: "3.1.0", paths: { "/api/v1/settings": ok({ type: "object", required: ["items", "nextCursor"], properties: { items: { type: "array", items: { $ref: "#/components/schemas/SettingResponse" } }, nextCursor: { type: ["string", "null"] } } }), "/api/v1/settings/{settingName}": ok({ $ref: "#/components/schemas/SettingResponse" }) }, components: { schemas: { SettingResponse: setting } } });
       }
 
       // The incoming-webhook endpoint: outside the user API's authentication (spec/events.md, section 10).

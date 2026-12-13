@@ -51,6 +51,7 @@ The one singleton resource is `me`, the current caller, with sub-resources such 
 - Resource identifiers are UUIDs, serialised as lowercase hyphenated strings, with `format: uuid` in the description.
 - Timestamps are [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) strings in UTC, with `format: date-time`. Dates without a time use `format: date`.
 - In responses, an optional value that is absent is omitted or `null`, and clients MUST treat both the same. In `PATCH` request bodies the difference is meaningful, as defined by JSON Merge Patch: an absent property is left unchanged and an explicit `null` clears the value. In `POST` and `PUT` request bodies, an omitted optional property and `null` are treated the same.
+- A property is in `required` of a response schema in the OpenAPI description only when the server always writes its key. A property that is absent when it has no value (the contract of its module says so) is not `required`; its type MAY include `null`, because a server may write `null` instead of leaving the key out, and clients treat both the same. A property of secret data that must never be shown, such as the `value` of a secret setting, is not written at all, not even as `null`. The conformance category *described responses* checks the answers of named reads against the description.
 - Every persisted resource includes `id`, `createdAt` and `updatedAt`, except that a resource of an imported entity, mapped onto a table of an existing database ([ADR 0018](../docs/adr/0018-imported-entities.md)), MAY omit `createdAt` and `updatedAt` when no column of the table is mapped to them (the table has none, or the user did not confirm one); its OpenAPI description then does not declare them, and clients MUST NOT assume those two properties on such a resource. Resources that support optimistic concurrency also include a `version` string, which is their concurrency token, see section 7.
 
 ## 5. Pagination, sorting and filtering
@@ -78,7 +79,7 @@ The response is an envelope:
 
 The `totalCount` property in this example is present only when the request sets `includeTotal=true`; generated clients MUST treat it as optional.
 
-- `nextCursor` is `null` or absent on the last page. Cursors are opaque and expire; clients MUST NOT parse them.
+- `nextCursor` is always written, and is `null` on the last page. Cursors are opaque and expire; clients MUST NOT parse them.
 - `totalCount` is present only when the request sets `includeTotal=true`, because counting can be expensive.
 - Range filters use `filter[<property>][gte]`, `[gt]`, `[lte]` and `[lt]`. A list operation declares what it supports with three extensions: `x-eolent-filterable` and `x-eolent-sortable`, each an array of property names, and `x-eolent-searchable`, a boolean. Both arrays name only properties that the item has, so a resource that omits `createdAt` and `updatedAt` (section 4) does not list them. A request that filters or sorts by a property not in the declared array MUST return a validation error and MUST NOT be silently ignored. `q` is accepted only where the operation declares `x-eolent-searchable: true`. A declared property name MAY be a dotted path to a nested property of the item (for example `actor.id`), and is then used as is inside the brackets, as in `filter[actor.id]`.
 
