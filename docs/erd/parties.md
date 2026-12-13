@@ -85,7 +85,7 @@ The application makes the first address primary and moves the flag in two saves,
 | `phone` | text(50) | yes | |
 | `language` | text(10) | yes | |
 | `note` | text(2000) | yes | |
-| `nameKey` | text(255) | no | Normalised full name: lower case, accents removed, whitespace collapsed, the two names sorted (P3, M2a). For an erased person it holds the record's own placeholder, so it never matches another |
+| `nameKey` | text(255) | no | Normalised full name: lower case, accents removed, whitespace collapsed, the two names sorted (P3, M2a). For an erased person it holds the record's own placeholder, so it never matches another (`erased-` and the 32 hex digits of the id, 39 characters, so it always fits) |
 | `status`, `erasedAt` | as in Company | | |
 
 Indexes: unique `(tenantId, email)` where not null (P3); `(tenantId, nameKey)` for the namesake check; unique `(tenantId, legacyId)` where not null; `(tenantId, lastName, firstName)` for search.
