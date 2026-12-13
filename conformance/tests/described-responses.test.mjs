@@ -20,7 +20,7 @@ describe("described responses", { skip: needs(cfg, "cap:describedResponses") }, 
   });
 
   for (const read of reads) {
-    test(`the answer to GET ${read.path} follows its description`, async () => {
+    test(`the answer to GET ${read.path} follows its description`, { skip: needs(cfg, read.principal) }, async () => {
       const description = (await request(cfg, { path: "/openapi/v1.json" })).json;
       const found = operationSchema(description, read.path.split("?")[0]);
       assert.ok(found, `the description has no 200 JSON answer for GET ${read.path}`);
