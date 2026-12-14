@@ -188,7 +188,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "describedResponses"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -210,6 +210,27 @@
         },
         "restricted": { "description": "A perTenant job whose run permission tenant A's principal does not hold.", "$ref": "#/$defs/jobName" },
         "host": { "description": "Optional. A host job that succeeds; its run is started by the host principal.", "$ref": "#/$defs/jobName" }
+      }
+    },
+    "describedResponses": {
+      "description": "Required when the deployment claims the capability describedResponses (spec/api-conventions.md, section 4). The reads whose answers the suite checks against the deployment's own description at /openapi/v1.json: a path (the by-id reads of a collection included) and the principal that calls it.",
+      "type": "object",
+      "required": ["reads"],
+      "additionalProperties": false,
+      "properties": {
+        "reads": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["path", "principal"],
+            "additionalProperties": false,
+            "properties": {
+              "path": { "type": "string", "pattern": "^/api/v1/" },
+              "principal": { "enum": ["tenantA", "tenantB", "host", "hostSwitch", "tenantALimited", "noTenantClaim"] }
+            }
+          }
+        }
       }
     },
     "secretSettings": {

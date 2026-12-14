@@ -36,7 +36,7 @@ A module declares its jobs in the manifest's `jobs` array ([module.schema.json](
 | Property | Required | Description |
 |---|---|---|
 | `name` | yes | PascalCase segments separated by dots, starting with the module prefix, like a setting ([ADR 0004](../docs/adr/0004-naming-and-versioning-conventions.md)). Unique within the module. It is the job's identifier in the API, in runs and in audit entries, and never changes |
-| `displayName`, `description` | no | Text for people |
+| `displayName`, `description` | no | Text for people; absent when the job declares none |
 | `schedule` | no | When the job runs (section 3). Without it the job runs only when started |
 | `tenancy` | yes | `host`: one run for the deployment, with no tenant context; the job touches only data that is not tenant-scoped, or loops over tenants and sets each context itself as the tenancy contract requires. `perTenant`: one run per active tenant, each in that tenant's context. `boundTenant`: one run, in the bound tenant of the module ([tenancy contract](tenancy.md), section 4) |
 | `timeout` | no | ISO 8601 duration for one attempt. Default `PT10M`. An attempt that exceeds it is stopped and counts as a failed attempt |
@@ -65,13 +65,13 @@ Every occurrence is a **run**: a row of the jobs module.
 | `tenantId` | The tenant the run is for; absent for `host` jobs |
 | `scheduledAt` | The occurrence; for a run started by a person, the time it was requested |
 | `trigger` | `schedule`, `manual` or `code` |
-| `startedBy` | For `manual` runs, the actor who started it (`type`, `id`, as in the [audit log contract](audit.md), section 3) |
+| `startedBy` | Absent unless the run is `manual`: the actor who started it (`type`, `id`, as in the [audit log contract](audit.md), section 3) |
 | `status` | `queued`, `running`, `retryWaiting`, `succeeded`, `failed` or `skipped` |
 | `attempt` | The number of the current or last attempt, starting at 1 |
-| `startedAt`, `finishedAt` | Times of the first attempt's start and the run's end |
-| `nextAttemptAt` | When the status is `retryWaiting` |
-| `error` | A short summary of the last failure for people. It MUST NOT contain a stack trace, request or response bodies, or the value of a secret |
-| `traceparent` | The W3C trace context of the run, so its logs and traces can be found |
+| `startedAt`, `finishedAt` | Times of the first attempt's start and the run's end; each absent until it happens |
+| `nextAttemptAt` | When the status is `retryWaiting`; absent otherwise |
+| `error` | Absent unless an attempt failed. A short summary of the last failure for people. It MUST NOT contain a stack trace, request or response bodies, or the value of a secret |
+| `traceparent` | Absent when the run has no trace. The W3C trace context of the run, so its logs and traces can be found |
 
 Rules:
 
