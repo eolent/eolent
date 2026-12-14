@@ -46,7 +46,6 @@ export function loadConfig(env = process.env) {
   if (tenancy === "multi" && (!fixtures.principals?.tenantB || !fixtures.tenants?.b)) throw new Error("a multi deployment needs tenant b and the tenantB principal");
   if (tenancy === "single") {
     if (fixtures.tenants?.b) throw new Error("a single deployment has one tenant: the fixtures cannot have tenants.b");
-    if (fixtures.deployment?.fixedTenant) throw new Error("a single deployment has no fixed tenant: the single mode replaces it");
     if (fixtures.groups?.host) throw new Error("a single deployment has no host principals, so the fixtures cannot have groups.host");
   }
   const tokens = {};
@@ -69,7 +68,7 @@ export function loadConfig(env = process.env) {
   if (!Number.isFinite(grantsWaitMs) || grantsWaitMs <= 0) throw new Error("EOLENT_GRANTS_WAIT_MS must be a positive number");
   const jobsWaitMs = Number(env.EOLENT_JOBS_WAIT_MS ?? 60000);
   if (!Number.isFinite(jobsWaitMs) || jobsWaitMs <= 0) throw new Error("EOLENT_JOBS_WAIT_MS must be a positive number");
-  const deployment = { fixedTenant: false, capabilities: [], hostOnlyPaths: [], ...(fixtures.deployment ?? {}), tenancy };
+  const deployment = { capabilities: [], hostOnlyPaths: [], ...(fixtures.deployment ?? {}), tenancy };
   const claims = (name) => deployment.capabilities.includes(name);
   // The two optional categories need settings beyond the tokens. A deployment that claims one must describe it in the
   // fixtures; a missing setting skips the tests that need it, or fails the run under EOLENT_REQUIRE_ALL_PRINCIPALS.

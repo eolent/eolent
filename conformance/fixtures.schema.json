@@ -183,7 +183,6 @@
       "properties": {
         "tenancy": { "description": "The deployment's tenancy mode (spec/tenancy.md, section 2a). In a single deployment tenant A is the built-in tenant, there is no tenant B and no host principal, and the single-mode category runs instead of the categories that need a second tenant.", "enum": ["single", "multi"], "default": "multi" },
         "hostOnlyPaths": { "description": "Paths of operations that only a host principal may call in a multi deployment, such as /api/v1/tenants. A single deployment does not serve them.", "type": "array", "items": { "type": "string", "pattern": "^/api/v1/" } },
-        "fixedTenant": { "description": "True when the deployment under test has a fixed tenant, which is tenant A. Deprecated, like the fixed tenant; never with tenancy single.", "type": "boolean", "default": false },
         "capabilities": {
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
@@ -324,8 +323,7 @@
         "properties": {
           "tenants": { "type": "object", "properties": { "b": false } },
           "principals": { "type": "object", "properties": { "tenantB": false, "host": false, "hostSwitch": false } },
-          "groups": { "type": "object", "properties": { "host": false } },
-          "deployment": { "type": "object", "properties": { "fixedTenant": { "const": false } } }
+          "groups": { "type": "object", "properties": { "host": false } }
         }
       },
       "else": {

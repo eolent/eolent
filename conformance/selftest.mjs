@@ -20,8 +20,8 @@ const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v
 // Faults of a single deployment run against the stub with --single and the fixtures example-single.
 const singleFaults = expectations.singleFaults;
 
-const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "fixed-tenant", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|fixed tenant|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail)$/;
+const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail"].map((f) => join(here, "tests", `${f}.test.mjs`));
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail)$/;
 
 function runSuite(port, fixtures, permissionPort, receiverPort, catcherPort) {
   return new Promise((resolve) => {
@@ -85,18 +85,14 @@ const failures = [];
 const failedTests = (out) => [...out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1].trim()).filter((n) => !suites.test(n) && !n.endsWith(".mjs"));
 const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail|skipped) (\d+)$/gm)].map((m) => [m[1], Number(m[2])]));
 
-// 1. The correct stub passes in three deployments: multi without a fixed tenant but with an imported module; multi
-// with a fixed tenant and no imported module; and single. The number of skipped tests is fixed, so a wiring mistake
-// cannot make tests disappear. Skipped in the first run: the 3 fixed-tenant tests. In the second: the 2 tests that
-// need a tenant signal, the 18 tests of assignments from groups and external grants, which its fixtures do not
-// claim, and the host-only check, since those fixtures name no host-only path. In the third: the 3 fixed-tenant
-// tests, the 18 of groups and external grants, the 3 audit tests that need tenant B or a host principal, and the
-// host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single mode in a
-// multi deployment) add no tests to any count.
+// 1. The correct stub passes in two deployments: multi with an imported module, and single. The number of skipped
+// tests is fixed, so a wiring mistake cannot make tests disappear. Skipped in the first run: see the count below. In
+// the second: the 18 tests of groups and external grants, the 3 audit tests that need tenant B or a host principal,
+// and the host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single
+// mode in a multi deployment) add no tests to any count.
 const runs = [
-  { name: "no fixed tenant, imported module", fixtures: "example-shop", options: {}, pass: 109, skipped: 4 },
-  { name: "fixed tenant", fixtures: "example-fixed-tenant", options: { fixedTenant: true, localRoles: true }, pass: 49, skipped: 21 },
-  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 38, skipped: 25 }
+  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 109, skipped: 1 },
+  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 38, skipped: 22 }
 ];
 let goodNames = new Set();
 for (const run of runs) {

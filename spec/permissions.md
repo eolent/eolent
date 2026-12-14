@@ -102,7 +102,7 @@ A host principal calls the endpoint with a tenant context like any `tenantScoped
 
 ## 5. Platform permissions and codes
 
-The tenants module declares the host permission `Tenants.Tenants.Switch`. A host principal needs it to act within a tenant, by header or by host name or through a fixed tenant, as defined by the [tenancy contract](tenancy.md). It is held only by host principals, and is not used in a `single` deployment.
+The tenants module declares the host permission `Tenants.Tenants.Switch`. A host principal needs it to act within a tenant, by header or by host name, as defined by the [tenancy contract](tenancy.md). It is held only by host principals, and is not used in a `single` deployment.
 
 The platform codes `Eolent.Forbidden` (`403`, a missing permission) and `Eolent.FeatureDisabled` (`403`, a gated feature that is off) are defined by the [error format profile](error-format.md).
 
