@@ -12,7 +12,7 @@ An implementation MUST record an audit entry for each of these (section 1.1 says
 
 - a successful create, update, delete or restore of an entity whose manifest `auditing` is `true` (the default)
 - any other successful mutating operation on such an entity, including custom actions ([API conventions](api-conventions.md)), recorded with `kind` `action`
-- every request, reads included, in which a host principal acts within a tenant by the tenant-switching permission (`Tenants.Tenants.Switch`), whichever way the tenant was resolved: header, host name or fixed tenant. The trigger is a `tenantScoped` operation; a `none` operation never produces a `tenantSwitch` entry, even when tenant resolution succeeds. The entry has `kind` `tenantSwitch`, and a mutation made this way also produces its ordinary entry
+- every request, reads included, in which a host principal acts within a tenant by the tenant-switching permission (`Tenants.Tenants.Switch`), whichever way the tenant was resolved: header or host name. The trigger is a `tenantScoped` operation; a `none` operation never produces a `tenantSwitch` entry, even when tenant resolution succeeds. The entry has `kind` `tenantSwitch`, and a mutation made this way also produces its ordinary entry
 
 An implementation MUST also write an entry with outcome `denied` for each of these attempts, whether the request is a read or a change, subject to the rate limit and the best-effort rule below:
 
