@@ -13,11 +13,12 @@ const { collectionPath, createBody, updateBody } = cfg.fixtures.resource;
 const tenantA = cfg.fixtures.tenants.a;
 const logPath = "/api/v1/audit-logs";
 
-// Finds the entry with this trace id in tenant A's log, as tenant A's administrator.
-const findEntry = (traceId) =>
+// Finds the entry with this trace id in tenant A's log, as tenant A's administrator. `match` narrows it further: a request may write more than one entry under its trace id
+// (a module that asks the approvals add-on for a decision in the same unit of work writes its own entry and the add-on's `submit` entry), and which of them is visible first is not defined.
+const findEntry = (traceId, match = () => true) =>
   waitFor(cfg, async () => {
     const res = await request(cfg, { path: `${logPath}?filter[traceId]=${traceId}`, principal: "tenantA" });
-    return res.status === 200 ? res.json.items?.find((e) => e.traceId === traceId) : undefined;
+    return res.status === 200 ? res.json.items?.find((e) => e.traceId === traceId && match(e)) : undefined;
   });
 
 describe("audit", { skip: needs(cfg, "cap:audit") }, () => {
@@ -25,7 +26,8 @@ describe("audit", { skip: needs(cfg, "cap:audit") }, () => {
     const trace = newTrace();
     const res = await request(cfg, { method: "POST", path: collectionPath, principal: "tenantA", body: createBody, headers: { traceparent: trace.header } });
     assert.equal(res.status, 201);
-    const entry = await findEntry(trace.traceId);
+    // The entry of the created resource: other entries under the same trace (another module's, in the same unit of work) are not what this test looks for.
+    const entry = await findEntry(trace.traceId, (e) => e.kind === "create" && e.resource?.id === res.json.id);
     assert.ok(entry, "no audit entry appeared for the create");
     assert.equal(entry.kind, "create");
     assert.equal(entry.outcome, "succeeded");
