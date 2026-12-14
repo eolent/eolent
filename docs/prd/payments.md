@@ -3,7 +3,7 @@
 - **Module:** `payments`
 - **Status:** Draft
 - **ERD:** not written yet
-- **Code:** [eolent-payments-dotnet](https://github.com/eolent/eolent-payments-dotnet) (the whole of the backend, released with `0.2.0-alpha.9`); the screens (H3) are not built, so [eolent-payments-react](https://github.com/eolent/eolent-payments-react) holds the typed client only; catalog entry in [modules/catalog.json](../../modules/catalog.json) (the .NET implementation)
+- **Code:** [eolent-payments-dotnet](https://github.com/eolent/eolent-payments-dotnet) (the backend); the screens (H3) are not built yet, so [eolent-payments-react](https://github.com/eolent/eolent-payments-react) holds the typed client only; catalog entry in [modules/catalog.json](../../modules/catalog.json) (the .NET implementation)
 - **Date:** 2026-12-10
 - **Depends on:** `invoicing` (the seller, and the invoice a payment is for), per [ADR 0009](../adr/0009-cross-module-references.md).
 - **Used by:** later modules that react to money received or given back, for example a fiscal-registration add-on of one country or cash planning. They use the module's events and Contracts, not its tables.
