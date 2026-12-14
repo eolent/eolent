@@ -276,6 +276,10 @@
     "holidaysLeak": [
       "a holiday override of one tenant is not seen by another"
     ],
+    "describedValueRequired": [
+      "the answer to GET /api/v1/settings follows its description",
+      "the answer to GET /api/v1/settings/Conformance.Register.ApiKey follows its description"
+    ],
     "secretReturned": [
       "a secret setting's value is never returned, only isSet and updatedAt"
     ],
