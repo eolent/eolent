@@ -76,7 +76,7 @@ describe("tenancy isolation", { skip: multiOnly(cfg) }, () => {
     );
   });
 
-  test("a host principal without a tenant context gets TenantRequired", { skip: hostSkip || (cfg.deployment.fixedTenant && "the deployment has a fixed tenant") }, async () => {
+  test("a host principal without a tenant context gets TenantRequired", { skip: hostSkip }, async () => {
     const res = await request(cfg, { path: accessPath, principal: "host" });
     assertProblem(res, { status: 400, code: "Eolent.TenantRequired" });
   });
@@ -91,7 +91,7 @@ describe("tenancy isolation", { skip: multiOnly(cfg) }, () => {
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
   });
 
-  test("a host principal with the switching permission needs a tenant, and acts within the one it names", { skip: needs(cfg, "hostSwitch") || (cfg.deployment.fixedTenant && "the deployment has a fixed tenant") }, async () => {
+  test("a host principal with the switching permission needs a tenant, and acts within the one it names", { skip: needs(cfg, "hostSwitch") }, async () => {
     const without = await request(cfg, { path: accessPath, principal: "hostSwitch" });
     assertProblem(without, { status: 400, code: "Eolent.TenantRequired" });
     const within = await request(cfg, { path: accessPath, principal: "hostSwitch", headers: { "x-eolent-tenant": tenantA.id } });

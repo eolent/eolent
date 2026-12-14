@@ -32,7 +32,7 @@ A third pattern also exists in such companies: services that call each other wit
 - Until this ADR is accepted, the rules it adds to the specification (the token contract, assignments from groups, grants from an external source, `Eolent.ExternallyManaged`) are proposals in the draft, not requirements an implementation is measured against.
 - The authentication rules of the API conventions and the tenancy contract do not change: the tenant still comes from the token.
 - The permission contract gains two optional mechanisms, external assignments and an external grant source, and one exception to the last-administrator rule. The error format gains `Eolent.ExternallyManaged`.
-- The conformance suite gains a tokens category, which every implementation runs, and two optional categories, assignments from groups and external grants, claimed per implementation like the fixed tenant.
+- The conformance suite gains a tokens category, which every implementation runs, and two optional categories, assignments from groups and external grants, claimed per implementation, like the other optional capabilities.
 - A company with opaque sessions needs a proxy. That is extra work for the company, or a product it acquires. Eolentis Labs may offer one as an enterprise extra under [ADR 0003](0003-free-and-commercial-boundary.md); the token contract is public so that any proxy, including one a company writes, works the same.
 - Group mapping is part of the identity module and stays open source. Synchronising accounts from a directory before anyone signs in is not part of this decision.
 
