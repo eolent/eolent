@@ -27,7 +27,7 @@ eolent-react and the Claude plugin do not mention the fixed tenant.
 1. **Remove, do not keep a shim, but never ignore the option silently.** The stacks are pre-1.0 alpha. A deployment that still sets the option stops at start-up with an error naming `mode=single`, for one release; the error is then dropped too. Both stacks check the old key by name, because neither the property binder nor the options class would notice it once the field is gone: .NET reads the configuration key `FixedTenantId`; Kotlin reads `eolent.tenancy.fixed-tenant-id` from the Spring environment (Spring Boot ignores unknown keys when binding). Each has a test that sets the old key and expects the error.
 2. **Fixtures drop the property before the hub does.** F1 and F2 remove `fixedTenant` from each stack's fixtures; the schema still allows it (default `false`) while they do. F3 then removes the property from the schema in one step, with the category, so no grace period is needed and nothing is left to remove later.
 3. **The stacks go first, the hub last.** Their CI pins a hub commit, so nothing breaks while the hub still has the fixed tenant. Once both stacks have dropped the option and the fixtures, the hub removes the category and the spec step, and the stacks then move the pin. The reverse order would fail the stacks' conformance run on a fixture field.
-4. **One version rule.** The removal is a breaking change in the alpha line and is listed under "Removed" in each changelog, with the one-line migration (`mode=single` plus the built-in tenant id).
+4. **One version rule.** The removal is a breaking change in the alpha line and is listed under "Removed" in each changelog, with the one-line migration: replace `FixedTenantId` (.NET configuration key) or `eolent.tenancy.fixed-tenant-id` (Kotlin property) with `mode=single` plus the built-in tenant id, or with `multi` and no fixed tenant if the deployment really has several tenants.
 
 ## Steps
 
@@ -37,8 +37,9 @@ eolent-react and the Claude plugin do not mention the fixed tenant.
 | F2 | eolent-kotlin | Same for Kotlin: property, options, scheduler, seeds, warning. Update `docs/configuration.md`, the fixtures, `tools/cli/check-conformance.sh`, the changelog. |
 | F3 | hub | Remove the category, fixture, stub flag, schema property and self-test run; remove step 4 and the mentions in the spec; update ADR 0017 and the conformance README. The self-test counts change (the "fixed tenant" run goes). |
 | F4 | eolent-dotnet, eolent-kotlin | Move the hub pin (`build/hub-ref.txt` and `HUB_REF` in `ci.yml`; `hub-ref.txt`) to the commit of F3. Check the conformance runs. |
+| F5 | eolent-dotnet, eolent-kotlin | One release after F1 and F2: drop the start-up error for the old key, with its test and its changelog note. Nothing else is left to remove; the hub schema property went in F3. |
 
-F1 and F2 run in parallel; F3 starts when both are merged; F4 when F3 is.
+F1 and F2 run in parallel; F3 starts when both are merged; F4 when F3 is; F5 in the release after the one that carried F1 and F2, and it is the only later removal.
 
 ## Risks
 
