@@ -86,8 +86,8 @@ const failedTests = (out) => [...out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((
 const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail|skipped) (\d+)$/gm)].map((m) => [m[1], Number(m[2])]));
 
 // 1. The correct stub passes in two deployments: multi with an imported module, and single. The number of skipped
-// tests is fixed, so a wiring mistake cannot make tests disappear. Skipped in the first run: see the count below. In
-// the second: the 18 tests of groups and external grants, the 3 audit tests that need tenant B or a host principal,
+// tests is fixed, so a wiring mistake cannot make tests disappear. Skipped in the first run: the invitation test with a bad role id,
+// since those fixtures name no `userInvitation`. In the second: the 18 tests of groups and external grants, the 3 audit tests that need tenant B or a host principal,
 // and the host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single
 // mode in a multi deployment) add no tests to any count.
 const runs = [
