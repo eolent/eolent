@@ -3,7 +3,7 @@
 - **Module:** `approvals`
 - **Status:** Draft
 - **ERD:** [Approvals](../erd/approvals.md)
-- **Code:** planned: `eolent-approvals-dotnet` and `eolent-approvals-react` (Kotlin later); catalog entry after the first release
+- **Code:** [eolent-approvals-dotnet](https://github.com/eolent/eolent-approvals-dotnet) and [eolent-approvals-react](https://github.com/eolent/eolent-approvals-react) (Kotlin later); catalog entry in [modules/catalog.json](../../modules/catalog.json)
 - **Date:** 2026-12-11
 - **Plan:** `APPROVALS-PLAN.md` in the strategy repository (decisions APQ1 to APQ10, all decided). This PRD turns its sections 3 to 7 into testable requirements; where this text and the plan differ, the plan's decision wins and this text is corrected.
 - **Depends on:** `identity` (Contracts: `IPrincipalDirectory`, who holds a role and a person's e-mail address), `jobs` (the reminder job), `settings` (named users and fallbacks per tenant). `mail` is an **optional** dependency ([ADR 0023](../adr/0023-optional-module-dependencies.md)): without it nothing is e-mailed and the inbox still works.
@@ -84,7 +84,7 @@ There is **no organisation chart and no resolver** (APQ2): "the requester's own 
 
 ### Notifications
 
-- **N1.** With the `mail` module installed, the module e-mails: the assignees when a step becomes current (a link to the request), each assignee a reminder, the fallback on escalation, and the requester on the outcome (approved, rejected with the comment, withdrawn or cancelled). The mail is plain text and simple HTML, localized with the module's message files in the **tenant's default culture** (a person has no language of their own in v1, see open question 1), with a link, and **no tracking pixel or link rewriting**. The message carries the request's title and link, never the record or `data`.
+- **N1.** With the `mail` module installed, the module e-mails: the assignees when a step becomes current (a link to the request), each assignee a reminder, the fallback on escalation, and the requester on the outcome (approved, rejected with the comment, withdrawn or cancelled). The mail is plain text and simple HTML, localized with the module's message files in the **tenant's default culture** (a person has no language of their own in v1, see open question 1), with a link (a relative link of a record is put after the tenant setting `Approvals.BaseUrl`, for example `https://app.example.com`, empty by default; while it is empty such links are left out), and **no tracking pixel or link rewriting**. The message carries the request's title and link, never the record or `data`.
 - **N2.** Every message goes to one recipient and is queued under the key `approvals:<kind>:<requestId>:<stepIndex>:<n>:<recipient>`, where `<recipient>` is a one-way hash of the request id and the person's id, so that the key holds no identifier of a person (ADR 0027 forbids personal data in a key) and still differs per recipient, so a job that runs again or a retried transaction sends it once ([ADR 0027](../adr/0027-outgoing-email.md)). A queued message rolls back with the transaction that caused it.
 - **N3.** **In the app:** **My approvals** lists the requests where the person is an assignee or an active delegate and the step is current; the navigation shows its count. There is no separate notification centre.
 - **N4.** Every event of section 7 is available to outgoing webhooks ([ADR 0021](../adr/0021-webhooks-in-and-out.md)) without any code of this module.
