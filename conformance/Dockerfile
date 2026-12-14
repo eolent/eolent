@@ -11,7 +11,7 @@
 #     eolent-conformance
 # The image has Node.js only. A fixtures file with importedModule.directUpdate needs a SQL client for the command in
 # EOLENT_SQL_COMMAND: build an image FROM this one that adds it, or run the suite with Node.js where the client is.
-FROM node:25-alpine
+FROM node:26-alpine
 WORKDIR /conformance
 COPY conformance/lib ./lib
 COPY conformance/tests ./tests
