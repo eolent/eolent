@@ -23,7 +23,9 @@ const isType = (v, t) => (t === "number" ? typeof v === "number" : t === "intege
 // Returns the problems found, each as "<pointer>: <what is wrong>".
 export function validate(doc, schema, value, pointer = "") {
   const s = deref(doc, schema);
-  if (s === true || s === undefined || s === null) return [];
+  // A reference that points at nothing is a fault of the description, not a schema that allows everything.
+  if (s === undefined || s === null) return [`${pointer || "/"}: the description has a reference that does not resolve (${schema?.$ref})`];
+  if (s === true) return [];
   if (s === false) return [`${pointer || "/"}: no value is allowed`];
   const problems = [];
   if (s.type !== undefined) {

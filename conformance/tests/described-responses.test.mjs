@@ -35,6 +35,7 @@ describe("described responses", { skip: needs(cfg, "cap:describedResponses") }, 
     const path = `/api/v1/settings/${encodeURIComponent(cfg.fixtures.secretSettings.name)}`;
     const res = await request(cfg, { path, principal: "tenantA" });
     assert.equal(res.status, 200);
+    assert.equal(typeof res.json, "object", `the answer is not a JSON object: ${res.text.slice(0, 200)}`);
     assert.ok(!("value" in res.json), "a secret setting's answer has a value key, even null");
   });
 });

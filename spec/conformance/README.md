@@ -97,7 +97,7 @@ The category runs only when `deployment.capabilities` claims `jobs`, and the fix
 
 ### Described responses
 
-The category runs only when `deployment.capabilities` claims `describedResponses`; the fixtures then give `describedResponses.reads`, each a `path` under `/api/v1/` and the `principal` that calls it. The suite fetches `GET /openapi/v1.json` without a token, finds the `200` JSON schema of the read's operation, and validates the answer against it (`conformance/lib/described.mjs`, with no dependency). A property that the description lists under `required` and the answer lacks fails the test with its pointer.
+The category runs only when `deployment.capabilities` claims `describedResponses`; the fixtures then give `describedResponses.reads`, each a `path` under `/api/v1/` and the `principal` that calls it. The suite fetches `GET /openapi/v1.json` without a token, finds the `200` JSON schema of the read's operation, and validates the answer against it (`conformance/lib/described.mjs`, with no dependency). A property that the description lists under `required` and the answer lacks fails the test with its pointer, and so does a `$ref` that does not resolve. The `format` of a value (`date-time`, `uuid`) is not checked: a pass is not format conformance.
 
 ### Secret settings
 
