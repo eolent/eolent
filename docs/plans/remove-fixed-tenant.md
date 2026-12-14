@@ -33,8 +33,8 @@ eolent-react and the Claude plugin do not mention the fixed tenant.
 
 | Step | Where | Content |
 | --- | --- | --- |
-| F1 | eolent-dotnet | Remove `FixedTenantId`, the resolver branches and the scheduler fallback. Add the start-up error for a configured `FixedTenantId`. Drop `fixedTenant` from the sample fixtures and the tutorial. Update `AGENTS.md`, `docs/single-deployment.md`, the changelog. Tests: resolver, single mode, scheduler. |
-| F2 | eolent-kotlin | Same for Kotlin: property, options, scheduler, seeds, warning. Update `docs/configuration.md`, the fixtures, `tools/cli/check-conformance.sh`, the changelog. |
+| F1 | eolent-dotnet | Remove `FixedTenantId`, the resolver branches and the scheduler fallback. Add the start-up error for a configured `FixedTenantId`, with a test that sets the old key and expects the error. Drop `fixedTenant` from the sample fixtures and the tutorial. Update `AGENTS.md`, `docs/single-deployment.md`, the changelog. Tests: resolver, single mode, scheduler. |
+| F2 | eolent-kotlin | Same for Kotlin: property, options, scheduler, seeds, and the start-up warning, which is replaced by a start-up error for a set `eolent.tenancy.fixed-tenant-id` (checked by name in the Spring environment, with a test that sets the old key and expects the error). Update `docs/configuration.md`, the fixtures, `tools/cli/check-conformance.sh`, the changelog. |
 | F3 | hub | Remove the category, fixture, stub flag, schema property and self-test run; remove step 4 and the mentions in the spec; update ADR 0017 and the conformance README. The self-test counts change (the "fixed tenant" run goes). |
 | F4 | eolent-dotnet, eolent-kotlin | Move the hub pin (`build/hub-ref.txt` and `HUB_REF` in `ci.yml`; `hub-ref.txt`) to the commit of F3. Check the conformance runs. |
 | F5 | eolent-dotnet, eolent-kotlin | One release after F1 and F2: drop the start-up error for the old key, with its test and its changelog note. Nothing else is left to remove; the hub schema property went in F3. |
