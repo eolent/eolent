@@ -139,6 +139,24 @@
           "module": "approvalsModule"
         }
       }
+    },
+    {
+      "name": "payments",
+      "displayName": "Payments",
+      "summary": "Record the money received for sales invoices and given back: payments by bank transfer, card, cash and more, refunds, reversals of mistakes, and the paid state of each invoice, which Invoicing shows too.",
+      "keywords": ["payment", "payments", "paid", "refund", "reversal", "balance", "outstanding", "cash", "card payment", "bank transfer", "receipt", "unpaid invoices"],
+      "contract": { "prd": "docs/prd/payments.md" },
+      "dependencies": [{ "name": "invoicing", "versionRange": ">=0.2.0-alpha.9 <0.3.0" }],
+      "licence": "Apache-2.0",
+      "implementations": {
+        "dotnet": {
+          "repository": "https://github.com/eolent/eolent-payments-dotnet",
+          "package": "Eolent.Payments",
+          "kernel": ">=0.2.0-alpha.9 <0.3.0",
+          "module": "Eolent.Payments.Api.PaymentsModule",
+          "endpoints": "MapEolentPayments"
+        }
+      }
     }
   ]
 }

@@ -1,10 +1,10 @@
 // A minimal stub of an Eolent backend, used only to prove the conformance runner itself.
 // It implements just enough of the specification for the conformance categories (tenancy isolation, problem
-// details, permissions, API conventions, localization, fixed tenant, audit, bound tenant, imported entities,
+// details, permissions, API conventions, localization, audit, bound tenant, imported entities,
 // assignments from groups, external grants, jobs, secret settings and webhooks) and can be told to break one rule on purpose, so the runner can be
 // shown to fail.
 //
-//   node conformance/stub/server.mjs [--port 8080] [--fault <name>] [--fixed-tenant | --single] [--permission-service <url>]
+//   node conformance/stub/server.mjs [--port 8080] [--fault <name>] [--single] [--permission-service <url>]
 //                                    [--webhook-allow <host:port>]... [--local-roles]
 //
 // --local-roles makes the stub keep its roles itself: an invitation that names roles is checked instead of refused.
@@ -92,7 +92,7 @@ const messages = {
   cs: { "Eolent.NotFound.Title": "Nenalezeno", "Eolent.Validation.Title": "Požadavek není platný" }
 };
 
-export function createStub({ fault, fixedTenant = false, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [], localRoles = false, mailSmtp } = {}) {
+export function createStub({ fault, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [], localRoles = false, mailSmtp } = {}) {
   const widgets = []; // { id, tenantId, name, version }
   const audit = []; // entries
   const idempotency = new Map(); // key -> { hash, status, body }
@@ -422,8 +422,7 @@ export function createStub({ fault, fixedTenant = false, single = false, auditDe
             return problem(403, "Eolent.Forbidden", "Forbidden");
           }
         }
-        if (header === undefined && !(fixedTenant && principal.switch) && fault !== "hostWithoutTenantAllowed") {
-          if (fixedTenant) return problem(403, "Eolent.Forbidden", "Forbidden");
+        if (header === undefined && fault !== "hostWithoutTenantAllowed") {
           return problem(400, "Eolent.TenantRequired", "A tenant is required");
         }
         tenant = named ?? TENANT_A;
@@ -595,5 +594,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     return i === -1 ? undefined : process.argv[i + 1];
   };
   const port = Number(arg("--port") ?? 8080);
-  createStub({ fault: arg("--fault"), fixedTenant: process.argv.includes("--fixed-tenant"), single: process.argv.includes("--single"), localRoles: process.argv.includes("--local-roles"), permissionServiceUrl: arg("--permission-service"), mailSmtp: arg("--mail-smtp") ? { host: arg("--mail-smtp").split(":")[0], port: Number(arg("--mail-smtp").split(":")[1]) } : undefined, webhookAllow: process.argv.flatMap((a, i) => (process.argv[i - 1] === "--webhook-allow" ? [a] : [])) }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
+  createStub({ fault: arg("--fault"), single: process.argv.includes("--single"), localRoles: process.argv.includes("--local-roles"), permissionServiceUrl: arg("--permission-service"), mailSmtp: arg("--mail-smtp") ? { host: arg("--mail-smtp").split(":")[0], port: Number(arg("--mail-smtp").split(":")[1]) } : undefined, webhookAllow: process.argv.flatMap((a, i) => (process.argv[i - 1] === "--webhook-allow" ? [a] : [])) }).listen(port, () => console.log(`stub listening on http://localhost:${port}`));
 }
