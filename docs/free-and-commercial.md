@@ -33,7 +33,7 @@ All of these are planned; none is offered yet. This list is complete: a feature 
 | **SAML federation and SCIM provisioning** | Accepting SAML sign-in directly; creating and removing accounts from a company directory | OpenID Connect sign-in, group mapping, permissions from a company's own service. An identity provider that accepts SAML and issues OpenID Connect tokens works too |
 | **Auth gateway** | Turning the opaque session of a company sign-in into the signed token that Eolent accepts. Offered no earlier than the first release | Your own proxy, or a sign-in that already gives out tokens ([guide](company-sign-in-and-permission-services.md)) |
 | **Compliance for approvals** | Segregation of duties across steps and flows, sealed evidence and exports for auditors, retention and legal hold | The Approvals add-on: steps, deadlines, reminders, escalation, delegation, basic four-eyes, e-mail, audit, and Teams messages and deadline dashboards when they are built |
-| **Microsoft 365 integration** | A ready-made connection to SharePoint lists and documents and other Microsoft 365 data through Microsoft Graph | Sign-in with Entra ID, outgoing e-mail, Teams messages for approvals, and the outgoing-call package for a client of your own |
+| **Microsoft 365 integration** | A ready-made connection to SharePoint lists and documents and other Microsoft 365 data through Microsoft Graph | Sign-in with Entra ID; outgoing e-mail; the Teams messages that the Approvals add-on sends about its own requests (no other Teams feature); and the kernel's [support for calling outside services](adr/0022-calls-to-outside-services.md), with which you can write your own Microsoft Graph client |
 | **Advanced agent governance and usage metering** | Governance and metering of agents beyond the basic agent runtime | The basic agent runtime listed above |
 | **Oracle Database support** | Oracle as a database, planned for 2027 | The databases supported today: PostgreSQL, SQL Server and MySQL; which one on which backend is in [architecture](architecture.md) |
 
@@ -44,7 +44,7 @@ We do not merge a feature on this list into the open-source repositories. You ar
 - The list counts as it was when you opened your issue or pull request. We never add an item in answer to a contribution.
 - A fix that concerns security, correctness, or something an application needs to run safely is never refused because of a commercial offering.
 - Adding an item takes a public decision record, and nothing already released as open source can be added.
-- An item that has not been offered 24 months after the first release leaves the list, unless a public decision record renews it.
+- An item that has not been offered 24 months after the first release leaves the list, unless a public decision record renews it. After that it can be contributed like any other feature.
 
 ## Principles
 

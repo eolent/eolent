@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-15
-- **Amends:** [ADR 0003](0003-free-and-commercial-boundary.md)
+- **Amends:** [ADR 0003](0003-free-and-commercial-boundary.md), and **supersedes** its sentence that the boundary "can only move toward more open-source, not less" (decision 8). The rest of ADR 0003 stays in force.
 
 ## Context
 
@@ -23,15 +23,16 @@ The Apache License 2.0 lets anyone build any of these features and publish it. T
    - A refusal gives this reason openly and links to the list.
    - A fix that concerns security, correctness, or something an application needs to run safely is never refused because of a commercial offering.
    - Extension points stay open and documented, also when their first user is a commercial add-on. Third-party add-ons use the same ones, and an extension point is not changed to put one at a disadvantage.
-4. **Changing the list takes an ADR.** Nothing that was released as open source can be added. An item that has not been offered 24 months after the first release leaves the list, unless an ADR renews it.
+4. **Changing the list takes an ADR.** Nothing that was released as open source can be added. An item that has not been offered 24 months after the first release leaves the list, unless an ADR renews it. A feature that has left the list is treated like any other: it can be contributed and merged.
 5. **Sign-in stays free.** Sign-in with OpenID Connect, mapping company groups to roles, and taking permissions from a company's own service ([ADR 0016](0016-company-sign-in-and-permission-services.md)) are always free. The commercial item is narrowed to SAML federation and SCIM provisioning.
-6. **A new commercial category: Microsoft 365 integration.** A ready-made add-on that connects an application to SharePoint lists and documents and other Microsoft 365 data through Microsoft Graph is planned as a commercial add-on. Sign-in with Entra ID, outgoing e-mail whatever its transport, and Teams messages for approvals stay free.
+6. **A new commercial category: Microsoft 365 integration.** A ready-made add-on that connects an application to SharePoint lists and documents and other Microsoft 365 data through Microsoft Graph is planned as a commercial add-on. Three things stay free even where they use Microsoft Graph: sign-in with Entra ID, outgoing e-mail, and Teams messages that the Approvals add-on sends about its own requests. Any other Teams feature belongs to the commercial add-on.
 7. **What "wanted in the core" means.** The sentence in ADR 0003 means that commercial code does not reach into the core: what the core needs is built in the core, in the open. It is not a promise to merge every feature that someone wants.
+8. **The one-way rule is replaced.** ADR 0003 says that the boundary "can only move toward more open-source, not less". Decision 6 does not fit that sentence, so this ADR supersedes it with two rules: nothing released as open source ever becomes commercial, and a feature that was never released can be added to the commercial list only by a public ADR (decision 4).
 
 ## Consequences
 
 - A contributor can check an idea against the list before writing code, and knows the answer in advance.
-- **The Microsoft 365 integration adds to what may be commercial.** ADR 0003 says that the boundary "can only move toward more open-source, not less", and this item goes the other way. It concerns a feature that was never released: no repository of the project contained code for it on the date of this decision. Everything ADR 0003 lists as free stays free. The rule that nothing released moves to a commercial offering holds without exception.
+- **The Microsoft 365 integration adds to what may be commercial.** This goes against the one-way rule of ADR 0003, which decision 8 replaces. People who relied on that sentence get a weaker promise than before. The item concerns a feature that was never released: no repository of the project contained code for it on the date of this decision. Everything ADR 0003 lists as free stays free. The rule that nothing released moves to a commercial offering holds without exception.
 - The boundary also moves toward open source in two places: Teams messages and deadline dashboards for approvals, the first of which the approvals requirements had placed in a commercial add-on, will be open source when they are built.
 - Somebody may publish a free add-on that competes with a commercial one. That is accepted.
 - No commercial offering exists yet, and none is planned before the first release. This does not change.

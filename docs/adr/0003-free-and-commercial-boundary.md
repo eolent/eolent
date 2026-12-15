@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-18
-- **Amended:** 2026-12-15 by [ADR 0028](0028-commercial-features-and-contributions.md): what happens to contributions of commercial features, what "wanted in the core" means, sign-in with OpenID Connect named as free, and one new commercial category (Microsoft 365 integration)
+- **Amended:** 2026-12-15 by [ADR 0028](0028-commercial-features-and-contributions.md): what happens to contributions of commercial features, what "wanted in the core" means, sign-in with OpenID Connect named as free, and one new commercial category (Microsoft 365 integration). ADR 0028 also **supersedes** the last clause of this ADR, "it can only move toward more open-source, not less": a feature that was never released can be added to the commercial list by a public ADR. Nothing released as open source becomes commercial, as before
 
 ## Context
 
