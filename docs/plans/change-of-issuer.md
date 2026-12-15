@@ -77,7 +77,7 @@ A host operator has no e-mail address, only issuer and subject, and the bootstra
 
 ## 6. Groups
 
-Roles from groups follow the token. A new provider usually has other group names or ids, so the mapping is changed together with the issuer. The first token with a `groups` claim reconciles the person as always: a role that came from a group of the old provider and is not in the new mapping is taken away. An administrator who is one only through a group still needs to be listed in `Administrators`, because the role is held at the time of the move.
+Roles from groups follow the token. A new provider usually has other group names or ids, so the mapping is changed together with the issuer. **The order is fixed:** first the sign-in finds or moves the user, then the groups of the same token are reconciled, as today, when reconciling needs the user that the sign-in found. Condition 5 therefore looks at the roles the user had before this token, and a person who is refused is not reconciled. After the move, the first token with a `groups` claim reconciles the person as always: a role that came from a group of the old provider and is not in the new mapping is taken away. An administrator who is one only through a group still needs to be listed in `Administrators`, because the role is still held when the condition is checked.
 
 ## 7. Seeing how far it is
 
@@ -85,7 +85,7 @@ While the rule is on, the user representation has `awaitingMove: true` for a use
 
 ## 8. The steps of a move
 
-1. Disable the users who have left. Their addresses may be given to others.
+1. Go through **all** active users and disable everybody who has left, not only those somebody remembers; the last sign-in time in the list helps to find them. The rule cannot know that a person has left, and their address may belong to somebody else now.
 2. Check on a test deployment that the new issuer's tokens carry a verified address. A provider that does not say so cannot be used with this rule; every person would need section 4.
 3. In a `multi` deployment, create the new host operators (section 5), and check that the new issuer writes `tenant_id`.
 4. Change issuer, audience, the web project's sign-in settings, the group mapping and the former issuer together, and restart.
@@ -97,7 +97,8 @@ While the rule is on, the user representation has `awaitingMove: true` for a use
 ## 9. Security
 
 - **What the rule trusts.** The new issuer's statement that an address is verified: the same trust that accepting an invitation needs, including the first administrator of a `single` deployment. The operator who names the former issuer can already decide who signs in.
-- **What is new** is that the addresses belong to people who have access already. If the new issuer marks an address as verified that the person does not control, somebody else takes over a user with roles. Hence the end date, the exact former issuer, the list for administrators, and step 1 above. Other powerful roles are not listed one by one; the guide says so.
+- **What is new** is that the addresses belong to people who have access already. If the new issuer marks an address as verified that the person does not control, somebody else takes over a user with roles. Hence the end date, the exact former issuer, the list for administrators, and step 1 above.
+- **Accepted: only the tenant administrator role needs a listing.** A user with another role, also one that manages users or roles, moves by the address alone. The damage is limited to what that role allows: ADR 0011 stops such a user from giving themselves or others a permission they do not hold, so no other role can grow into the administrator's. A deployment that wants more care for a person disables them before the switch and enables them afterwards, when they have been asked. This is part of decision 2.
 - **Reused addresses.** An address given to a new colleague moves the old user to them. Only step 1 protects from this.
 - **No new way for an ordinary caller.** The rule is set by configuration only, never through the API or a tenant's settings.
 
@@ -106,7 +107,7 @@ While the rule is on, the user representation has `awaitingMove: true` for a use
 | # | Question | Proposal |
 | --- | --- | --- |
 | 1 | A rule at sign-in, or an operation that releases everybody? | The rule (section 2) |
-| 2 | Must administrators be listed by address? | Yes. It is little work for few people, and they are the ones whose loss is worst |
+| 2 | Must administrators be listed by address, and only they? | Yes to both. It is little work for few people whose loss is worst; for other roles the risk is limited and accepted (section 9) |
 | 3 | An end date, at most 90 days ahead? | Yes. A standing rule would be forgotten |
 | 4 | Match by the same subject too, for a proxy that is replaced and keeps its subjects? | Not now. A deployment can keep the issuer string in that case, as the guide says |
 | 5 | Is the reset of one person (section 4) part of this plan? | Yes. Without it, some people always stay out |
@@ -116,7 +117,7 @@ While the rule is on, the user representation has `awaitingMove: true` for a use
 | Step | Where | Content |
 | --- | --- | --- |
 | C1 | hub | ADR with the decisions of section 10. `spec/tokens.md`: what an implementation MAY do for a former issuer and the five conditions as MUST. `spec/permissions.md`: the reset is guarded like a grant. Correct the wrong sentence in section 7 of the guide now |
-| C2 | eolent-dotnet | The rule, start-up checks, event, `awaitingMove`, the reset operation; tests as in section 12 |
+| C2 | eolent-dotnet | The rule, start-up checks, `awaitingMove`, the reset operation, its permission and both events declared in the module manifest; tests as in section 12 |
 | C3 | eolent-kotlin | The same |
 | C4 | eolent-react | The users screen: who is waiting, the reset with its confirmation |
 | C5 | hub | Guide section 7 rewritten with the steps of section 8, when C2 and C3 are released |
@@ -133,6 +134,7 @@ In both implementations, on their real databases where a race or an index is inv
 - two first requests at once: one move, both answered as the same person;
 - the same address in two tenants: only the user of the token's tenant moves;
 - an invitation and auto-provisioning work as before while the rule is on;
+- groups: an administrator only through a group, not listed, with a token whose groups no longer give the role: refused, and the role is still there; listed: moved, then the role is taken away by the same token;
 - going back: a moved and an unmoved user both sign in;
 - each start-up check;
 - the reset: a caller without one permission of the user, oneself, the last active administrator, a taken address, a disabled user; then the person accepts by the new address and has the old roles; the token they had before no longer gets in, unless it carries the verified address the reset left.
