@@ -46,7 +46,9 @@ The deployment's configuration names the issuer it comes from. Nothing is change
 4. the time is before `Until`;
 5. if the user holds the tenant administrator role, the address is in `Administrators`.
 
-Otherwise the result is the one of today. In particular a disabled user stays disabled, and somebody bound to a third issuer is refused.
+**How things are compared.** Addresses, also those in `Administrators`, the way an invitation compares them today: without surrounding spaces and in lower case, and otherwise exactly; no provider's own rules (dots, `+` tags) are applied. Issuer and subject exactly, character by character, a trailing slash included.
+
+Otherwise the result is the one of today. In particular a disabled user stays disabled and bound to the former issuer. Enabled again before `Until`, they are moved at their next sign-in like everybody; enabled later, they need the reset of section 4. A user who was moved or reset and then disabled needs nothing more than being enabled. So the order of enabling and moving does not matter before `Until`, and somebody bound to a third issuer is refused.
 
 **What moving does.** In one transaction: issuer and subject are replaced, an audit entry is written the way accepting an invitation writes one, and the new event `identity.user.moved` is published (the user's id only). The id, the status, the roles and the display name stay. Two first requests that arrive together are settled like two that accept one invitation: one wins, the other finds the person by the pair.
 
@@ -102,7 +104,7 @@ While the rule is on, the user representation has `awaitingMove: true` for a use
 - **What the rule trusts.** The new issuer's statement that an address is verified: the same trust that accepting an invitation needs, including the first administrator of a `single` deployment. The operator who names the former issuer can already decide who signs in.
 - **What is new** is that the addresses belong to people who have access already. If the new issuer marks an address as verified that the person does not control, somebody else takes over a user with roles. Hence the end date, the exact former issuer, the list for administrators, and step 1 above.
 - **Accepted: only the tenant administrator role needs a listing.** A user with another role, also one that manages users or roles, moves by the address alone. The damage is limited to what that role allows: ADR 0011 stops such a user from giving themselves or others a permission they do not hold, so no other role can grow into the administrator's. A deployment that wants more care for a person disables them before the switch and enables them afterwards, when they have been asked. This is part of decision 2.
-- **Reused addresses.** An address given to a new colleague moves the old user to them. Only step 1 protects from this.
+- **Reused addresses.** An address given to a new colleague moves the old user to them. Only step 1 protects from this, and the remaining risk is accepted: Eolent cannot know when an address changed hands, so a check against the last sign-in would only guess. The last sign-in is shown to the person who does step 1 instead.
 - **No new way for an ordinary caller.** The rule is set by configuration only, never through the API or a tenant's settings.
 
 ## 10. Decisions to confirm
@@ -134,6 +136,8 @@ In both implementations, on their real databases where a race or an index is inv
 
 - the same person, the new issuer, a verified address: the same id, the same roles, one audit entry, one event;
 - each of the five conditions broken alone: refused, and nothing written; among them an unverified address, a third issuer, one second after `Until`, an administrator who is not listed, a disabled user;
+- the same address in other letter case or with spaces moves; a former issuer that differs only in a trailing slash does not;
+- a disabled user enabled before `Until` moves, after `Until` is refused until the reset;
 - two first requests at once: one move, both answered as the same person;
 - the same address in two tenants: only the user of the token's tenant moves;
 - an invitation and auto-provisioning work as before while the rule is on;
