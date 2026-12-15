@@ -26,7 +26,7 @@
         "kotlin": {
           "repository": "https://github.com/eolent/eolent-parties-kotlin",
           "package": "com.eolentislabs.eolent:eolent-parties",
-          "kernel": ">=0.2.0-alpha.8 <0.3.0",
+          "kernel": ">=0.2.0-alpha.9 <0.3.0",
           "module": "com.eolentislabs.eolent.parties.api.PartiesAutoConfiguration"
         }
       }
@@ -80,7 +80,7 @@
         "kotlin": {
           "repository": "https://github.com/eolent/eolent-rates-kotlin",
           "package": "com.eolentislabs.eolent:eolent-rates",
-          "kernel": ">=0.2.0-alpha.8 <0.3.0",
+          "kernel": ">=0.2.0-alpha.9 <0.3.0",
           "module": "com.eolentislabs.eolent.rates.api.RatesAutoConfiguration"
         }
       }
@@ -111,7 +111,7 @@
         "kotlin": {
           "repository": "https://github.com/eolent/eolent-party-checks-kotlin",
           "package": "com.eolentislabs.eolent:eolent-party-checks",
-          "kernel": ">=0.2.0-alpha.8 <0.3.0",
+          "kernel": ">=0.2.0-alpha.9 <0.3.0",
           "module": "com.eolentislabs.eolent.partychecks.api.PartyChecksAutoConfiguration"
         }
       }
