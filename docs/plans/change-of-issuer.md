@@ -46,7 +46,7 @@ The deployment's configuration names the issuer it comes from. Nothing is change
 4. the time is before `Until`;
 5. if the user holds the tenant administrator role, the address is in `Administrators`.
 
-**How things are compared.** Addresses, also those in `Administrators`, the way an invitation compares them today: without surrounding spaces and in lower case, and otherwise exactly; no provider's own rules (dots, `+` tags) are applied. Issuer and subject exactly, character by character, a trailing slash included.
+**How things are compared.** Addresses, also those in `Administrators`, the way an invitation compares them today: without surrounding spaces and in lower case, and otherwise exactly; no provider's own rules (dots, `+` tags) are applied. Issuer and subject exactly, character by character, a trailing slash included. A user without a stored address, for example one created at a sign-in whose token had none, cannot be compared and is not moved: they need the reset of section 4 with an address.
 
 Otherwise the result is the one of today. In particular a disabled user stays disabled and bound to the former issuer. Enabled again before `Until`, they are moved at their next sign-in like everybody; enabled later, they need the reset of section 4. A user who was moved or reset and then disabled needs nothing more than being enabled. So the order of enabling and moving does not matter before `Until`, and somebody bound to a third issuer is refused.
 
@@ -97,7 +97,7 @@ While the rule is on, the user representation has `awaitingMove: true` for a use
 5. A listed administrator signs in first and looks at the users.
 6. Reset those who cannot move. Remove the setting when nobody is waiting.
 
-**Going back.** Set the old issuer again and name the new one as the former. Who has not moved signs in as before; who has moved, moves back by the same rule.
+**Going back.** Set the old issuer again and name the new one as the former. Who has not moved signs in as before; who has moved, moves back by the same rule. A person who was reset is the exception: a reset is not undone by a token of the old issuer, so an administrator resets them once more.
 
 ## 9. Security
 
