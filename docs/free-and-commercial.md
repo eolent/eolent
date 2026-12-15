@@ -44,7 +44,7 @@ We do not merge a feature on this list into the open-source repositories. You ar
 - The list counts as it was when you opened your issue or pull request. We never add an item in answer to a contribution.
 - A fix that concerns security, correctness, or something an application needs to run safely is never refused because of a commercial offering.
 - Adding an item takes a public decision record, and nothing already released as open source can be added.
-- An item that has not been offered 24 months after the first release leaves the list, unless a public decision record renews it. After that it can be contributed like any other feature.
+- An item that has not been offered 24 months after version `1.0.0` is published (or after it was added, if that is later) leaves the list, unless a public decision record renews it. Until `1.0.0` the time does not run. After that it can be contributed like any other feature.
 
 ## Principles
 
