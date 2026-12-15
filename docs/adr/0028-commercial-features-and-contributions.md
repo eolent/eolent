@@ -1,0 +1,43 @@
+# ADR 0028: Commercial features and outside contributions
+
+- **Status:** Accepted
+- **Date:** 2026-12-15
+- **Amends:** [ADR 0003](0003-free-and-commercial-boundary.md)
+
+## Context
+
+[ADR 0003](0003-free-and-commercial-boundary.md) says which parts of Eolent stay free and which kinds of features Eolentis Labs may offer commercially. It does not say what happens when somebody contributes a feature of the second kind to an open-source repository. Three things follow from that:
+
+- A contributor can spend days on a feature before learning that it will not be merged.
+- ADR 0003 says "A feature that is wanted in the core is added to the core". This was written to keep commercial code from reaching into the core, but it can be read as a promise to merge any useful feature.
+- The public page names kinds of features ("compliance tooling"), which is too vague for a contributor to check an idea against. "Single sign-on federation" can even be read as including sign-in with OpenID Connect, which is free.
+
+The Apache License 2.0 lets anyone build any of these features and publish it. This decision is only about what is merged into the project's own repositories.
+
+## Decision
+
+1. **A public list.** [What is free and what is commercial](../free-and-commercial.md) lists each feature that Eolentis Labs plans to offer commercially, and what stays free next to it. A product built on Eolent with its own repositories keeps its own list in its README.
+2. **Features on the list are not merged** into the open-source repositories. Anyone may publish such a feature as their own add-on, under any licence.
+3. **Limits on that rule.**
+   - A contribution is refused for this reason only when the feature was on the public list at the time its issue or pull request was opened. An item is never added in answer to a contribution.
+   - A refusal gives this reason openly and links to the list.
+   - A fix that concerns security, correctness, or something an application needs to run safely is never refused because of a commercial offering.
+   - Extension points stay open and documented, also when their first user is a commercial add-on. Third-party add-ons use the same ones, and an extension point is not changed to put one at a disadvantage.
+4. **Changing the list takes an ADR.** Nothing that was released as open source can be added. An item that has not been offered 24 months after the first release leaves the list, unless an ADR renews it.
+5. **Sign-in stays free.** Sign-in with OpenID Connect, mapping company groups to roles, and taking permissions from a company's own service ([ADR 0016](0016-company-sign-in-and-permission-services.md)) are always free. The commercial item is narrowed to SAML federation and SCIM provisioning.
+6. **A new commercial category: Microsoft 365 integration.** A ready-made add-on that connects an application to SharePoint lists and documents and other Microsoft 365 data through Microsoft Graph is planned as a commercial add-on. Sign-in with Entra ID, outgoing e-mail whatever its transport, and Teams messages for approvals stay free.
+7. **What "wanted in the core" means.** The sentence in ADR 0003 means that commercial code does not reach into the core: what the core needs is built in the core, in the open. It is not a promise to merge every feature that someone wants.
+
+## Consequences
+
+- A contributor can check an idea against the list before writing code, and knows the answer in advance.
+- **The Microsoft 365 integration adds to what may be commercial.** ADR 0003 says that the boundary "can only move toward more open-source, not less", and this item goes the other way. It concerns a feature that was never released: no repository of the project contained code for it on the date of this decision. Everything ADR 0003 lists as free stays free. The rule that nothing released moves to a commercial offering holds without exception.
+- The boundary also moves toward open source in two places: Teams messages and deadline dashboards for approvals, the first of which the approvals requirements had placed in a commercial add-on, will be open source when they are built.
+- Somebody may publish a free add-on that competes with a commercial one. That is accepted.
+- No commercial offering exists yet, and none is planned before the first release. This does not change.
+
+## Alternatives considered
+
+- **Decide case by case.** Rejected: a contributor could not know the answer in advance, and every refusal would be a negotiation.
+- **Name only the kinds of features, as before.** Rejected: the refusal would come after the work was done.
+- **A licence that restricts use, or a contributor licence agreement.** Rejected: neither stops anyone from rebuilding a feature, and both work against the promises of ADR 0002 and ADR 0003.
