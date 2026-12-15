@@ -52,11 +52,13 @@ Otherwise the result is the one of today. In particular a disabled user stays di
 
 **Start-up checks.** The host refuses to start when `Issuer` or `Until` is missing while the other is set, when `Until` is more than 90 days ahead, when the former issuer is the configured one, or when the issuer of tokens is not verified at all (in Kotlin a key set without `issuer-uri`: without that check the rule could not tell the two issuers apart). When `Until` has passed, the host starts, the rule is off, and a warning says that the setting can go. With no administrator listed it starts with a warning that names the consequence.
 
+**When no administrator gets in.** The way back is the configuration, which the operator of the deployment controls and nobody else: add the address to `Administrators` and restart. If the only administrator has another address at the new issuer, a `single` deployment names that address under the existing bootstrap setting for tenant administrators, and a `multi` deployment has a host operator invite it with the existing operation; that new administrator then resets the old user, or leaves it. Going back to the old issuer works at any time (section 8).
+
 ## 4. People the rule cannot move
 
 Their address is different at the new issuer, or they never had a verified one, or they are an administrator who was not listed. For them, one operation per person:
 
-`POST /api/v1/users/{userId}/actions/reset-sign-in`, with an optional new `email`.
+`POST /api/v1/users/{userId}/actions/reset-sign-in`, with an optional new `email` (only a tenant administrator may give one, see below).
 
 The user loses issuer and subject, gets the new address if one is given, and is `invited` again with the same id and roles. The person accepts it by verified address, as any invitation. It is also the answer to a lost or replaced account without a change of issuer.
 
@@ -64,6 +66,7 @@ It can give somebody else's access away, so it is guarded like a grant:
 
 - a permission of its own, `Identity.Users.ResetSignIn`;
 - the caller holds every permission the user's roles give (ADR 0011), or the answer is `403 Eolent.PermissionNotHeld`; without this, whoever manages users could take over an administrator by writing their own address;
+- **a new address hands over the person**, not only their permissions: whoever controls it signs in with that person's id and history. So only a tenant administrator may give one, the audit entry holds who did it with the old and the new address, and the event says that the address changed, so that an application can tell the old address;
 - not for oneself, and not for the last active administrator (`409`);
 - not for a disabled user (`409`): enable it first;
 - an address that another user has is refused (`409`), as when inviting;
@@ -137,7 +140,8 @@ In both implementations, on their real databases where a race or an index is inv
 - groups: an administrator only through a group, not listed, with a token whose groups no longer give the role: refused, and the role is still there; listed: moved, then the role is taken away by the same token;
 - going back: a moved and an unmoved user both sign in;
 - each start-up check;
-- the reset: a caller without one permission of the user, oneself, the last active administrator, a taken address, a disabled user; then the person accepts by the new address and has the old roles; the token they had before no longer gets in, unless it carries the verified address the reset left.
+- nobody gets in because no administrator is listed: listing one and restarting is enough; a bootstrap administrator can reset the old one;
+- the reset: a caller who is no administrator and gives a new address, a caller without one permission of the user, oneself, the last active administrator, a taken address, a disabled user; then the person accepts by the new address and has the old roles; the token they had before no longer gets in, unless it carries the verified address the reset left.
 
 The conformance suite runs against one issuer, so it does not cover this. A category for it can follow when the suite's token category exists.
 
