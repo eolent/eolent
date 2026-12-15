@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-15
 - **Decides:** how the web project of an Eolent application makes sure that a person with the page open, or with a copy of it in the browser's cache, gets the version that is deployed, without losing work in progress.
-- **Builds on:** [ADR 0004](../adr/0004-frontend-architecture.md) (the web kit), the web template of `@eolent/web` and the shell of `@eolent/shell`.
+- **Builds on:** [ADR 0010](../adr/0010-frontend-interface-conventions.md) (the frontend conventions), the web template of `@eolent/web` and the shell of `@eolent/shell`.
 
 ## Why now
 
