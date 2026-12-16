@@ -1,6 +1,6 @@
 # Plan: the kernel authenticates outgoing calls
 
-- **Status:** Proposed
+- **Status:** Done: built in eolent-dotnet (#325) and eolent-kotlin (#158, #159), released in 0.2.0-alpha.11 (2026-12-16)
 - **Date:** 2026-12-16
 - **Decides:** how a typed client of an outside service sends its credentials and the other headers every call needs, so that this is a feature of the kernel (`Eolent.Kernel.Http` in .NET, `eolent-kernel-http` in Kotlin) and not code that each application writes or a command generates.
 - **Builds on:** [ADR 0020](../adr/0020-secret-settings.md) (credentials are secret settings), [ADR 0025](../adr/0025-private-networks-for-outgoing-calls.md) (outgoing addresses), the tool contract [`spec/tooling/tools.v1.json`](../../spec/tooling/tools.v1.json) (`add_client`).
