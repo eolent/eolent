@@ -40,4 +40,4 @@ An agent (Claude Code, headless) is building a client of a public booking API ([
 ## Risks
 
 - **A mirror that the user may also write.** Decision 1 does not stop native create and update on an entity with a key; the unique index then refuses a duplicate key with the usual conflict.
-- **Two ways to classify failures during the change.** Code that caught the HTTP library's exceptions keeps working for one release: `OutgoingCallException` wraps them as its inner exception.
+- **Two ways to classify failures during the change.** Code that catches the HTTP library's exceptions does not keep working unchanged: the kernel throws `OutgoingCallException` (Kotlin: `OutgoingCallFailure`), and the library's exception is only its inner exception. The release note says so and shows the one change a catch site needs (catch the kernel's type, switch on its kind); the library's exception stays reachable as the inner exception, so a log or a test that reads it keeps its detail.
