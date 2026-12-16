@@ -81,7 +81,7 @@ The place of the content and its credentials are configuration of the deployment
 
 A module whose record has files depends on `files`.
 
-**For other code of the application** the module offers a service that opens the content of a file. Its input is **the record and the file's id** (`ownerType`, `ownerId`, `fileId`, as the events of section 6 carry them), within the current tenant; it finds nothing by the file's id alone, as F2 says for the operations. It is for code that has no signed-in person, such as a handler of the events below. It MUST NOT be exposed as an HTTP operation, and the code that calls it answers for who sees the content. It writes the `read` entry of section 7 like a download, with the actor of the calling code (`system` when there is no user).
+**For other code of the application** the module offers a service that opens the content of a file. Its input is **the record and the file's id** (`ownerType`, `ownerId`, `fileId`, as the events of section 6 carry them), within the current tenant; it finds nothing by the file's id alone, as F2 says for the operations. It is for code that has no signed-in person, such as a handler of the events below. It MUST NOT be exposed as an HTTP operation. It checks the tenant and that the file belongs to the record, not a permission: code that acts for a signed-in person MUST first read the record with that person's permissions, as F1 says, and code that acts for nobody answers for who sees the content. It writes the `read` entry of section 7 like a download, with the actor of the calling code (`system` when there is no user).
 
 ## 6. Events
 
