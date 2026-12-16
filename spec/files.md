@@ -41,7 +41,7 @@ A file is represented as:
 - The request is `multipart/form-data` with exactly one part named `file`, which has a file name. Another part, a second file or a missing file is `400 Eolent.Validation` with the pointer `/file`.
 - **Order.** Permission and record are checked **before** any content is stored.
 - **Name.** The server keeps the last segment of the given name (after `/` or `\`), removes control characters, and refuses a name that is then empty (`Eolent.Validation.Required`) or longer than 255 characters (`Eolent.Validation.TooLong`). The name is data: it MUST NOT be used as a storage path or key.
-- **Size.** Content larger than the setting `Files.Upload.MaxBytes` is `413 Eolent.PayloadTooLarge`. The server MUST stop reading at the limit and MUST NOT rely on `Content-Length`. The web server's own limit MUST NOT be lower than the setting for this operation. An empty file is `400` with the item code `Files.Upload.Empty`.
+- **Size.** Content larger than the setting `Files.Upload.MaxBytes` is `413 Eolent.PayloadTooLarge`. The server MUST stop reading at the limit and MUST NOT rely on `Content-Length`. The setting in force when the request arrives is the limit: a lower limit of the web server MUST NOT refuse this operation first. An implementation that cannot raise the server's limit while it runs documents the ceiling and refuses a higher value of the setting. An empty file is `400` with the item code `Files.Upload.Empty`.
 - **Type.** An extension that is not in the setting `Files.Upload.AllowedTypes` is `400` with the item code `Files.Upload.TypeNotAllowed`. For `pdf`, `png`, `jpg`, `jpeg`, `gif` and `webp` the first bytes MUST match the type, otherwise `400` with the item code `Files.Upload.ContentMismatch`. The items have the pointer `/file`, and their `detail` SHOULD name the allowed types.
 - **Scanning.** When the deployment has a scanner, it sees the content before the row is committed. Content it refuses is `422 Files.Upload.Rejected`. When it cannot answer, the request fails with `503 Eolent.Unavailable`, and the file is not added.
 - The operation accepts `Idempotency-Key` ([API conventions](api-conventions.md), section 7). The same body means the same name and the same content; the boundary of the multipart message does not count.
@@ -81,7 +81,7 @@ The place of the content and its credentials are configuration of the deployment
 
 A module whose record has files depends on `files`.
 
-**For other code of the application** the module offers a service that opens a file by its id **within the current tenant**. It is for code that has no signed-in person, such as a handler of the events below. It MUST NOT be exposed as an HTTP operation, and the code that calls it answers for who sees the content. It writes no `read` entry, because nobody opened the file; code that gives the content to a person or to another system MUST record that itself, in the audit log, with the file as the resource.
+**For other code of the application** the module offers a service that opens the content of a file. Its input is **the record and the file's id** (`ownerType`, `ownerId`, `fileId`, as the events of section 6 carry them), within the current tenant; it finds nothing by the file's id alone, as F2 says for the operations. It is for code that has no signed-in person, such as a handler of the events below. It MUST NOT be exposed as an HTTP operation, and the code that calls it answers for who sees the content. It writes the `read` entry of section 7 like a download, with the actor of the calling code (`system` when there is no user).
 
 ## 6. Events
 
@@ -97,13 +97,13 @@ A module whose record has files depends on `files`.
 ## 7. Audit
 
 - Adding and removing a file are the `create` and `delete` entries of `Files.StoredFile`, with `name`, `contentType`, `size`, `ownerType` and `ownerId` in the change set.
-- **Every download writes one entry** with `kind` `read`, `outcome` `succeeded` and the file as its `resource`. It MUST be durably recorded before the first byte of content is released; otherwise the request fails with `503 Eolent.Unavailable`. It does not depend on `auditReads`, and an implementation without support for `auditReads` still writes it. The list of files is not recorded.
+- **Every opening of content writes one entry**, through the download operation or the service of section 5, with `kind` `read`, `outcome` `succeeded` and the file as its `resource`. It MUST be durably recorded before the first byte of content is released; otherwise the request fails with `503 Eolent.Unavailable`. It does not depend on `auditReads`, and an implementation without support for `auditReads` still writes it. The list of files is not recorded.
 - A refused download writes the `denied` entry of the [audit log contract](audit.md), section 1, like any other read.
 - An entry never holds content, a checksum or a storage key.
 
 ## 8. Conformance
 
-The category **files** runs when the deployment claims `files` ([conformance README](conformance/README.md)); the fixtures name a resource whose records have files. The suite checks that:
+The category **files** (to be added to the suite before the first implementation) runs when the deployment claims `files` ([conformance README](conformance/README.md)); the fixtures name a resource whose records have files. The suite checks that:
 
 - a file that is added appears in the list with its name, type and size, and its content comes back byte for byte;
 - a principal without the record's update permission cannot add or remove, and nothing is stored;
