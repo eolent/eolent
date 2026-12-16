@@ -36,8 +36,8 @@ An upload is content from a stranger that the application later serves from its 
 6. **Storage is an interface** with two implementations: a folder, and a store that speaks the S3 protocol. Outside development an application does not start when no place is configured.
 7. **Always a download.** Content is never served in a way that a browser renders as a page of the application. A client may show PDF and raster pictures from memory.
 8. **Allowed types and a maximum size** are settings of the deployment. Scanning for malware is an interface that a deployment can implement; none is included.
-9. **Opening a file is audited.** Each download writes a `read` entry before the content is released. This does not depend on `auditReads`, which covers every get and list of an entity and which no implementation supports yet.
-10. **Two events**, `files.file.added` and `files.file.removed`, carry what describes the file and never its content. Other code of the application opens a file by its id within the tenant through a service, never through an HTTP operation. Integrations that copy files to another system build on these two.
+9. **Opening a file is audited.** Each opening writes a `read` entry before the content is released, by a person or by code. This does not depend on `auditReads`, which covers every get and list of an entity and which no implementation supports yet.
+10. **Two events**, `files.file.added` and `files.file.removed`, carry what describes the file and never its content. Other code of the application opens a file through a service that takes the record and the file's id, never through an HTTP operation. Integrations that copy files to another system build on these two.
 
 The contract is [spec/files.md](../../spec/files.md).
 
