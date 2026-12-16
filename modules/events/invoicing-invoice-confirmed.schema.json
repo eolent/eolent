@@ -14,7 +14,7 @@
     "currency": { "$ref": "#/$defs/currency" },
     "confirmedAt": { "type": "string", "format": "date-time", "description": "When the invoice was confirmed, RFC 3339 in UTC. A consumer that needs the local time of the seller converts it." },
     "accountingCurrency": { "$ref": "#/$defs/currency", "description": "The accounting currency of the seller." },
-    "conversionRate": { "type": "number", "exclusiveMinimum": 0, "description": "From the invoice currency to the accounting currency; 1 when they are the same." },
+    "conversionRate": { "type": "number", "exclusiveMinimum": 0, "description": "From the invoice currency to the accounting currency; 1 when they are the same (Invoicing I1). JSON Schema cannot compare two properties, so the schema does not check this; the producer's tests do." },
     "accountingGrandTotal": { "type": "number", "description": "The grand total in the accounting currency." },
     "paymentMethod": { "enum": ["bankTransfer", "qrPayment", "cash", "card", "cashOnDelivery", "voucher", "cheque", "virtualAsset", "offset", "other"] },
     "paidAtConfirmation": { "type": "boolean", "description": "The invoice was paid in full, in personal contact, when it was confirmed. Only with cash, card or qrPayment." }
