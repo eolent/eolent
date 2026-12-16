@@ -32,12 +32,12 @@ An agent (Claude Code, headless) is building a client of a public booking API ([
 | G0 | hub | This plan. | Merged. |
 | G0b | hub | `spec/tooling/tools.v1.json`: `add_entity`'s `key`, `keyWithin` and the `server` flag of a field, the new `add_action`, `add_job`'s answer; merged together with G1, so the stacks' tool-list checks never disagree with the hub. | Merged with G1. |
 | G1 | eolent-dotnet | Decisions 1, 2, 3, 6, 7, 9 (test fakes), 10 (generator, template, CLI, MCP). | The CLI tests and the template CI job pass; a module made with `--key`, an action and a job builds, formats and passes its tests. |
-| G2 | eolent-dotnet | Decisions 4, 5 (`Eolent.Kernel.Http`), 9 (the conflict helper) and 8 (docs). | Kernel tests against a stub server: each kind, an optional header, a conditional header. |
-| G3 | eolent-kotlin | The same: G1 and G2 on the Kotlin generator, `eolent-kernel-http` and docs (decision 7 is .NET only). | The same tests in Kotlin. |
+| G2 | eolent-dotnet | Decisions 4, 5 (`Eolent.Kernel.Http`), 9 (the conflict helper) and 8 (docs); the CHANGELOG's release note of the breaking change (Risks). | Kernel tests against a stub server: each kind, an optional header, a conditional header. |
+| G3 | eolent-kotlin | The same: G1 and G2 on the Kotlin generator, `eolent-kernel-http`, docs and the release note (decision 7 is .NET only). | The same tests in Kotlin. |
 | G4 | harness | The OCTO client stages rerun from an empty folder on the new commit; the findings that are left go to the next plan. | Recorded run. |
 | G5 | all | Released with the next Eolent version (ADR 0024); the release is David's decision. | Published. |
 
 ## Risks
 
 - **A mirror that the user may also write.** Decision 1 does not stop native create and update on an entity with a key; the unique index then refuses a duplicate key with the usual conflict.
-- **Two ways to classify failures during the change.** Code that catches the HTTP library's exceptions does not keep working unchanged: the kernel throws `OutgoingCallException` (Kotlin: `OutgoingCallFailure`), and the library's exception is only its inner exception. The release note says so and shows the one change a catch site needs (catch the kernel's type, switch on its kind); the library's exception stays reachable as the inner exception, so a log or a test that reads it keeps its detail.
+- **Breaking for catch sites that name the HTTP library's exceptions.** The kernel throws `OutgoingCallException` (Kotlin: `OutgoingCallFailure`) in place of the library's exception, which stays reachable as its inner exception (the kernel's own `OutgoingCredentialMissingException` and `OutgoingAddressRefusedException` keep working, decision 4). This overrides decision 7 of the outgoing-client-auth plan for those catch sites. G2 and G3 write the release note in the CHANGELOG: it shows the one change a catch site needs (catch the kernel's type and switch on its kind), and a log or test that reads the inner exception keeps its detail.
