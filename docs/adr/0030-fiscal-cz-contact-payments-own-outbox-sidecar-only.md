@@ -1,25 +1,26 @@
 ---
 id: ADR-0030
+# The globs follow the layout of the module layer projects (src/<Module>/<Project>/) in eolent-fiscal-cz-dotnet and the package path of the Kotlin repository; confirm both when those repositories exist.
 rules:
   - id: ADR-0030-R1
     severity: error
-    appliesTo: ['src/**/*.cs', 'src/**/*.kt', 'src/**/*.csproj']
+    appliesTo: ['src/Eolent.FiscalCz/**/*.cs', 'src/Eolent.FiscalCz/**/*.csproj', 'src/**/fiscalcz/**/*.kt']
     text: This rule is only about the fiscal-cz add-on. It must not reference a Payments or Invoicing package, table or type, and it learns of a payment only from the data of the payment events that the hub's event schemas describe.
   - id: ADR-0030-R2
     severity: error
-    appliesTo: ['src/**/*.cs', 'src/**/*.kt']
+    appliesTo: ['src/Eolent.FiscalCz/**/*.cs', 'src/**/fiscalcz/**/*.kt']
     text: This rule is only about the fiscal-cz add-on. It decides that a payment is a registered sale from the payment's channel and never from its method, and it registers a sale only for the channel inPerson.
   - id: ADR-0030-R3
     severity: error
-    appliesTo: ['src/**/*.cs', 'src/**/*.kt']
+    appliesTo: ['src/Eolent.FiscalCz/**/*.cs', 'src/**/fiscalcz/**/*.kt']
     text: This rule is only about the fiscal-cz add-on. A call to the tax authority must be made by a job from a stored sale, never inside an HTTP request handler, and a sale must be stored in the same transaction as the event or call that creates it.
   - id: ADR-0030-R4
     severity: error
-    appliesTo: ['src/**/*.cs', 'src/**/*.kt']
+    appliesTo: ['src/Eolent.FiscalCz/**/*.cs', 'src/**/fiscalcz/**/*.kt']
     text: This rule is only about the fiscal-cz add-on. Every attempt to send a sale must carry a new message uuid and prvni_zaslani true only on the first attempt, and must keep the same six values that identify the sale to the authority.
   - id: ADR-0030-R5
     severity: error
-    appliesTo: ['src/**/*.cs', 'src/**/*.kt']
+    appliesTo: ['src/Eolent.FiscalCz/**/*.cs', 'src/**/fiscalcz/**/*.kt']
     text: This rule is only about the fiscal-cz add-on. A taxpayer certificate and its password must be kept as secret settings and must never be written to a log, an event, an audit change or an API response.
 ---
 
