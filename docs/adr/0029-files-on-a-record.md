@@ -4,15 +4,15 @@ rules:
   - id: ADR-0029-R1
     severity: error
     appliesTo: ['src/**/*.cs', 'src/**/*.kt', 'modules/**/*.kt']
-    text: An HTTP operation that returns the content of a stored file must first read the record the file belongs to, with that record's permission and tenant rules, and must never find a file by the file's id alone.
+    text: This rule is only about code that serves content stored by the files module. An HTTP operation that returns the content of a stored file must first read the record the file belongs to, with that record's permission and tenant rules, and must never find a file by the file's id alone.
   - id: ADR-0029-R2
     severity: error
     appliesTo: ['src/**/*.cs', 'src/**/*.kt', 'modules/**/*.kt']
-    text: A name given by the person who uploads a file must never become part of a storage path or key; the storage key is made of the tenant id and a random id only.
+    text: This rule is only about code that stores content for the files module. A name given by the person who uploads a file must never become part of a storage path or key; the storage key is made of the tenant id and a random id only.
   - id: ADR-0029-R3
     severity: error
     appliesTo: ['src/**/*.cs', 'src/**/*.kt', 'modules/**/*.kt']
-    text: A response with the content of an uploaded file must carry Content-Disposition attachment and X-Content-Type-Options nosniff, so that no uploaded file is rendered as a page of the application.
+    text: This rule is only about code that serves content stored by the files module. A response with the content of an uploaded file must carry Content-Disposition attachment and X-Content-Type-Options nosniff, so that no uploaded file is rendered as a page of the application.
 ---
 
 # ADR 0029: Files on a record
@@ -45,7 +45,7 @@ The contract is [spec/files.md](../../spec/files.md).
 
 - A record a caller cannot see gives the same `404` for its files, and a later rule about who sees which record covers files without a second rule.
 - `multipart/form-data` becomes an allowed request media type for this one purpose ([API conventions](../../spec/api-conventions.md), section 4).
-- The backup scripts that the implementations generate cover the folder, and their restore drill compares rows with files.
+- The backup scripts that the implementations generate cover the folder, and their restore drill compares rows with files. A store with the S3 protocol is backed up by its own means, which the deployment documentation describes.
 - A folder fits one machine. A deployment with several hosts uses the S3 protocol or a shared folder.
 - Each download costs one audit entry, and fails when the entry cannot be recorded.
 - Very large files are not a goal: content passes through the application, not directly between the browser and the store.
