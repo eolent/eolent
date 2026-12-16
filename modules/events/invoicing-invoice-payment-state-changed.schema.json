@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/eolent/eolent/main/modules/events/invoicing-invoice-payment-state-changed.schema.json",
+  "title": "invoicing.invoice.payment-state-changed data",
+  "description": "The data of the event published when another module set the payment state of a confirmed invoice and the update was applied (docs/prd/invoicing.md, K3).",
+  "type": "object",
+  "required": ["invoiceId", "paymentState", "paidAmount", "paymentStateVersion"],
+  "properties": {
+    "invoiceId": { "type": "string", "format": "uuid" },
+    "paymentState": { "enum": ["unpaid", "partlyPaid", "paid"] },
+    "paidAmount": { "type": "number", "description": "In the currency of the invoice; above the grand total for an invoice paid too much." },
+    "paymentStateVersion": { "type": "integer", "minimum": 1 }
+  }
+}

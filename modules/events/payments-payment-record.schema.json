@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/eolent/eolent/main/modules/events/payments-payment-record.schema.json",
+  "title": "A payment record in an event",
+  "description": "What payments.payment.received, .refunded and .reversed have in common (docs/prd/payments.md, section 7). Amounts are signed: positive when the record adds to what the seller holds, negative when it takes away. The data holds no person and no note; an optional value that is absent is left out. A consumer ignores properties it does not know.",
+  "type": "object",
+  "required": ["paymentId", "sellerId", "kind", "method", "channel", "paidAt", "amount", "currency", "accountingAmount", "accountingCurrency", "recordedAtConfirmation"],
+  "properties": {
+    "paymentId": { "type": "string", "format": "uuid" },
+    "sellerId": { "type": "string", "format": "uuid" },
+    "invoiceId": { "type": "string", "format": "uuid", "description": "Absent for a payment without an invoice." },
+    "invoiceNumber": { "type": "string", "minLength": 1, "description": "The document number of the invoice, when there is one." },
+    "kind": { "enum": ["payment", "refund", "reversal"] },
+    "method": { "enum": ["bankTransfer", "qrPayment", "cash", "card", "cashOnDelivery", "voucher", "cheque", "virtualAsset", "offset", "other"] },
+    "channel": { "enum": ["inPerson", "remote", "postalCollection"], "description": "Where the payer was: in personal contact or at the seller's premises or vehicle, not in contact, or cash collected by a postal service and transferred." },
+    "paidAt": { "type": "string", "format": "date-time", "description": "When the money was received, or when the payment order was given if that was earlier. RFC 3339 in UTC." },
+    "amount": { "type": "number", "description": "Signed, in the currency below." },
+    "currency": { "$ref": "#/$defs/currency" },
+    "accountingAmount": { "type": "number", "description": "Signed, in the accounting currency of the seller." },
+    "accountingCurrency": { "$ref": "#/$defs/currency" },
+    "locationCode": { "type": "string", "minLength": 1 },
+    "registerCode": { "type": "string", "minLength": 1 },
+    "receiptNumber": { "type": "string", "minLength": 1 },
+    "recordedAtConfirmation": { "type": "boolean", "description": "The module recorded it when the invoice was confirmed." },
+    "originalPaymentId": { "type": "string", "format": "uuid", "description": "The record a refund or a reversal points at; absent for a payment." }
+  },
+  "$defs": {
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+  }
+}

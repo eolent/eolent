@@ -4,9 +4,9 @@
 - **Status:** Draft
 - **ERD:** [Invoicing](../erd/invoicing.md)
 - **Code:** [eolent-invoicing-dotnet](https://github.com/eolent/eolent-invoicing-dotnet) and [eolent-invoicing-react](https://github.com/eolent/eolent-invoicing-react); catalog entry in [modules/catalog.json](../../modules/catalog.json)
-- **Date:** 2026-11-24
+- **Date:** 2026-12-16
 - **Depends on:** `parties` (a customer and a seller are companies there), per [ADR 0009](../adr/0009-cross-module-references.md).
-- **Used by:** later modules that read issued invoices: tax reporting (VAT per period), cash planning and matching, [payments](payments.md). They use the module's Contracts, not its tables.
+- **Used by:** later modules that read issued invoices: tax reporting (VAT per period), cash planning and matching, [payments](payments.md), and through payments a fiscal-registration add-on such as [fiscal-cz](fiscal-cz.md). They use the module's Contracts and events, not its tables.
 - **Source:** the clean-room description of the owner's current invoicing area (`area-inv.md` and the INV data dictionary of the strategy repository). This PRD states the behaviour to keep, the rules to fix, and the one-way migration; nothing here was taken from the old code.
 
 ## 1. Purpose
@@ -88,7 +88,7 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 ### Contract offered to other modules (ADR 0009)
 
 - **K1.** The module's Contracts offer, for confirmed invoices: **get by id**, **get many by ids**, **search** by document number, and **list by tax point date range** (what tax reporting needs). A result carries the document number, the seller and customer ids, the snapshot, the currency, the dates, the conversion rate, the total of lines, the VAT rows (rate, base, VAT, and the accounting amounts) and the grand total, in both currencies. The result also carries the payment method and `paidAtConfirmation`. Drafts are never returned.
-- **K2.** The event `invoicing.invoice.confirmed` carries the id, the document number, the seller and the customer, the confirmation time (in UTC, as the [event envelope](../../spec/events.md) has timestamps), the currency, the grand total, the accounting currency, the conversion rate, the grand total in the accounting currency, the payment method and `paidAtConfirmation`; a consumer that needs more asks the lookup. The id, seller, customer, document number and grand total with its currency are published today; the other facts are **planned**, and adding them changes none of the existing ones. The names of the data are `invoiceId`, `documentNumber`, `sellerId`, `customerCompanyId`, `grandTotal` and `currency` (published today), and `confirmedAt`, `accountingCurrency`, `conversionRate`, `accountingGrandTotal`, `paymentMethod` and `paidAtConfirmation` (planned). The event is recorded **in the same transaction that confirms the invoice and takes its number** (N2): there is no moment in which the invoice is confirmed and the event is lost. The platform builds the event data after the number is taken and before the transaction commits.
+- **K2.** The event `invoicing.invoice.confirmed` carries the id, the document number, the seller and the customer, the confirmation time (in UTC, as the [event envelope](../../spec/events.md) has timestamps), the currency, the grand total, the accounting currency, the conversion rate, the grand total in the accounting currency, the payment method and `paidAtConfirmation`; a consumer that needs more asks the lookup. All of these are published (since `0.2.0-alpha.9`). The names of the data are `invoiceId`, `sellerId`, `customerCompanyId`, `documentNumber`, `grandTotal`, `currency`, `confirmedAt`, `accountingCurrency`, `conversionRate`, `accountingGrandTotal`, `paymentMethod` and `paidAtConfirmation`, and the data schema is [invoicing-invoice-confirmed.schema.json](../../modules/events/invoicing-invoice-confirmed.schema.json). Amounts are JSON numbers, and a later release may add facts but changes none of these. A consumer such as `payments` or `fiscal-cz` uses the schema and does not reference the Invoicing packages. The event is recorded **in the same transaction that confirms the invoice and takes its number** (N2): there is no moment in which the invoice is confirmed and the event is lost. The platform builds the event data after the number is taken and before the transaction commits.
 - **K3.** The Contracts offer one **write**: set the payment state of a confirmed invoice (state, paid amount, version). It is for a module the host grants it to. It is a write that [ADR 0009](../adr/0009-cross-module-references.md), decision 7, allows. An update whose version is not newer than the stored `paymentStateVersion` (I15) is ignored (while none is stored, any version is newer); an update that is applied publishes `invoicing.invoice.payment-state-changed` with `invoiceId`, `paymentState`, `paidAmount` and `paymentStateVersion`. Invoicing does not compute the state and has no dependency on the module that does.
 - **K4.** The Contracts offer a **seller lookup**: id, accounting currency and whether the seller is active.
 
@@ -123,12 +123,12 @@ All permissions follow the [permission contract](../../spec/permissions.md).
 
 | Event | Status |
 |---|---|
-| `invoicing.invoice.created`, `.updated`, `.confirmed`, `.deleted` (a draft) | published; `created`, `updated` and `confirmed` carry the payment method (I13) once that is built |
-| `invoicing.invoice.payment-state-changed` | **planned, not yet published** (K3) |
+| `invoicing.invoice.created`, `.updated`, `.confirmed`, `.deleted` (a draft) | published; `created`, `updated` and `deleted` carry the identifiers only, `confirmed` carries the facts of K2 including the payment method (I13) and `paidAtConfirmation` (I14) |
+| `invoicing.invoice.payment-state-changed` | published (K3); data schema [invoicing-invoice-payment-state-changed.schema.json](../../modules/events/invoicing-invoice-payment-state-changed.schema.json) |
 | `invoicing.seller.deactivated`, `.reactivated` | published since eolent-dotnet#71; ADR 0009 requires them, because a seller's id is handed out in the result of an issued invoice |
 | `invoicing.seller.created`, `.updated` | **planned, not yet published** |
 
-An event carries identifiers and what a consumer needs to keep a cache in step; `confirmed` carries the facts of K2. The exact data of each is fixed in the module's manifest.
+An event carries identifiers and what a consumer needs to keep a cache in step; `confirmed` carries the facts of K2. The data of `confirmed` and of `payment-state-changed` is described by the JSON Schemas in [modules/events](../../modules/events/), which the hub's validation tests; the data of the other events is fixed in the module's manifest.
 
 ## 8. Out of scope for v1
 
@@ -156,7 +156,7 @@ None blocks the design. The build records the questions it could not settle in t
 
 ## 11. Enforced by
 
-This section lists the checks that keep the code in line with this PRD. The module does not exist yet, so every check below is **planned, not running**; the section is updated as each one is built. A requirement that is not listed has **no check yet**.
+This section lists the checks that keep the code in line with this PRD. The checks of the rows marked **planned** are not running yet; the section is updated as each one is built. A requirement that is not listed has **no check yet**.
 
 | Requirement | Check |
 |---|---|
@@ -168,6 +168,6 @@ This section lists the checks that keep the code in line with this PRD. The modu
 | K2 (atomic with N2) | The platform's outbox with data built after numbering; a data contract test that a confirmed invoice and its event exist together, and that a failed confirmation leaves neither |
 | I12, I12a to I12e | HTTP tests: a draft, another tenant's invoice and an unknown invoice have no link (a); a link opens the page, expires one minute after creation (a fake clock), belongs to one invoice and tenant (b); a second request is `410` and so is an expired one, and of two requests at once exactly one gets the page (c); the response carries `Referrer-Policy`, `Cache-Control` and the Content-Security-Policy, and a test of the log capture finds no full URL in the log, in the audit entry, nor in the output of the `410` path (d, e); the response carries `base-uri`, `form-action` and `frame-ancestors` too (e). The operation joins the module manifest with the others (generated by the module's tests) |
 | I4, K1, K2 | Acceptance tests: the snapshot does not change when the Parties company changes; the lookup returns only confirmed invoices |
-| I13, I14, I15, K3, K4 | **Planned**: domain and acceptance tests, the data of `confirmed` in the conformance tests, and a test that an older version of the payment state changes nothing |
+| I13, I14, I15, K3, K4 | Domain and acceptance tests of the module, including that an older version of the payment state changes nothing; the data of `confirmed` and of `payment-state-changed` is checked against the hub's schemas in `scripts/module-events-schema.test.mjs`. **Planned**: the data of `confirmed` in the hub's conformance tests |
 | X1, X2, X3 | The platform's conformance suite and the module's HTTP tests |
 | G1 to G4 | The migration tests of the module and the migration check |
