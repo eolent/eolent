@@ -20,8 +20,8 @@ const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v
 // Faults of a single deployment run against the stub with --single and the fixtures example-single.
 const singleFaults = expectations.singleFaults;
 
-const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail)$/;
+const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail", "files"].map((f) => join(here, "tests", `${f}.test.mjs`));
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail|files)$/;
 
 function runSuite(port, fixtures, permissionPort, receiverPort, catcherPort) {
   return new Promise((resolve) => {
