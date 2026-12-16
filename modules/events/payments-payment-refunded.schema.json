@@ -4,7 +4,7 @@
   "title": "payments.payment.refunded data",
   "description": "The data of payments.payment.refunded: money was given back for an earlier payment (kind refund). The amount is negative and originalPaymentId names the payment (docs/prd/payments.md, section 7).",
   "allOf": [
-    { "$ref": "https://raw.githubusercontent.com/eolent/eolent/main/modules/events/payments-payment-record.schema.json" },
+    { "$ref": "payments-payment-record.schema.json" },
     {
       "type": "object",
       "properties": { "originalPaymentId": { "type": "string" }, "kind": { "const": "refund" }, "amount": { "type": "number", "exclusiveMaximum": 0 } },

@@ -4,7 +4,7 @@
   "title": "payments.payment.reversed data",
   "description": "The data of payments.payment.reversed: a record made by mistake was cancelled (kind reversal). The amount has the opposite sign of the record it cancels, which is why no sign is fixed here, and originalPaymentId names that record (docs/prd/payments.md, section 7).",
   "allOf": [
-    { "$ref": "https://raw.githubusercontent.com/eolent/eolent/main/modules/events/payments-payment-record.schema.json" },
+    { "$ref": "payments-payment-record.schema.json" },
     {
       "type": "object",
       "properties": { "originalPaymentId": { "type": "string" }, "kind": { "const": "reversal" } },
