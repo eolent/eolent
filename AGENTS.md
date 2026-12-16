@@ -29,6 +29,7 @@ The language-neutral hub of Eolent: specification (`spec/`), conformance suite (
 5. Sign off every commit (`git commit -s`); the DCO check in CI rejects unsigned commits. See [ADR 0002](docs/adr/0002-developer-certificate-of-origin.md).
 6. Never commit secrets, credentials, tokens or personal data.
 7. Use neutral, factual wording, and keep this repository to public project material only.
+8. Before you specify or build a new feature, check the [list of planned commercial add-ons](docs/free-and-commercial.md#planned-commercial-add-ons). A feature on it is not added to the open-source repositories; tell the person you work for instead ([ADR 0028](docs/adr/0028-commercial-features-and-contributions.md)).
 
 ## Standards rules
 

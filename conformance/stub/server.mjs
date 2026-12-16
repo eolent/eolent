@@ -42,6 +42,7 @@
 //   jobs:         see jobs.mjs (the jobs module and its conformance jobs)
 //   settings:     see settings.mjs (the settings module, with a secret setting)
 //   webhooks:     see webhooks.mjs (subscriptions, signed deliveries and an incoming endpoint)
+//   files:        see files.mjs (files on a widget)
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
@@ -50,6 +51,7 @@ import { createShop, shopRoute, shopAllowed, shopPermission, SHOP_PERMISSIONS } 
 import { createJobs, jobsRoute, jobsAllowed, jobsPermission, JOBS_TENANT_PERMISSIONS, JOBS_HOST_PERMISSIONS } from "./jobs.mjs";
 import { createSettings, settingsRoute, settingsAllowed, settingsPermission, SETTINGS_TENANT_PERMISSIONS, SETTINGS_HOST_PERMISSIONS } from "./settings.mjs";
 import { createMail } from "./mail.mjs";
+import { createFiles, filesRoute, filesAllowed, filesPermission } from "./files.mjs";
 import { createWebhooks, webhooksRoute, webhooksAllowed, webhooksPermission, incomingRoute, WEBHOOKS_TENANT_PERMISSIONS, WEBHOOKS_HOST_PERMISSIONS } from "./webhooks.mjs";
 
 export const TENANT_A = "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10";
@@ -177,6 +179,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
   const jobs = createJobs({ fault, record: (entry) => record(entry) });
   const settings = createSettings({ fault, record: (entry) => record(entry) });
   const mail = createMail({ fault, smtp: mailSmtp });
+  const files = createFiles({ fault, record: (entry) => record(entry) });
   const webhooks = createWebhooks({
     fault,
     allowAddresses: webhookAllow,
@@ -264,6 +267,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       const jobsPath = jobsRoute(path);
       const mailPath = path === "/conformance/mail" && mailSmtp !== undefined;
       const settingsPath = settingsRoute(path);
+      const filesPath = filesRoute(path);
 
       // Stub only: a direct SQL write to the shop's tables, sent by stub/sql.mjs (EOLENT_SQL_COMMAND).
       if (path === "/__stub/sql" && req.method === "POST") {
@@ -300,8 +304,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         });
       }
 
-      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !users && !shopPath && !jobsPath && !settingsPath && !webhooksPath && !mailPath) return problem(404, "Eolent.NotFound", "Not found");
-      const allowed = mailPath ? ["POST"] : shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
+      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !users && !shopPath && !jobsPath && !settingsPath && !webhooksPath && !mailPath && !filesPath) return problem(404, "Eolent.NotFound", "Not found");
+      const allowed = filesPath ? filesAllowed(filesPath) : mailPath ? ["POST"] : shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH", "DELETE"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
       if (!allowed.includes(req.method)) {
         return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, fault === "no405Allow" ? {} : { allow: allowed.join(", ") });
       }
@@ -367,7 +371,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         return json(200, { items: [], nextCursor: null });
       }
       const actor = { type: "user", id: principal.id, ...(principal.level ? { level: principal.level } : {}) };
-      const kindOf = req.method === "POST" ? "create" : req.method === "PATCH" ? "update" : "read";
+      const kindOf = req.method === "POST" ? "create" : req.method === "PATCH" ? "update" : req.method === "DELETE" ? "delete" : "read";
       const parsedBody = () => {
         try {
           return JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -451,7 +455,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if (managedWrite && fault === "external409BeforeForbidden") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
 
       // Permissions
-      const need = access ? undefined : jobsPath ? jobsPermission(jobsPath, req.method) : settingsPath ? settingsPermission(settingsPath, req.method) : webhooksPath ? webhooksPermission(webhooksPath) : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
+      const need = access ? undefined : filesPath ? filesPermission(req.method) : jobsPath ? jobsPermission(jobsPath, req.method) : settingsPath ? settingsPermission(settingsPath, req.method) : webhooksPath ? webhooksPermission(webhooksPath) : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" || req.method === "DELETE" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
       const refused = need && (!principal.permissions.includes(need) || (shopPath && shop.createRefused(shopPath, req.method, tenant)));
       if (refused && fault !== "noPermissionCheck") {
         if (fault !== "noDeniedAudit") {
@@ -479,6 +483,10 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         });
       }
 
+      if (filesPath) {
+        const widget = widgets.find((x) => x.id === filesPath.recordId && x.tenantId === tenant);
+        return files.handle({ route: filesPath, req, raw: Buffer.concat(chunks), tenant, widget, actor, traceId, res, json, problem, validation });
+      }
       if (mailPath) return mail.handle({ tenant, body: parsedBody(), json, validation });
       if (webhooksPath) return webhooks.handle({ route: webhooksPath, req, owner: tenant, body: parsedBody(), json, problem, validation });
       if (settingsPath) return settings.handle({ route: settingsPath, req, tenant, actor, body: parsedBody(), json, problem, validation, traceId });
@@ -515,10 +523,17 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         if (!w) return problem(404, "Eolent.NotFound", "Not found");
         const etag = fault === "noEtag" ? {} : { etag: `"${w.version}"` };
         if (req.method === "GET") return json(200, { id: w.id, name: w.name, version: w.version }, etag);
-        // PATCH, JSON merge patch with optimistic concurrency
+        // PATCH and DELETE with optimistic concurrency
         const match = req.headers["if-match"];
         if (match === undefined && fault !== "noIfMatchRequired") return problem(428, "Eolent.PreconditionRequired", "Precondition required");
         if (match !== undefined && match !== `"${w.version}"`) return problem(412, "Eolent.PreconditionFailed", "Precondition failed");
+        if (req.method === "DELETE") {
+          widgets.splice(widgets.indexOf(w), 1);
+          files.recordDeleted(w.id);
+          record({ tenantId: tenant, actor, kind: "delete", outcome: "succeeded", operation: "widgetsWidgetsDelete", resource: { type: "Widgets.Widget", id: w.id }, traceId });
+          res.writeHead(204);
+          return res.end();
+        }
         let patch;
         try { patch = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return validation([{ code: "Eolent.Validation.Malformed", detail: "Not valid JSON." }]); }
         const before = w.name;

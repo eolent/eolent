@@ -1,6 +1,6 @@
 # What is free and what is commercial
 
-Eolent is open source. This page states where the line is between what the project provides for free and what Eolentis Labs may offer commercially, so that anyone can build on Eolent knowing what to expect. The reasoning is recorded in [ADR 0003](adr/0003-free-and-commercial-boundary.md).
+Eolent is open source. This page states where the line is between what the project provides for free and what Eolentis Labs may offer commercially, so that anyone can build on Eolent knowing what to expect. The reasoning is recorded in [ADR 0003](adr/0003-free-and-commercial-boundary.md) and [ADR 0028](adr/0028-commercial-features-and-contributions.md).
 
 ## Always free (Apache License 2.0)
 
@@ -13,16 +13,38 @@ Everything needed to build, run and secure a multi-tenant application stays open
 - the development-time MCP server and the `AGENTS.md` / `llms.txt` context files
 - the basic agent runtime: agent identities with scoped tokens, audit entries for agent actions and the approval hook for destructive actions
 
+This includes the ways a company usually connects its own accounts: **sign-in with OpenID Connect** (Keycloak, Microsoft Entra ID, ZITADEL and any other provider whose tokens follow the [token contract](../spec/tokens.md)), mapping company groups to roles, and taking permissions from a company's own service. See [company sign-in and permission services](company-sign-in-and-permission-services.md).
+
 ## Commercial offerings
 
 Eolentis Labs may offer the following separately:
 
 - **Hosting:** a managed service that runs Eolent applications for you.
 - **Support and consulting:** support plans, service-level agreements, training and migration help.
-- **Enterprise extras:** optional modules for needs that appear at scale, for example single sign-on federation and user provisioning (SAML, SCIM), compliance tooling, and advanced governance and usage metering for agents.
 - **Premium themes and starter applications.**
-- **Auth gateway:** a paid add-on for applications whose company sign-in gives out opaque sessions, not signed tokens. It turns the session into the token that Eolent accepts. Planned, offered no earlier than the first release. The open-source path (your own proxy, or a sign-in that already gives out tokens) is in [company sign-in and permission services](company-sign-in-and-permission-services.md) and stays free.
-- **Oracle Database support:** a paid add-on, planned for 2027. The databases supported today (PostgreSQL, SQL Server and MySQL; which one on which backend is in [architecture](architecture.md)) stay free.
+- **Add-ons:** the optional modules in the list below.
+
+### Planned commercial add-ons
+
+All of these are planned; none is offered yet. This list is complete: a feature that is not on it is not reserved.
+
+| Planned add-on | What it covers | What stays free next to it |
+|---|---|---|
+| **SAML federation and SCIM provisioning** | Accepting SAML sign-in directly; creating and removing accounts from a company directory | OpenID Connect sign-in, group mapping, permissions from a company's own service. An identity provider that accepts SAML and issues OpenID Connect tokens works too |
+| **Auth gateway** | Turning the opaque session of a company sign-in into the signed token that Eolent accepts. Offered no earlier than the first release | Your own proxy, or a sign-in that already gives out tokens ([guide](company-sign-in-and-permission-services.md)) |
+| **Compliance for approvals** | Segregation of duties across steps and flows, sealed evidence and exports for auditors, retention and legal hold | The Approvals add-on: steps, deadlines, reminders, escalation, delegation, basic four-eyes, e-mail, audit, and Teams messages and deadline dashboards when they are built |
+| **Microsoft 365 integration** | A ready-made connection to SharePoint lists and documents, upload of attached files to a SharePoint library included, and other Microsoft 365 data through Microsoft Graph | File storage, in a folder or an S3-compatible store; sign-in with Entra ID; outgoing e-mail; the Teams messages that the Approvals add-on sends about its own requests (no other Teams feature); and the kernel's [support for calling outside services](adr/0022-calls-to-outside-services.md), with which you can write your own Microsoft Graph client |
+| **Advanced agent governance and usage metering** | Governance and metering of agents beyond the basic agent runtime | The basic agent runtime listed above |
+| **Oracle Database support** | Oracle as a database, planned for 2027 | The databases supported today: PostgreSQL, SQL Server and MySQL; which one on which backend is in [architecture](architecture.md) |
+
+## Contributing a feature on this list
+
+We do not merge a feature on this list into the open-source repositories. You are free to build it and publish it as your own add-on, under any licence you choose, and contributions that improve the extension points it needs are welcome. We hold ourselves to these limits ([ADR 0028](adr/0028-commercial-features-and-contributions.md)):
+
+- The list counts as it was when you opened your issue or pull request. We never add an item in answer to a contribution.
+- A fix that concerns security, correctness, or something an application needs to run safely is never refused because of a commercial offering.
+- Adding an item takes a public decision record, and nothing already released as open source can be added.
+- An item that has not been offered 24 months after version `1.0.0` is published (or after it was added, if that is later) leaves the list, unless a public decision record renews it. Until `1.0.0` the time does not run. After that it can be contributed like any other feature.
 
 ## Principles
 

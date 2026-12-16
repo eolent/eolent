@@ -50,10 +50,11 @@
   "webhooks": { "eventType": "widgets.widget.created", "privateUrl": "http://169.254.169.254/latest/meta-data" },
   "incomingWebhooks": { "path": "/hooks/conformance/alpha", "secretEnv": "EOLENT_INCOMING_WEBHOOK_SECRET", "effectPath": "/api/v1/widgets?filter[name]={marker}" },
   "userInvitation": { "path": "/api/v1/users", "body": { "email": "{unique}@alpha.example" } },
+  "files": { "collectionPath": "/api/v1/widgets", "createBody": { "name": "conformance widget with files" }, "maxBytes": 65536, "recordsCanBeDeleted": true },
   "deployment": {
     "tenancy": "multi",
     "hostOnlyPaths": ["/api/v1/tenants"],
-    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "describedResponses"],
+    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "describedResponses", "files"],
     "culture": "cs"
   }
 }

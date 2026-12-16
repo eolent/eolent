@@ -1,0 +1,121 @@
+# Files contract
+
+> **Status:** draft `0.1`. Everything here can change until the first release.
+
+This contract defines how files are attached to a record, who may open them, how content is stored and served, and what the platform module `files` does. It builds on the [API conventions](api-conventions.md), the [permission contract](permissions.md), the [tenancy contract](tenancy.md), the [error format profile](error-format.md), the [event envelope](events.md) and the [audit log contract](audit.md). The decision behind it is [ADR 0029](../docs/adr/0029-files-on-a-record.md).
+
+The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+
+## 1. Operations
+
+The **owning module** is the module of the record, and it declares the operations. For a resource `contracts` in module `contracts`:
+
+| Operation | Method and path | `operationId` | Success | Permission |
+|---|---|---|---|---|
+| List | `GET /api/v1/contracts/{contractId}/files` | `contractsContractFilesList` | `200` | that of the record's _Get_ |
+| Add one file | `POST /api/v1/contracts/{contractId}/files` | `contractsContractFilesCreate` | `201` | that of the record's _Update_ |
+| Download | `GET /api/v1/contracts/{contractId}/files/{fileId}/content` | `contractsContractFilesDownload` | `200` | that of the record's _Get_ |
+| Remove | `DELETE /api/v1/contracts/{contractId}/files/{fileId}` | `contractsContractFilesDelete` | `204` | that of the record's _Update_ |
+
+- **F1.** Every operation MUST first find the record by the rules of the record's own _Get_: tenant, and any rule about which records the caller sees. A record the caller cannot see is `404 Eolent.NotFound`, the same answer as for a record that does not exist.
+- **F2.** A file MUST be found by the record **and** its id. A file that belongs to another record, another entity or another tenant is `404 Eolent.NotFound`.
+- **F3.** No operation of any module returns a file, or anything about it, by the file's id alone.
+- **F4.** The owning module MAY refuse to add or remove a file in a state of the record in which it refuses an update, with its own error code.
+- The list is an ordinary list ([API conventions](api-conventions.md), section 5), sorted by `-createdAt` by default. `createdAt`, `name` and `size` are sortable.
+- Adding or removing a file does not change the `version` of the record, and neither operation takes `If-Match`.
+
+A file is represented as:
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `id` | string (UUID) | yes | |
+| `name` | string | yes | The name given at upload, cleaned as in section 2 |
+| `contentType` | string | yes | The media type by which the content is served, chosen by the server from the extension, never taken from the request |
+| `size` | integer | yes | In bytes |
+| `createdAt`, `updatedAt` | string (`date-time`) | yes | Equal, because a file does not change |
+| `createdBy` | string (UUID) | no | The user who added it. Absent when no user did |
+| `createdByName` | string | no | The display name of that user when the file was added |
+
+## 2. Adding a file
+
+- The request is `multipart/form-data` with exactly one part named `file`, which has a file name. Another part, a second file or a missing file is `400 Eolent.Validation` with the pointer `/file`.
+- **Order.** Permission and record are checked **before** any content is stored.
+- **Name.** The server keeps the last segment of the given name (after `/` or `\`), removes control characters, and refuses a name that is then empty (`Eolent.Validation.Required`) or longer than 255 characters (`Eolent.Validation.TooLong`). The name is data: it MUST NOT be used as a storage path or key.
+- **Size.** Content larger than the setting `Files.Upload.MaxBytes` is `413 Eolent.PayloadTooLarge`. The server MUST stop reading at the limit and MUST NOT rely on `Content-Length`. The setting in force when the request arrives is the limit: a lower limit of the web server MUST NOT refuse this operation first. An implementation that cannot raise the server's limit while it runs documents the ceiling and refuses a higher value of the setting. An empty file is `400` with the item code `Files.Upload.Empty`.
+- **Type.** An extension that is not in the setting `Files.Upload.AllowedTypes` is `400` with the item code `Files.Upload.TypeNotAllowed`. For `pdf`, `png`, `jpg`, `jpeg`, `gif` and `webp` the first bytes MUST match the type, otherwise `400` with the item code `Files.Upload.ContentMismatch`. The items have the pointer `/file`, and their `detail` SHOULD name the allowed types.
+- **Scanning.** When the deployment has a scanner, it sees the content before the row is committed. Content it refuses is `422 Files.Upload.Rejected`. When it cannot answer, the request fails with `503 Eolent.Unavailable`, and the file is not added.
+- The operation accepts `Idempotency-Key` ([API conventions](api-conventions.md), section 7). The same body means the same name and the same content; the boundary of the multipart message does not count.
+- The answer is `201` with the file and a `Location` header with the address of its content.
+
+## 3. Serving content
+
+The answer of the download:
+
+- MUST carry `Content-Disposition: attachment` with the name ([RFC 6266](https://www.rfc-editor.org/rfc/rfc6266), `filename*` for a name with characters outside ASCII), `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cache-Control: private, no-store`.
+- MUST carry the `contentType` of the file and its `Content-Length`.
+- MAY support range requests. A range request is audited like any other.
+- The credential is the bearer token, as for every operation. An implementation MUST NOT accept a token or a signature in the address.
+
+A client MAY show the content of `pdf`, `png`, `jpg`, `jpeg`, `gif` and `webp` files from memory. It MUST NOT open any other type as a document of its own origin: a script in an HTML or SVG file would act as the person who opens it.
+
+## 4. Storage
+
+- **The key** of content is made of the tenant id and a random id ([ADR 0006](../docs/adr/0006-tenant-isolation-modes.md)).
+- **Order of writing.** The content is stored completely, then the row, its audit entry and its event are committed in one unit of work. A row MUST NOT exist for content that was not stored completely. The row holds the size and the SHA-256 checksum of the content.
+- **Removal.** Removing a file removes its row in a unit of work. The content MUST remain for at least 7 days after the row is gone, whatever removed the row: the operation, the deletion of the record, or a later removal of a soft-deleted record for good. This is what makes a backup complete that takes the database first and the content second.
+- **The record goes.** Deleting the row of a record removes the rows of its files in the same unit of work, and publishes their events. A soft delete of the record leaves its files in place: they cannot be reached while the record is hidden, and are back when it is restored.
+- **The time of removal is kept.** The unit of work that removes a row also records the storage key and the time of the removal, in the database, and this record stays until the content is gone. The storage alone cannot tell the time: content added a year ago and removed today is old by its own date.
+- **Cleanup.** The implementation removes content 7 days after the recorded time of its removal. Content with neither a row nor a recorded removal comes from an upload that failed; it is removed 7 days after it was stored. Cleanup MUST NOT remove content earlier, and MUST NOT remove content that has a row.
+- **Places.** An implementation offers a folder and a store with the S3 protocol. Outside development the application MUST NOT start when no place is configured.
+- **Backup.** The deployment documentation MUST say how the content is backed up and restored with the database. A backup script that an implementation generates MUST cover a folder, taking the database first.
+
+## 5. The module
+
+The module `files` declares the entity `StoredFile`, the two events, the error codes and these settings ([settings contract](settings.md), section 1; [example manifest](examples/files.module.json)):
+
+| Name | `valueType`, `scope` | Default | Meaning |
+|---|---|---|---|
+| `Files.Upload.MaxBytes` | `integer`, `global` | `26214400` (25 MiB) | the largest file |
+| `Files.Upload.AllowedTypes` | `string`, `global` | `pdf,png,jpg,jpeg,gif,webp,docx,xlsx,pptx,doc,xls,ppt,odt,ods,odp,txt,csv,eml,msg,zip` | extensions, comma-separated, compared without case |
+
+The place of the content and its credentials are configuration of the deployment, not settings: they are needed before the database can be read, and no tenant can change them.
+
+A module whose record has files depends on `files`.
+
+**For other code of the application** the module offers a service that opens the content of a file. Its input is **the record and the file's id** (`ownerType`, `ownerId`, `fileId`, as the events of section 6 carry them), within the current tenant; it finds nothing by the file's id alone, as F2 says for the operations. It is for code that has no signed-in person, such as a handler of the events below. It MUST NOT be exposed as an HTTP operation. It checks the tenant and that the file belongs to the record, not a permission: code that acts for a signed-in person MUST first read the record with that person's permissions, as F1 says, and code that acts for nobody answers for who sees the content. It writes the `read` entry of section 7 like a download, with the actor of the calling code (`system` when there is no user).
+
+## 6. Events
+
+| Event | When | `data` |
+|---|---|---|
+| `files.file.added` | a file was added | `fileId`, `ownerType`, `ownerId`, `name`, `contentType`, `size` |
+| `files.file.removed` | the row of a file was removed | the same |
+
+- `ownerType` is the audit resource type of the record (`Contracts.Contract`), and `ownerId` its id.
+- `data` never carries content, and never a storage key.
+- A file name can contain personal data. It reaches the webhook subscriptions of the tenant that select these events, as any event data does.
+
+## 7. Audit
+
+- Adding and removing a file are the `create` and `delete` entries of `Files.StoredFile`, with `name`, `contentType`, `size`, `ownerType` and `ownerId` in the change set.
+- **Every opening of content writes one entry**, through the download operation or the service of section 5, with `kind` `read`, `outcome` `succeeded` and the file as its `resource`. It MUST be durably recorded before the first byte of content is released; otherwise the request fails with `503 Eolent.Unavailable`. It does not depend on `auditReads`, and an implementation without support for `auditReads` still writes it. The list of files is not recorded.
+- A refused download writes the `denied` entry of the [audit log contract](audit.md), section 1, like any other read.
+- An entry never holds content, a checksum or a storage key.
+
+## 8. Conformance
+
+The category **files** runs when the deployment claims `files` ([conformance README](conformance/README.md)); the fixtures name a resource whose records have files. The suite checks that:
+
+- a file that is added appears in the list with its name, type and size, and its content comes back byte for byte;
+- a principal without the record's update permission cannot add or remove, and nothing is stored;
+- a record of another tenant is `404` for every operation, and a file asked for under another record is `404`;
+- content over the limit is `413`, a type that is not allowed, an empty file and a PDF without PDF content are `400` with their item codes;
+- a name with a path and a name with characters outside ASCII are stored and served as this contract says;
+- a download carries the headers of section 3, for a PDF, which a browser would otherwise show;
+- adding and removing a file leave the `version` of the record as it was;
+- a repeated upload with the same `Idempotency-Key` adds one file, whatever the boundary of its message;
+- the media type comes from the extension and not from the request;
+- a removed file is `404`, and the files of a deleted record are `404`;
+- adding, downloading and removing each write their audit entry.
+
+That content outlives its row by 7 days, that nothing younger is cleaned up, that a failed upload leaves no row, that the application does not start without a place, and that a backup restores the files, are tested in each implementation's own tests.
