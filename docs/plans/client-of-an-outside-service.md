@@ -29,7 +29,8 @@ An agent (Claude Code, headless) is building a client of a public booking API ([
 
 | Step | Repository | What | Done when |
 | --- | --- | --- | --- |
-| G0 | hub | This plan; the tool contract `add_entity` (`key`, `keyWithin`), the new `add_action`, `add_job`'s answer. | Merged. |
+| G0 | hub | This plan. | Merged. |
+| G0b | hub | `spec/tooling/tools.v1.json`: `add_entity`'s `key`, `keyWithin` and the `server` flag of a field, the new `add_action`, `add_job`'s answer; merged together with G1, so the stacks' tool-list checks never disagree with the hub. | Merged with G1. |
 | G1 | eolent-dotnet | Decisions 1, 2, 3, 6, 7, 9 (test fakes), 10 (generator, template, CLI, MCP). | The CLI tests and the template CI job pass; a module made with `--key`, an action and a job builds, formats and passes its tests. |
 | G2 | eolent-dotnet | Decisions 4, 5 (`Eolent.Kernel.Http`), 9 (the conflict helper) and 8 (docs). | Kernel tests against a stub server: each kind, an optional header, a conditional header. |
 | G3 | eolent-kotlin | The same: G1 and G2 on the Kotlin generator, `eolent-kernel-http` and docs (decision 7 is .NET only). | The same tests in Kotlin. |
