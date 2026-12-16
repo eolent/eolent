@@ -81,7 +81,7 @@ The place of the content and its credentials are configuration of the deployment
 
 A module whose record has files depends on `files`.
 
-**For other code of the application** the module offers a service that opens a file by its id **within the current tenant**. It is for code that has no signed-in person, such as a handler of the events below. It MUST NOT be exposed as an HTTP operation, and the code that calls it answers for who sees the content. It writes no `read` entry.
+**For other code of the application** the module offers a service that opens a file by its id **within the current tenant**. It is for code that has no signed-in person, such as a handler of the events below. It MUST NOT be exposed as an HTTP operation, and the code that calls it answers for who sees the content. It writes no `read` entry, because nobody opened the file; code that gives the content to a person or to another system MUST record that itself, in the audit log, with the file as the resource.
 
 ## 6. Events
 
