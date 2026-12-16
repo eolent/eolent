@@ -187,7 +187,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "describedResponses"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "describedResponses", "files"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -257,6 +257,18 @@
       "properties": {
         "path": { "description": "POST {\"to\": [address], \"subject\", \"text\", \"key\", \"rollback\"?: true}: queues the message and answers 202, or answers 202 and sends nothing when rollback is true, or 400 Eolent.Validation for an invalid message.", "type": "string", "pattern": "^/" },
         "from": { "description": "The sender address of the deployment's messages.", "type": "string" }
+      }
+    },
+    "files": {
+      "description": "Required when the deployment claims the capability files (spec/files.md): a collection whose records have files, under {collectionPath}/{id}/files. Tenant A's and tenant B's principals can read and update its records.",
+      "type": "object",
+      "required": ["collectionPath", "createBody", "maxBytes"],
+      "additionalProperties": false,
+      "properties": {
+        "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+        "createBody": { "description": "Creates a record. The tests create several with the same body, so it has no value that must be unique.", "type": "object" },
+        "maxBytes": { "description": "The deployment's Files.Upload.MaxBytes. Set it low for the run: the suite sends a file of this size and one a byte larger.", "type": "integer", "minimum": 4096 },
+        "recordsCanBeDeleted": { "description": "Whether tenant A's principal can delete a record with DELETE {collectionPath}/{id}; the test of a deleted record needs it.", "type": "boolean", "default": false }
       }
     },
     "incomingWebhooks": {

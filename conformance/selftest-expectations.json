@@ -1,13 +1,17 @@
 {
   "description": "Expectations of conformance/selftest.mjs: for each fault of the stub (singleFaults: of the stub in single mode), the exact tests that must fail. Reviewed by hand; the self-test also checks that every title exists.",
   "shapeTests": [
+    "a PDF or a picture whose content is something else is refused",
     "a body with missing required fields returns validation items",
     "a caller without the permission of a change is refused with 403 Forbidden",
     "a caller without the permission of a read is refused with 403 Forbidden",
+    "a caller without the record's permissions cannot list, add, download or remove",
     "a change made directly in the database changes the version, and an edit with the old one gets 412",
     "a change without If-Match returns 428 and a stale one returns 412",
     "a declared sort property is accepted and an undeclared one is rejected",
     "a disallowed method returns 405 with an Allow header",
+    "a file asked for under another record is not found",
+    "a file over the limit is refused with 413",
     "a host principal naming a nonexistent tenant also gets Forbidden",
     "a host principal with the switching permission needs a tenant, and acts within the one it names",
     "a host principal without a tenant context gets TenantRequired",
@@ -17,12 +21,16 @@
     "a reference to a bound-tenant row from another tenant's data is an UnknownValue",
     "a refused request produces a denied entry, and the response is the same 403",
     "a refused tenant switch produces a denied tenantSwitch entry in the named tenant's log",
+    "a removed file is not found",
+    "a repeated upload with the same Idempotency-Key adds one file",
     "a source that cannot answer gives 503 Unavailable, never a pass",
     "a subject with a line break is refused and nothing is sent",
     "a subscription to a private address is refused",
     "a tenant header naming a nonexistent tenant is also a tenant mismatch",
     "a tenant header that differs from the token is a tenant mismatch",
     "a tenant header that is not a UUID is a validation error",
+    "a type that is not allowed is refused",
+    "an empty file is refused",
     "an error is localized by Accept-Language and the code does not change",
     "an error response carries the trace id of the request's traceparent",
     "an invalid address is refused and nothing is sent",
@@ -40,6 +48,8 @@
     "host jobs and their runs are invisible to tenant principals",
     "starting a job that has a run in progress returns 409 Jobs.Runs.AlreadyRunning",
     "starting a job without its run permission returns 403 Forbidden",
+    "the files of a deleted record are not found",
+    "the files of another tenant's record are not found",
     "the operations that change roles, and an invitation that names roles, answer 409 ExternallyManaged",
     "the resources operation needs no authentication and rejects a malformed culture",
     "the same key and body return the original result, another body returns 422",
@@ -99,7 +109,8 @@
       "a caller without the permission of a read is refused with 403 Forbidden",
       "a refused request produces a denied entry, and the response is the same 403",
       "another tenant's create is refused with 403 Forbidden and writes no row",
-      "without a token the answer is 401, and without the operation's permission 403, not 409"
+      "without a token the answer is 401, and without the operation's permission 403, not 409",
+      "a caller without the record's permissions cannot list, add, download or remove"
     ],
     "accessCacheable": [
       "the access endpoint lists the caller's own permissions, sorted, and is not cacheable"
@@ -140,7 +151,8 @@
       "an update records exactly the changed property with its old and new value",
       "another tenant cannot see the entry, and its identifier looks like a nonexistent one",
       "a run's changes are audited in its tenant with the system actor naming the job",
-      "the audit entry of a secret change is redacted"
+      "the audit entry of a secret change is redacted",
+      "adding, downloading and removing a file are audited"
     ],
     "noDeniedAudit": [
       "a refused request produces a denied entry, and the response is the same 403",
@@ -351,6 +363,56 @@
     ],
     "mailNoMessageId": [
       "a queued message arrives once, from the configured sender, with a Message-Id"
+    ],
+    "filesNoSizeLimit": [
+      "a file over the limit is refused with 413"
+    ],
+    "filesOtherTenantRead": [
+      "the files of a deleted record are not found",
+      "the files of another tenant's record are not found"
+    ],
+    "filesWrongRecordRead": [
+      "a file asked for under another record is not found"
+    ],
+    "filesAnyType": [
+      "a type that is not allowed is refused"
+    ],
+    "filesContentNotChecked": [
+      "a PDF or a picture whose content is something else is refused"
+    ],
+    "filesEmptyAccepted": [
+      "an empty file is refused"
+    ],
+    "filesPathKept": [
+      "a name loses its path and keeps its letters"
+    ],
+    "filesInline": [
+      "a name loses its path and keeps its letters",
+      "content is served as a download that nothing renders or caches"
+    ],
+    "filesNoNosniff": [
+      "content is served as a download that nothing renders or caches"
+    ],
+    "filesChangeVersion": [
+      "adding and removing a file leave the version of the record"
+    ],
+    "filesRemovedServed": [
+      "a removed file is not found"
+    ],
+    "filesKeptWithDeletedRecord": [
+      "the files of a deleted record are not found"
+    ],
+    "filesDownloadNotAudited": [
+      "adding, downloading and removing a file are audited"
+    ],
+    "filesContentChanged": [
+      "an added file is in the list and its content comes back byte for byte"
+    ],
+    "filesKeyIgnored": [
+      "a repeated upload with the same Idempotency-Key adds one file"
+    ],
+    "filesRequestTypeTrusted": [
+      "the media type of a file comes from its extension, not from the request"
     ]
   },
   "singleFaults": {
