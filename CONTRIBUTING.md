@@ -9,6 +9,14 @@ Thank you for your interest. Eolent is in alpha, so the most useful contribution
 3. For changes to `spec/`, explain the reasoning in the pull request. Significant decisions get an ADR in `docs/adr/`.
 4. Run `npm ci && npm run validate` before opening a pull request. It checks that all example manifests validate against `spec/module.schema.json`, that JSON files parse and that relative Markdown links resolve. CI runs the same check.
 
+## Features we plan to offer commercially
+
+Eolentis Labs plans to fund Eolent with a small number of commercial add-ons. None is offered yet. They are listed in [what is free and what is commercial](docs/free-and-commercial.md#planned-commercial-add-ons), and we do not merge a feature on that list into our repositories. Please open an issue before a large change, so that we can tell you before you spend time on it.
+
+You are free to build such a feature and publish it as your own add-on, under any licence you choose. The extension points are public for that purpose, and we welcome contributions that improve them.
+
+We never refuse a fix because of a commercial offering when it concerns security, correctness, or something an application needs to run safely. Sign-in with OpenID Connect, mapping company groups to roles and taking permissions from your own service are always free.
+
 ## Conventions
 
 - Documentation is written in Markdown, in plain, neutral English.

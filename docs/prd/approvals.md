@@ -13,7 +13,7 @@
 
 Many business applications are, at heart, a form, a request, one or more people who must agree, reminders and a record of who decided what. Approvals is the single place that does it. A module that owns a record (the **owning module**) asks for an approval of that record and reacts to the outcome; Approvals keeps the request, the steps, the decisions and the deadlines, and **never reads or writes the owning module's data** ([ADR 0009](../adr/0009-cross-module-references.md)).
 
-**Free and paid.** This add-on is open source and complete for a department: steps, roles and named users, deadlines, reminders, escalation, delegation, basic four-eyes, e-mail, inbox, events and audit. The commercial `approvals-compliance` add-on (segregation of duties across flows, evidence for auditors, retention, Microsoft 365 delivery) comes after 1.0 and is **not** part of this PRD; this module only offers the hooks it needs (the events, `IDecisionPolicy`, the read model).
+**Free and paid.** This add-on is open source and complete for a department: steps, roles and named users, deadlines, reminders, escalation, delegation, basic four-eyes, e-mail, inbox, events and audit. The commercial `approvals-compliance` add-on (segregation of duties across flows, evidence for auditors, retention) comes after 1.0 and is **not** part of this PRD; this module only offers the hooks it needs (the events, `IDecisionPolicy`, the read model). Teams messages about approval requests belong to this open-source add-on, in a later version, and not to the commercial Microsoft 365 integration ([ADR 0028](../adr/0028-commercial-features-and-contributions.md)).
 
 **Only a person decides.** An agent can start a request and read it, never decide ([ADR 0008](../adr/0008-agent-posture.md), decision 3).
 
@@ -145,12 +145,12 @@ A comment is personal data the person chose to write; it is in the event so the 
 
 ## 9. Out of scope for v1
 
-- Microsoft Teams messages (with the Microsoft 365 integration gap; `approvals-compliance`).
+- Microsoft Teams messages. They are planned for this open-source add-on in a later version ([ADR 0028](../adr/0028-commercial-features-and-contributions.md)).
 - Parallel branches, conditions beyond `skipWhen`, a graphical flow designer, flows edited at run time.
 - An organisation chart or a resolver ("the requester's manager").
 - Return for changes (APQ6), reopening a final request.
 - Segregation of duties across steps and flows, evidence exports, sealed decisions, qualified signatures, retention and legal hold (`approvals-compliance`).
-- SLA reports and deadline dashboards.
+- SLA reports, and deadline dashboards (the dashboards are planned for this open-source add-on in a later version).
 
 ## 10. Open questions
 
