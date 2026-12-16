@@ -1,7 +1,7 @@
 {
   "description": "Expectations of conformance/selftest.mjs: for each fault of the stub (singleFaults: of the stub in single mode), the exact tests that must fail. Reviewed by hand; the self-test also checks that every title exists.",
   "shapeTests": [
-    "a PDF whose content is something else is refused",
+    "a PDF or a picture whose content is something else is refused",
     "a body with missing required fields returns validation items",
     "a caller without the permission of a change is refused with 403 Forbidden",
     "a caller without the permission of a read is refused with 403 Forbidden",
@@ -378,7 +378,7 @@
       "a type that is not allowed is refused"
     ],
     "filesContentNotChecked": [
-      "a PDF whose content is something else is refused"
+      "a PDF or a picture whose content is something else is refused"
     ],
     "filesEmptyAccepted": [
       "an empty file is refused"

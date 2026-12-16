@@ -8,9 +8,11 @@
 
 import { randomUUID, createHash } from "node:crypto";
 
+// The same number as files.maxBytes of the fixtures example, example-shop and example-single.
 export const FILES_MAX_BYTES = 65536;
-const TYPES = { pdf: "application/pdf", png: "image/png", txt: "text/plain; charset=utf-8", csv: "text/csv; charset=utf-8", zip: "application/zip" };
-const STARTS = { pdf: Buffer.from("%PDF-"), png: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) };
+const TYPES = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", txt: "text/plain; charset=utf-8", csv: "text/csv; charset=utf-8", zip: "application/zip" };
+// What the content of a type starts with, as latin1; "." is any byte.
+const STARTS = { pdf: /^%PDF-/, png: /^\x89PNG\r\n\x1a\n/, jpg: /^\xff\xd8\xff/, jpeg: /^\xff\xd8\xff/, gif: /^GIF8[79]a/, webp: /^RIFF[^]{4}WEBP/ };
 
 export function filesRoute(path) {
   const m = /^\/api\/v1\/widgets\/([^/]+)\/files(?:\/([^/]+)(\/content)?)?$/.exec(path);
@@ -64,7 +66,7 @@ export function createFiles({ fault, record }) {
         const extension = /\.([^.]+)$/.exec(name)?.[1].toLowerCase();
         if (!TYPES[extension] && fault !== "filesAnyType") return invalid("Files.Upload.TypeNotAllowed");
         if (content.length === 0 && fault !== "filesEmptyAccepted") return invalid("Files.Upload.Empty");
-        if (STARTS[extension] && !content.subarray(0, STARTS[extension].length).equals(STARTS[extension]) && fault !== "filesContentNotChecked") return invalid("Files.Upload.ContentMismatch");
+        if (STARTS[extension] && !STARTS[extension].test(content.subarray(0, 16).toString("latin1")) && fault !== "filesContentNotChecked") return invalid("Files.Upload.ContentMismatch");
         const location = (f) => ({ location: `/api/v1/widgets/${route.recordId}/files/${f.id}/content` });
         const key = req.headers["idempotency-key"];
         const hash = createHash("sha256").update(name).update("\0").update(content).digest("hex");

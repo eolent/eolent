@@ -116,7 +116,9 @@ describe("files", { skip: needs(cfg, "cap:files") }, () => {
   test("a file over the limit is refused with 413", async () => {
     const record = await newRecord();
     assert.equal((await upload(record, "largest.txt", Buffer.alloc(files.maxBytes, 97))).status, 201, "a file of exactly the limit was refused");
-    assertProblem(await upload(record, "larger.txt", Buffer.alloc(files.maxBytes + 1, 97)), { status: 413, code: "Eolent.PayloadTooLarge" });
+    const larger = await upload(record, "larger.txt", Buffer.alloc(files.maxBytes + 1, 97));
+    assert.notEqual(larger.status, 201, "a file over files.maxBytes of the fixtures was accepted: is the deployment's Files.Upload.MaxBytes set to that number?");
+    assertProblem(larger, { status: 413, code: "Eolent.PayloadTooLarge" });
     assert.equal((await list(record)).length, 1, "the refused file was stored");
   });
 
@@ -130,10 +132,13 @@ describe("files", { skip: needs(cfg, "cap:files") }, () => {
     assertRefusedFile(await upload(await newRecord(), "empty.txt", ""), "Files.Upload.Empty");
   });
 
-  test("a PDF whose content is something else is refused", async () => {
+  test("a PDF or a picture whose content is something else is refused", async () => {
     const record = await newRecord();
-    assertRefusedFile(await upload(record, "page.pdf", "<p>hello</p>", { type: "application/pdf" }), "Files.Upload.ContentMismatch");
-    await add(record, "real.pdf", "%PDF-1.7\n%conformance\n");
+    const starts = { pdf: "%PDF-1.7\n", png: "\x89PNG\r\n\x1a\n", jpg: "\xff\xd8\xff\xe0", jpeg: "\xff\xd8\xff\xe0", gif: "GIF89a", webp: "RIFF\x10\x00\x00\x00WEBPVP8 " };
+    for (const [extension, start] of Object.entries(starts)) {
+      assertRefusedFile(await upload(record, `page.${extension}`, "<p>hello, this is a page</p>"), "Files.Upload.ContentMismatch");
+      await add(record, `real.${extension}`, Buffer.concat([Buffer.from(start, "latin1"), randomBytes(64)]));
+    }
   });
 
   test("a name loses its path and keeps its letters", async () => {
