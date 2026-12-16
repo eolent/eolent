@@ -2,7 +2,7 @@
 # each rule's `source`. Do not edit by hand: edit the document and run `node scripts/generate-standards.mjs`.
 # ReviewBot reads this file; CI fails when it is out of date.
 version: 1
-generatedFrom: sha256:6c010101d19c
+generatedFrom: sha256:3992ab7f5d39
 rules:
   - id: ADR-0004-R1
     severity: warning
@@ -274,3 +274,27 @@ rules:
       - src/**/*.kt
     text: The SMTP connection must go through the outgoing-address check of the outgoing client named mail (the address that passed is the one connected to, private networks only from the deployment's AllowedNetworks), and outside development it must be encrypted with STARTTLS and the server's certificate checked.
     source: docs/adr/0027-outgoing-email.md
+  - id: ADR-0029-R1
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+      - modules/**/*.kt
+    text: An HTTP operation that returns the content of a stored file must first read the record the file belongs to, with that record's permission and tenant rules, and must never find a file by the file's id alone.
+    source: docs/adr/0029-files-on-a-record.md
+  - id: ADR-0029-R2
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+      - modules/**/*.kt
+    text: A name given by the person who uploads a file must never become part of a storage path or key; the storage key is made of the tenant id and a random id only.
+    source: docs/adr/0029-files-on-a-record.md
+  - id: ADR-0029-R3
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+      - modules/**/*.kt
+    text: A response with the content of an uploaded file must carry Content-Disposition attachment and X-Content-Type-Options nosniff, so that no uploaded file is rendered as a page of the application.
+    source: docs/adr/0029-files-on-a-record.md
