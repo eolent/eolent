@@ -177,8 +177,8 @@ describe("files", { skip: needs(cfg, "cap:files") }, () => {
   test("the files of a deleted record are not found", { skip: files?.recordsCanBeDeleted ? false : "the records of these fixtures cannot be deleted" }, async () => {
     const record = await newRecord();
     const file = await add(record, "note.txt", "hello");
-    const etag = (await request(cfg, { path: record, principal: "tenantA" })).headers.get("etag");
-    const res = await request(cfg, { method: "DELETE", path: record, principal: "tenantA", headers: etag ? { "if-match": etag } : {} });
+    const { version } = (await request(cfg, { path: record, principal: "tenantA" })).json;
+    const res = await request(cfg, { method: "DELETE", path: record, principal: "tenantA", headers: version === undefined ? {} : { "if-match": `"${version}"` } });
     assert.equal(res.status, 204, `deleting the record: ${res.status} ${res.text.slice(0, 200)}`);
     notFound(await request(cfg, { path: `${record}/files`, principal: "tenantA" }));
     notFound(await content(record, file.id));

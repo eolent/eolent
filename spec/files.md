@@ -103,15 +103,17 @@ A module whose record has files depends on `files`.
 
 ## 8. Conformance
 
-The category **files** (to be added to the suite before the first implementation) runs when the deployment claims `files` ([conformance README](conformance/README.md)); the fixtures name a resource whose records have files. The suite checks that:
+The category **files** runs when the deployment claims `files` ([conformance README](conformance/README.md)); the fixtures name a resource whose records have files. The suite checks that:
 
 - a file that is added appears in the list with its name, type and size, and its content comes back byte for byte;
 - a principal without the record's update permission cannot add or remove, and nothing is stored;
 - a record of another tenant is `404` for every operation, and a file asked for under another record is `404`;
 - content over the limit is `413`, a type that is not allowed, an empty file and a PDF without PDF content are `400` with their item codes;
 - a name with a path and a name with characters outside ASCII are stored and served as this contract says;
-- a download carries the headers of section 3, for an uploaded type that a browser would render as well;
+- a download carries the headers of section 3, for a PDF, which a browser would otherwise show;
 - adding and removing a file leave the `version` of the record as it was;
+- a repeated upload with the same `Idempotency-Key` adds one file, whatever the boundary of its message;
+- the media type comes from the extension and not from the request;
 - a removed file is `404`, and the files of a deleted record are `404`;
 - adding, downloading and removing each write their audit entry.
 

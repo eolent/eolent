@@ -22,12 +22,13 @@ export const filesPermission = (method) => (method === "GET" ? "Widgets.Widgets.
 
 export function createFiles({ fault, record }) {
   const files = []; // { id, tenantId, recordId, name, contentType, content, createdAt, createdBy }
+  const deletedRecords = new Set(); // filesKeptWithDeletedRecord: the records whose files are still served
   const keys = new Map(); // "<tenant>:<key>" -> { hash, file }
   const shown = (f) => ({ id: f.id, name: f.name, contentType: f.contentType, size: f.content.length, createdAt: f.createdAt, updatedAt: f.createdAt, createdBy: f.createdBy });
 
   return {
     recordDeleted(recordId) {
-      if (fault === "filesKeptWithDeletedRecord") return;
+      if (fault === "filesKeptWithDeletedRecord") return deletedRecords.add(recordId);
       for (let i = files.length - 1; i >= 0; i--) if (files[i].recordId === recordId) files.splice(i, 1);
     },
 
@@ -36,7 +37,7 @@ export function createFiles({ fault, record }) {
       const entry = (kind, file, more = {}) => record({ tenantId: tenant, actor, kind, outcome: "succeeded", resource: { type: "Files.StoredFile", id: file.id }, traceId, ...more });
       const audited = (file) => [["name", file.name], ["contentType", file.contentType], ["size", file.content.length], ["ownerType", "Widgets.Widget"], ["ownerId", file.recordId]];
       // The record first (F1), then the file of that record (F2).
-      const orphan = fault === "filesKeptWithDeletedRecord" && route.fileId;
+      const orphan = deletedRecords.has(route.recordId) && route.fileId;
       if (!widget && fault !== "filesOtherTenantRead" && !orphan) return notFound();
 
       if (!route.fileId && req.method === "GET") {
