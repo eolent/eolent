@@ -35,7 +35,7 @@ Nothing in this module has a foreign key to another module, and no other module 
 | `createdAt`, `updatedAt` | timestamp (UTC) | Maintained by the platform |
 | `version` | text | Concurrency token (X1) on every table that users change. History tables, `Signal`, `ScoreEntry`, `ConsentRecord`, `EmailMessage` and `ActivityLink` are written once and have none |
 
-Comparison keys (`emailKey`, tag keys) are computed by the application and stored, so the rules do not depend on the collation of a database. **Nothing here is deleted** except `ActivityLink` and `Tag` rows, a `Mailbox` and what hangs on it (D3), `UnmatchedMessage` rows, and rows removed by erasure (D1, D2).
+Comparison keys (`emailKey`, tag keys) are computed by the application and stored, so the rules do not depend on the collation of a database. **Nothing here is deleted** except `Activity` rows with their links and attendees (A6), `ActivityLink` and `Tag` rows, a `Mailbox` and what hangs on it (D3), `UnmatchedMessage` rows, and rows removed by erasure (D1, D2).
 
 ## 3. Tables
 
@@ -180,9 +180,9 @@ Written once (S2). Index `(tenantId, leadId, occurredAt)`, `(tenantId, personId,
 
 `Rule`: `kind` (`score`, `assign`, `stage`, `nurture`), `name`, `sortOrder`, `enabled`, `condition` (json), `action` (json), `disabledReason` (RL7). Unique `(tenantId, name)`.
 
-`ScoreEntry`: `leadId` or (`partyKind`, `partyId`) with a check that exactly one target is set, `ruleId` (foreign key with the tenant), `points`, `triggerKey` (text(150): the signal or event that fired it), `createdAt`, `expiresAt` (null when no decay). **Unique `(tenantId, ruleId, triggerKey, target)`** makes a rule add its points once per trigger (RL2, X4). The `score` columns on `Lead` and `CrmProfile` are the sum of entries not past `expiresAt`, recomputed by the same unit of work that adds an entry and by the job that expires them.
+`ScoreEntry`: `targetKey` (text(60), not null: `lead:<id>`, `person:<id>` or `company:<id>`, so one column names the target and a unique index has no nulls in it), `leadId` or (`partyKind`, `partyId`) with a check that exactly one of them is set and that it agrees with `targetKey`, `ruleId` (foreign key with the tenant), `points`, `triggerKey` (text(150): the signal or event that fired it), `createdAt`, `expiresAt` (null when no decay). **Unique `(tenantId, ruleId, triggerKey, targetKey)`** makes a rule add its points once per trigger (RL2, X4). The `score` columns on `Lead` and `CrmProfile` are the sum of entries not past `expiresAt`, recomputed by the same unit of work that adds an entry and by the job that expires them.
 
-`RuleFiring`: `ruleId`, `triggerKey`, `target`, `firedAt`; unique on those three so a nurture step is sent once per recipient and rule (RL6) and an assignment is not repeated.
+`RuleFiring`: `ruleId`, `triggerKey`, `targetKey` (as on `ScoreEntry`), `firedAt`; unique on those three so a nurture step is sent once per recipient and rule (RL6) and an assignment is not repeated.
 
 ### EmailTemplate
 

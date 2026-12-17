@@ -71,7 +71,7 @@ A sales or account team needs one place that says who the people and companies a
 - **A3.** **Tasks.** A task is **open** until it is marked done (with who and when); a done task can be opened again. The job `Crm.Reminders.Run` (every 15 minutes) reminds the owner of a task that has become due: in the app (the count of "My tasks"), and by e-mail when `mail` is installed, once per task (the key holds no personal data, ADR 0027). A task that is done sends no reminder.
 - **A4.** **Next step.** For a lead and for an opportunity the **next activity** is the earliest open task or future meeting linked to it. An open opportunity without one, or with only overdue ones, is **flagged**, and the list can be filtered to the flagged ones.
 - **A5.** **Timeline.** For one record (a lead, a party, an opportunity, or a record of another module by `module`, `entityType` and `entityId`) a user reads the items in time order, newest first, with cursor pagination: activities, logged e-mail, signals, lifecycle stage changes, lead status changes, opportunity stage changes and conversions. A user without `Crm.Email.Read` sees a logged e-mail as its subject-less entry (the sender and time only); without `Crm.Signals.Read` a signal shows its kind and time without its data.
-- **A6.** Deleting an activity needs `Crm.Activities.Delete` and is audited. A task or note can also be deleted by its owner.
+- **A6.** Deleting an activity is audited and needs `Crm.Activities.Delete`, except that the **owner of a task or note may delete their own** without it. A logged e-mail activity is never deleted this way (it goes with erasure, D1, D2). Deleting removes the activity with its links and attendees; the timeline of the records no longer shows it.
 
 ### Opportunities and pipelines
 
@@ -146,7 +146,7 @@ A sales or account team needs one place that says who the people and companies a
 - **AU2.** A tenant never sees another tenant's data.
 - **X1.** Every change of a lead, profile, opportunity, pipeline, rule, template, mailbox or option requires the version the user last saw; a stale change is refused (`412`/`428`, as the API conventions define).
 - **X2.** Creating a lead, an activity, an opportunity or a record of any list, capturing a lead, converting, merging, sending a message and recording a signal take an idempotency key ([API conventions](../../spec/api-conventions.md) section 7); a signal is also idempotent by its `externalId` (S1).
-- **X3.** **Conversion is safe to repeat.** The lead stores the ids it was converted to as each step completes, so a conversion that stopped half way (the person created, the company refused) is finished by repeating the call and creates nothing twice. Whether the Parties Contracts' writes can join this module's transaction is an open question (section 10).
+- **X3.** **Conversion is safe to repeat.** Each create call to Parties carries an **idempotency key derived from the lead's id and the step** (`crm-convert:<leadId>:person`, `:company`, `:membership`), and Parties answers a repeat of a key with the record it created the first time. The lead also stores the ids as each step completes. So a conversion that stopped half way, even between the Parties create and the lead storing the id, is finished by repeating the call and creates nothing twice. Parties' own refusals (a duplicate number, for example) still stop a conversion and name the existing record. Whether the Parties write can also join this module's transaction is an open question (section 10); the idempotency key is required either way.
 - **X4.** The rules that span rows (one open lead per e-mail, one open conversion per lead, one pending score entry per rule and trigger) hold when two requests race: a unique index backs each, and a violation is answered with the same validation error as the check that runs first, never a `500`.
 
 ### Contract offered to other modules (ADR 0009, ADR 0023)
@@ -157,7 +157,7 @@ A sales or account team needs one place that says who the people and companies a
   - `GetTimeline(record)`, which other modules show on their own record pages.
 - **K2.** The extension points are `ILeadScorer` and `IAssignmentRule` (RL3, RL4), the events of section 7 and the read model of leads, profiles, opportunities and stage changes. They are open and documented, so a commercial add-on or anyone else can build on them.
 - **K3.** The dependency is optional (ADR 0023): a module that offers a timeline or a signal works without the add-on installed.
-- **K4.** The module reads parties only through the Contracts of [Parties](parties.md) (K1, K4 there) and never their tables. Conversion (L5) also has to **create** a person, a company and a membership, which the Parties Contracts do not offer yet (they read only). Parties gains an additive write operation with the same rules as its HTTP API, in its own repository and with its own change to the Parties PRD, before step R2a; until then this requirement is open (section 10, question 2).
+- **K4.** The module reads parties only through the Contracts of [Parties](parties.md) (K1, K4 there) and never their tables. Conversion (L5) also has to **create** a person, a company and a membership, which the Parties Contracts do not offer yet (they read only). Parties gains an additive write operation with the same rules as its HTTP API and with an idempotency key whose repeat returns the first result (X3), in its own repository and with its own change to the Parties PRD, before step R2a; until then this requirement is open (section 10, question 2).
 
 ## 5. Lifecycles
 
@@ -179,7 +179,7 @@ All permissions follow the [permission contract](../../spec/permissions.md).
 | `Crm.Leads.Convert` / `Merge` / `Import` | the three operations of L5, I2, I1 |
 | `Crm.Leads.Capture` | capture through the signed endpoint (given to a service principal, L3) |
 | `Crm.Profiles.Read` / `Update` | profiles, owners, stages and tags |
-| `Crm.Activities.Read` / `Create` / `Update` / `Delete` | activities and the timeline |
+| `Crm.Activities.Read` / `Create` / `Update` / `Delete` | activities and the timeline; `Delete` removes any activity (an owner may delete their own task or note without it, A6) |
 | `Crm.Opportunities.Read` / `Create` / `Update` / `Reopen` | opportunity operations |
 | `Crm.Pipelines.Manage` | pipelines and stages |
 | `Crm.Options.Manage` | the five option lists |
