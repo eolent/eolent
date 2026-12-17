@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/eolent/eolent/main/modules/events/invoicing-invoice-confirmed.schema.json",
+  "title": "invoicing.invoice.confirmed data",
+  "description": "The data of the event an invoice is confirmed with (docs/prd/invoicing.md, K2). A consumer ignores properties it does not know: a later release may add facts, never change these.",
+  "type": "object",
+  "required": ["invoiceId", "sellerId", "customerCompanyId", "documentNumber", "grandTotal", "currency", "confirmedAt", "accountingCurrency", "conversionRate", "accountingGrandTotal", "paymentMethod", "paidAtConfirmation"],
+  "properties": {
+    "invoiceId": { "type": "string", "format": "uuid" },
+    "sellerId": { "type": "string", "format": "uuid", "description": "The seller of Invoicing." },
+    "customerCompanyId": { "type": "string", "format": "uuid", "description": "The customer, a company of Parties." },
+    "documentNumber": { "type": "string", "minLength": 1, "description": "The number taken at confirmation, unique per seller." },
+    "grandTotal": { "type": "number", "description": "In the currency of the invoice." },
+    "currency": { "$ref": "#/$defs/currency" },
+    "confirmedAt": { "type": "string", "format": "date-time", "description": "When the invoice was confirmed, RFC 3339 in UTC. A consumer that needs the local time of the seller converts it." },
+    "accountingCurrency": { "$ref": "#/$defs/currency", "description": "The accounting currency of the seller." },
+    "conversionRate": { "type": "number", "exclusiveMinimum": 0, "description": "From the invoice currency to the accounting currency; 1 when they are the same (Invoicing I1). JSON Schema cannot compare two properties, so the schema does not check this; the producer's tests do." },
+    "accountingGrandTotal": { "type": "number", "description": "The grand total in the accounting currency." },
+    "paymentMethod": { "enum": ["bankTransfer", "qrPayment", "cash", "card", "cashOnDelivery", "voucher", "cheque", "virtualAsset", "offset", "other"] },
+    "paidAtConfirmation": { "type": "boolean", "description": "The invoice was paid in full, in personal contact, when it was confirmed. Only with cash, card or qrPayment." }
+  },
+  "allOf": [
+    { "if": { "properties": { "paidAtConfirmation": { "const": true } }, "required": ["paidAtConfirmation"] }, "then": { "properties": { "paymentMethod": { "enum": ["cash", "card", "qrPayment"] } } } }
+  ],
+  "$defs": {
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "An ISO 4217 code." }
+  }
+}
