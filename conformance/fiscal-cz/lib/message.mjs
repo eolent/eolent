@@ -1,8 +1,7 @@
 // Builds, signs and checks the SOAP messages of the vectors: the request (OdeslaniTrzby) and the answer.
 // It follows the public interface description as far as the hub's plan records it: SOAP 1.1, WS-Security 1.1, an XML Signature
 // over soap:Body only, Exclusive C14N, SHA-256 and RSA-SHA256, the certificate in a BinarySecurityToken.
-// The names in PROFILE are the vectors' profile of the message. They are to be checked against the public XSD when the first
-// implementation exists (see README.md, "What is real-world"); changing one means regenerating the vectors with tools/generate-vectors.mjs.
+// The names in PROFILE are the vectors' profile of the message and were checked against the public XSD and WSDL; changing one means regenerating the vectors with tools/generate-vectors.mjs.
 
 import { createHash, createSign, createVerify, X509Certificate } from "node:crypto";
 import { parseXml, canonicalize, findByLocal, attr } from "./c14n.mjs";
@@ -17,8 +16,8 @@ export const PROFILE = {
   sha256: "http://www.w3.org/2001/04/xmlenc#sha256",
   x509Token: "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509v3",
   base64: "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary",
-  // PLACEHOLDER: not the authority's namespace. Replace with the targetNamespace of the public XSD, then regenerate the vectors.
-  eet: "urn:eolent:conformance:fiscal-cz:eet-profile:placeholder",
+  // The targetNamespace of the public XSD (version 4.1 of the schema); like the SOAPAction it is a name, not an address to call.
+  eet: "http://fs.gov.cz/eet/schema/v4",
   soapAction: "http://fs.gov.cz/eet/OdeslaniTrzby",
   bodyId: "id-body",
   tokenId: "id-token"
@@ -112,9 +111,13 @@ export function checkAuthoritySignature(envelope, { roots, intermediates = [], s
 }
 
 // The answer (Odpoved): a header, one of an acknowledgement or an error, and up to 10 warnings. Signed like a request when an acknowledgement.
-export function answerBodyXml({ uuid, datPrij, pok, test, errorCode, errorText, warnings = [] }) {
-  const hlav = `<eet:Hlavicka${uuid ? ` uuid_zpravy="${esc(uuid)}"` : ""} dat_prij="${esc(datPrij)}"/>`;
-  const core = pok !== undefined
+// The header carries dat_prij (received) in an acknowledgement and dat_odmit (rejected) in an error, as the public XSD's answer header allows.
+// `kind` ("ack" or "error") says which; when it is left out an answer with a pok is an acknowledgement.
+export function answerBodyXml({ kind: given, uuid, datPrij, pok, test, errorCode, errorText, warnings = [] }) {
+  const kind = given ?? (pok !== undefined ? "ack" : "error");
+  const stamp = kind === "ack" ? "dat_prij" : "dat_odmit";
+  const hlav = `<eet:Hlavicka${uuid ? ` uuid_zpravy="${esc(uuid)}"` : ""} ${stamp}="${esc(datPrij)}"/>`;
+  const core = kind === "ack"
     ? `<eet:Potvrzeni pok="${esc(pok)}"${test ? ' test="true"' : ""}/>`
     : `<eet:Chyba kod="${esc(errorCode)}"${test ? ' test="true"' : ""}>${esc(errorText ?? "")}</eet:Chyba>`;
   const warn = warnings.map((w) => `<eet:Varovani kod_varov="${w}">warning ${w}</eet:Varovani>`).join("");

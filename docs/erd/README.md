@@ -9,3 +9,4 @@ An ERD states **which data a module keeps and which rules the database itself en
 | [Rates](rates.md) | `rates` | [Rates](../prd/rates.md) |
 | [Party checks](party-checks.md) | `party-checks` | [Party checks](../prd/party-checks.md) |
 | [Approvals](approvals.md) | `approvals` | [Approvals](../prd/approvals.md) |
+| [CRM](crm.md) | `crm` | [CRM](../prd/crm.md) |

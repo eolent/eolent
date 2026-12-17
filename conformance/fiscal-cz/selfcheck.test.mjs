@@ -11,7 +11,7 @@ import { X509Certificate, createPublicKey, createPrivateKey } from "node:crypto"
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { signatureVectors, SALES, nonCanonicalFirstBody } from "./lib/vectors.mjs";
-import { PROFILE, signEnvelope, verifyEnvelope, checkAuthoritySignature, checkTaxpayerCertificate, readAnswer, bodyXml, sha256b64 } from "./lib/message.mjs";
+import { PROFILE, signEnvelope, verifyEnvelope, checkAuthoritySignature, checkTaxpayerCertificate, readAnswer, bodyXml, answerBodyXml, sha256b64 } from "./lib/message.mjs";
 import { parseXml, canonicalize, findByLocal } from "./lib/c14n.mjs";
 import { cert, pem } from "./lib/pki.mjs";
 import { simulate, compare, operationalOutcome, verificationOutcome, ANSWERS } from "./lib/outbox-model.mjs";
@@ -128,6 +128,16 @@ test("the acknowledgement's signature: the test chain and subject are accepted, 
   assert.equal(checkAuthoritySignature(good, { ...trust(), intermediates: [] }).reason, "chain");
   assert.equal(checkAuthoritySignature((await acknowledgement("rogue-signer")).text, trust()).reason, "chain");
   assert.equal(checkAuthoritySignature((await acknowledgement("wrong-subject")).text, trust()).reason, "subject");
+});
+
+test("the answer header carries dat_prij in an acknowledgement and dat_odmit in an error", () => {
+  const stamp = "2027-01-05T10:30:15+01:00";
+  const ack = answerBodyXml({ uuid: "5f0d6c1e-8a43-4b6e-9c52-3d1a7e9b0f01", datPrij: stamp, pok: "1a2b3c4d-1111-4222-8333-444455556666-ab" });
+  const err = answerBodyXml({ datPrij: stamp, errorCode: 4, errorText: "x" });
+  assert.match(ack, new RegExp(`dat_prij="${stamp.replace("+", "\\+")}"`));
+  assert.ok(!ack.includes("dat_odmit"));
+  assert.match(err, new RegExp(`dat_odmit="${stamp.replace("+", "\\+")}"`));
+  assert.ok(!err.includes("dat_prij"));
 });
 
 test("an expired signer is refused", () => {
@@ -262,6 +272,7 @@ test("the fake authority answers each scripted answer and records every request"
       assert.equal(r.status, 200, id);
       const read = readAnswer(text);
       assert.equal(read.kind, a.answer.kind, id);
+      assert.ok(text.includes(a.answer.kind === "ack" ? "dat_prij=" : "dat_odmit=") && !text.includes(a.answer.kind === "ack" ? "dat_odmit=" : "dat_prij="), `${id}: the header's date attribute follows the answer kind`);
       assert.deepEqual(read.warnings, a.answer.warnings, id);
       if (a.answer.kind === "ack") {
         assert.equal(read.pok, a.answer.pok, id);
@@ -299,7 +310,9 @@ test("the material holds no address of the authority and no private key outside 
   const walk = (d) => { for (const n of readdirSync(d)) { const f = join(d, n); statSync(f).isDirectory() ? walk(f) : files.push(f); } };
   walk(here);
   for (const f of files.filter((f) => !f.endsWith("selfcheck.test.mjs"))) {
-    const text = readFileSync(f, "utf8").replaceAll(PROFILE.soapAction, ""); // the SOAPAction is a name in the public WSDL, not an address to call
+    // Exempt each name only where it stands alone: an address that merely starts with it is still checked.
+    const exempt = (txt, name) => txt.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w/.#?&=%~:-])", "g"), "");
+    const text = exempt(exempt(readFileSync(f, "utf8"), PROFILE.soapAction), PROFILE.eet); // the SOAPAction and the message namespace are names in the public WSDL and XSD, not addresses to call
     assert.ok(!/https?:\/\/[^\s"']*\.gov\.cz/i.test(text), `${f} names an address of a government service; addresses are deployment configuration`);
     if (!f.includes(`${join(here, "pki")}`)) assert.ok(!/BEGIN (RSA |EC )?PRIVATE KEY/.test(text), `${f} holds a private key outside pki/`);
   }
