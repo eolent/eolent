@@ -45,6 +45,7 @@ conformance/
   permission-service/ a permission service that the suite controls, for the external grants category
   webhook-receiver/   a webhook receiver that the suite reads, for the webhooks category
   mail-catcher/       an SMTP sink that the suite reads over HTTP, for the mail category
+  fiscal-cz/          shared vectors, fixtures and a fake authority for the fiscal-cz add-on (a sidecar, not a deployment under test); see its README
   selftest.mjs        proves the runner: passes on the stub, fails on stubs that break one rule
   Dockerfile          runner image
 ```

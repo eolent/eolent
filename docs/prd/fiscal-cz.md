@@ -64,7 +64,7 @@ It does four things: it decides which payments are registered sales, it keeps th
 - **T5.** Before a call, **local checks** reject what the authority would reject: the masks and characters of the values, the format of the amount and of the time, the size of the message (at most 12 kB), and a certificate that has not expired and whose common name is the taxpayer's EIČ. A rejection by a local check makes no network call.
 - **T6.** The module sends a sale as soon as it is stored, and also sweeps for waiting sales every 15 seconds. It does not collect sales for later.
 - **T7.** One sender at a time handles a sale. A sale claimed by a sender that crashed becomes claimable again when its claim expires.
-- **T8.** The answer is checked: when it carries the attempt's `uuid_zpravy` it equals it, and the signature of an acknowledgement verifies against the authority's certificate chain and subject. Warnings (the `Varovani` codes 1 to 7, not the error codes of T2 and T3) do not stop an acknowledgement; they are stored and shown.
+- **T8.** The answer is checked: when it carries the attempt's `uuid_zpravy` it equals it, and the signature of an acknowledgement verifies against the authority's certificate chain and subject. Warnings (the `Varovani` codes 1 to 7, not the error codes of T2 and T3) do not stop an acknowledgement; they are stored and shown. An answer that is not an acknowledgement of this attempt (its `uuid_zpravy` is another one, or its signature, chain or subject does not verify) is treated as no answer: a transient failure as in T2, never an acknowledgement and never a final error.
 - **T9.** Which answer counts depends on the environment:
 
   | Environment | Mode | Answer | The sale becomes |
@@ -170,7 +170,7 @@ Jobs: send pending sales (started for each sale, and the 15-second sweep), recon
 
 ## 11. Kotlin
 
-The design, this PRD and the test vectors are shared; the code is written twice. The vectors are a fixed sale with its key and time, the canonical `soap:Body`, its digest and signature value (RSA-SHA256 with PKCS#1 v1.5 is deterministic, so both stacks must produce the same bytes), and recorded answers: an acknowledgement, each error, warnings and a POK ending in `-ff`. They are added to the hub's conformance suite. The Kotlin sidecar is built after the .NET one and can run beside a .NET application that has Payments, because it needs only the webhooks.
+The design, this PRD and the test vectors are shared; the code is written twice. The vectors are a fixed sale with its key and time, the canonical `soap:Body`, its digest and signature value (RSA-SHA256 with PKCS#1 v1.5 is deterministic, so both stacks must produce the same bytes), and recorded answers: an acknowledgement, each error, warnings and a POK ending in `-ff`. They are in the hub's conformance material, [`conformance/fiscal-cz`](../../conformance/fiscal-cz/README.md). The Kotlin sidecar is built after the .NET one and can run beside a .NET application that has Payments, because it needs only the webhooks.
 
 ## 12. Risks
 
@@ -197,12 +197,12 @@ The module does not exist yet, so every check below is **planned, not running**.
 
 | Requirement | Check |
 |---|---|
-| F1 to F7 | Domain tests with the events of the shared vectors |
+| F1 to F7 | Domain tests with the [sample events](../../conformance/fiscal-cz/fixtures/sale-derivation.json) of the shared vectors, which are checked here against the event schemas |
 | O1 to O3, X1 | Persistence tests and a contract test with two writers on PostgreSQL and SQL Server |
-| T1 to T3, T7 to T11 | **Planned**: hub conformance tests of the retry and answer rules against a fake authority, run on every stack |
+| T1 to T3, T7 to T11 | The hub's [conformance material](../../conformance/fiscal-cz/README.md): a fake authority, answer vectors and fake-clock scenarios, self-checked here by `npm run validate`. **Planned**: each sidecar runs them against its own scheduler and client |
 | T4 to T6 | Domain tests and client tests |
-| Signature, canonical body | **Planned**: the shared test vectors of the hub's conformance suite (section 11) |
-| I1, I2 | Acceptance tests with a signed webhook, a redelivery and a sidecar that was down |
+| Signature, canonical body | The [signature vectors](../../conformance/fiscal-cz/vectors/signature.json), recomputed here by `npm run validate`. **Planned**: each stack reproduces them. The message names and namespace are a profile still to confirm against the public XSD ([README](../../conformance/fiscal-cz/README.md#what-is-real-world-and-still-to-verify)) |
+| I1, I2 | Acceptance tests with a signed webhook, a redelivery and a sidecar that was down; for I2 the scripted [Payments listing](../../conformance/fiscal-cz/fixtures/payments-listing.json) |
 | C1 to C4 | Acceptance tests; a test that no secret reaches a log, an event or an audit change |
 | A1 to A4, X2 | Acceptance tests of the HTTP API and the platform's permission checks |
 | The rules of ADR 0030 | **Planned**: they are checked by ReviewBot in the module's repositories once they exist; the hub has no code they apply to |
