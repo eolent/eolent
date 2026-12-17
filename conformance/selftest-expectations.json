@@ -346,6 +346,18 @@
     "incomingNoIdempotency": [
       "the same event id twice has one effect"
     ],
+    "inboundMailShapeUnchecked": [
+      "a message that is not a neutral inbound message is refused with 400 and changes nothing"
+    ],
+    "inboundMailAttachmentRefused": [
+      "an attachment whose content is left out is kept with its name and size and the message is accepted"
+    ],
+    "inboundBasicNoVerify": [
+      "a wrong, a missing and a wrong-user credential are 401 and change nothing"
+    ],
+    "inboundBasicWrongUser": [
+      "a wrong, a missing and a wrong-user credential are 401 and change nothing"
+    ],
     "incomingTenantFromBody": [
       "the same event id twice has one effect",
       "an endpoint bound to tenant A never writes tenant B's data"

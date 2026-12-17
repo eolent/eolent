@@ -97,6 +97,15 @@ export function loadConfig(env = process.env) {
     if (!fixtures.incomingWebhooks) throw new Error('the deployment claims "incomingWebhooks" but the fixtures have no "incomingWebhooks" section');
     if (!incomingWebhookSecret) throw new Error(`incomingWebhooks: environment variable ${fixtures.incomingWebhooks.secretEnv} is not set`);
   }
+  if (claims("inboundMail")) {
+    if (!claims("incomingWebhooks")) throw new Error('the deployment claims "inboundMail" but not "incomingWebhooks": it uses the same secret');
+    if (!fixtures.inboundMail) throw new Error('the deployment claims "inboundMail" but the fixtures have no "inboundMail" section');
+  }
+  const inboundMailBasicSecret = fixtures.inboundMail?.basicSecretEnv ? env[fixtures.inboundMail.basicSecretEnv] : undefined;
+  if (claims("inboundMailBasic")) {
+    if (!claims("inboundMail")) throw new Error('the deployment claims "inboundMailBasic" but not "inboundMail"');
+    if (!fixtures.inboundMail.basicPath || !inboundMailBasicSecret) throw new Error("inboundMailBasic: the fixtures need inboundMail.basicPath and basicSecretEnv, and that environment variable must be set");
+  }
   if (claims("secretSettings") && !fixtures.secretSettings) throw new Error('the deployment claims "secretSettings" but the fixtures have no "secretSettings" section');
   if (claims("describedResponses") && !fixtures.describedResponses) throw new Error('the deployment claims "describedResponses" but the fixtures have no "describedResponses" section');
   if (claims("jobs") && !fixtures.jobs) throw new Error('the deployment claims "jobs" but the fixtures have no "jobs" section');
@@ -110,7 +119,7 @@ export function loadConfig(env = process.env) {
   const direct = fixtures.importedModule?.directUpdate;
   const sqlCommand = direct ? env[direct.commandEnv] : undefined;
   if (direct && !sqlCommand && strict) throw new Error(`importedModule.directUpdate: environment variable ${direct.commandEnv} is not set`);
-  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, jobsWaitMs, webhookReceiverUrl, mailCatcherUrl, incomingWebhookSecret, deployment, sqlCommand, groupTokenUrl, permissionServiceUrl, externalToken };
+  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, jobsWaitMs, webhookReceiverUrl, mailCatcherUrl, incomingWebhookSecret, inboundMailBasicSecret, deployment, sqlCommand, groupTokenUrl, permissionServiceUrl, externalToken };
 }
 
 // Why a test is skipped, or false when it can run.

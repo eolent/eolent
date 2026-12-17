@@ -12,7 +12,7 @@ import { createStub } from "./stub/server.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
 import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
 import { createMailCatcher } from "./mail-catcher/server.mjs";
-import { INCOMING_SECRET } from "./stub/webhooks.mjs";
+import { INCOMING_SECRET, INBOUND_BASIC_SECRET } from "./stub/webhooks.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const expectations = JSON.parse(readFileSync(join(here, "selftest-expectations.json"), "utf8"));
@@ -20,8 +20,8 @@ const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v
 // Faults of a single deployment run against the stub with --single and the fixtures example-single.
 const singleFaults = expectations.singleFaults;
 
-const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail", "files"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail|files)$/;
+const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail", "inbound-mail", "files"].map((f) => join(here, "tests", `${f}.test.mjs`));
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail|inbound mail|inbound mail with a shared secret|files)$/;
 
 function runSuite(port, fixtures, permissionPort, receiverPort, catcherPort) {
   return new Promise((resolve) => {
@@ -46,6 +46,7 @@ function runSuite(port, fixtures, permissionPort, receiverPort, catcherPort) {
       EOLENT_WEBHOOK_RECEIVER_URL: `http://127.0.0.1:${receiverPort}`,
       EOLENT_MAIL_CATCHER_URL: `http://127.0.0.1:${catcherPort}`,
       EOLENT_INCOMING_WEBHOOK_SECRET: INCOMING_SECRET,
+      EOLENT_INBOUND_MAIL_BASIC_SECRET: INBOUND_BASIC_SECRET,
       EOLENT_SQL_COMMAND: `"${process.execPath}" "${join(here, "stub", "sql.mjs")}"`
     };
     const child = spawn(process.execPath, ["--test", "--test-reporter=tap", ...testFiles], { env });
@@ -91,7 +92,7 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 // and the host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single
 // mode in a multi deployment) add no tests to any count.
 const runs = [
-  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 131, skipped: 1 },
+  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 137, skipped: 1 },
   { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 54, skipped: 23 }
 ];
 let goodNames = new Set();
