@@ -19,6 +19,7 @@ rules:
 
 - **Status:** Accepted
 - **Date:** 2026-12-11
+- **Amended:** 2026-12-17 by [ADR 0032](0032-mail-copies-and-attachments.md): decision 3 now allows `cc`, `bcc` and attachments.
 
 ## Context
 
@@ -30,7 +31,7 @@ An e-mail is a call to an outside service at an address that an operator sets ([
 
 1. **One interface, queued in the unit of work.** The kernel has a mail sender with one operation: queue a message for one or more recipients under a **key**. The message is written in the caller's unit of work, in the same transaction as the caller's change, and is delivered after the commit by the host's background delivery, with the retry rules of the outbox (a doubling backoff, a bounded number of attempts). A rolled-back unit of work sends nothing. Nothing in a request or an event handler opens an SMTP connection itself.
 2. **Idempotent by key.** The key is 1 to 255 visible ASCII characters, chosen by the caller (for example `approvals:reminder:<request>:<step>:2`), and belongs to the tenant of the call (or to the host, when there is none). Queuing a second message with a key already used is not an error and queues nothing: the first message stays as it was, whatever the second one says. A key is kept at least 7 days. Delivery to the SMTP server is at least once; the message carries a `Message-Id` derived from the tenant and the key by a one-way hash, so the key itself never reaches a header and a receiving system can still see a repeat. SMTP offers nothing stronger. A key is chosen by the caller and **must not contain personal data** (a request id is fine, an address is not), because it is stored, logged and hashed into a header.
-3. **The message.** One to 50 recipient addresses, a subject, a plain-text body, an optional HTML body and an optional reply-to address. No attachments, no cc or bcc, and no tracking pixels or link rewriting in this version. The sender writes the message already localized; the mail sender does not choose a language. An address, subject or header value with a line break, or an address that is not valid, is refused with `400 Eolent.Validation` when queuing. The `From` address is never the caller's choice: it comes from the settings of decision 4.
+3. **The message.** One to 50 recipient addresses, a subject, a plain-text body, an optional HTML body and an optional reply-to address. No attachments, no cc or bcc, and no tracking pixels or link rewriting in this version. *(Amended by [ADR 0032](0032-mail-copies-and-attachments.md): copies, blind copies and attachments are now allowed; tracking is still not.)* The sender writes the message already localized; the mail sender does not choose a language. An address, subject or header value with a line break, or an address that is not valid, is refused with `400 Eolent.Validation` when queuing. The `From` address is never the caller's choice: it comes from the settings of decision 4.
 4. **Settings.** A platform module `mail` declares them, and the transport belongs to it, so the kernel project itself carries no mail library:
 
    | Setting | Type and scope | Meaning |

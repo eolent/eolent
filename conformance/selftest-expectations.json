@@ -366,6 +366,15 @@
     "mailNoMessageId": [
       "a queued message arrives once, from the configured sender, with a Message-Id"
     ],
+    "mailBccInHeader": [
+      "a copy reaches its recipient and is shown in the Cc header, a blind copy reaches its recipient and appears in no header"
+    ],
+    "mailAttachmentDropped": [
+      "an attachment arrives with its name and content"
+    ],
+    "mailTooManyRecipients": [
+      "more than 50 recipients in all are refused and nothing is sent"
+    ],
     "filesNoSizeLimit": [
       "a file over the limit is refused with 413"
     ],

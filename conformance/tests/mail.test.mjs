@@ -87,3 +87,63 @@ describe("mail", { skip: needs(cfg, "cap:mail") }, () => {
     assert.deepEqual(await withMarker(marker), [], "a message was sent");
   });
 });
+
+// Blind and carbon copies and attachments (spec/mail.md section 1): the capability mailRich, on the same test-only operation.
+describe("mail", { skip: needs(cfg, "cap:mailRich") }, () => {
+  const address = (tag, marker) => `${tag}-${marker.slice(0, 8)}@example.test`;
+
+  test("a copy reaches its recipient and is shown in the Cc header, a blind copy reaches its recipient and appears in no header", async () => {
+    const marker = randomUUID();
+    const [to, cc, bcc] = [address("to", marker), address("cc", marker), address("bcc", marker)];
+    const res = await queue("tenantA", { to: [to], cc: [cc], bcc: [bcc], key: `conformance:${marker}`, text: `Body ${marker}` });
+    assert.equal(res.status, 202, `queuing: ${res.status} ${res.text.slice(0, 200)}`);
+    const [message] = (await arrived(marker)) ?? [];
+    assert.ok(message, "no message arrived");
+    await settle();
+    assert.equal((await withMarker(marker)).length, 1, "the message arrived more than once");
+    assert.deepEqual([...message.to].sort(), [to, cc, bcc].sort(), "the envelope does not hold every recipient");
+    assert.ok(header(message.raw, "To")?.includes(to));
+    assert.ok(header(message.raw, "Cc")?.includes(cc), "the Cc header is missing");
+    assert.ok(!message.raw.includes(bcc), "a blind copy's address appears in the message");
+  });
+
+  test("an attachment arrives with its name and content", async () => {
+    const marker = randomUUID();
+    const content = `attachment-content-${marker}`;
+    const res = await queue("tenantA", {
+      to: [address("to", marker)], key: `conformance:${marker}`, text: `Body ${marker}`,
+      attachments: [{ name: "report.txt", contentType: "text/plain", contentBase64: Buffer.from(content).toString("base64") }]
+    });
+    assert.equal(res.status, 202, `queuing: ${res.status} ${res.text.slice(0, 200)}`);
+    const [message] = (await arrived(marker)) ?? [];
+    assert.ok(message, "no message arrived");
+    assert.match(message.raw, /Content-Disposition:\s*attachment;[^\r\n]*filename="?report\.txt/i, "the attachment has no name");
+    assert.ok(message.raw.includes(Buffer.from(content).toString("base64")), "the attachment's content did not arrive");
+  });
+
+  test("more than 50 recipients in all are refused and nothing is sent", async () => {
+    const marker = randomUUID();
+    const many = (tag, n) => Array.from({ length: n }, (_, i) => `${tag}${i}-${marker.slice(0, 8)}@example.test`);
+    const res = await queue("tenantA", { to: many("t", 20), cc: many("c", 20), bcc: many("b", 11), key: `conformance:${marker}`, text: `Body ${marker}` });
+    assertProblem(res, { status: 400, code: "Eolent.Validation" });
+    await settle();
+    assert.deepEqual(await withMarker(marker), [], "a message was sent");
+  });
+
+  test("an invalid copy address, a path in an attachment name and a sixth attachment are refused and nothing is sent", async () => {
+    const marker = randomUUID();
+    const attachment = (name) => ({ name, contentType: "text/plain", contentBase64: Buffer.from("x").toString("base64") });
+    const base = { to: [address("to", marker)], text: `Body ${marker}` };
+    const bad = [
+      { cc: ["not an address"] },
+      { bcc: [`x-${marker.slice(0, 8)}@example.test\r\nBcc: v@example.test`] },
+      { attachments: [attachment("../etc/passwd")] },
+      { attachments: [attachment("a\r\nb.txt")] },
+      { attachments: Array.from({ length: 6 }, (_, i) => attachment(`f${i}.txt`)) }
+    ];
+    for (const [i, extra] of bad.entries()) assertProblem(await queue("tenantA", { ...base, ...extra, key: `conformance:${marker}:${i}` }), { status: 400, code: "Eolent.Validation" });
+    await settle();
+    assert.deepEqual(await withMarker(marker), [], "a message was sent");
+  });
+});
+
