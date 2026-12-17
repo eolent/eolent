@@ -42,7 +42,8 @@ earlier plan). Moving them now breaks no published code; moving them after 0.2.0
    is required. Without `--collection`, nothing changes.
 3. **The screens can run a collection action.** The kit's list page gets a collection action button (the counterpart of
    `RecordAction`): it calls the action, shows a refusal as a toast, and reloads the list when it succeeds. `useListPage`'s `actions`
-   receive the page controls (`reload`), as `detail` and `dialogs` already do (OC6 finding 12, which the button needs). `--ui` adds the
+   receive the page controls (`reload`), as `detail` and `dialogs` already do (OC6 finding 12, which the button needs); the
+   controls come as an added argument, so existing `actions` keep working. `--ui` adds the
    button for a collection action, labelled from the module's messages.
 4. **The failure kinds move to the core kernel.** The kind (`OutgoingCallFailureKind`: `NotConfigured`, `CircuitOpen`, `NoAnswer`,
    `Refused`) and the exception that carries it move out of the HTTP package. In .NET, `OutgoingCallException` moves to `Eolent.Kernel`
@@ -78,7 +79,7 @@ the release, as always.
 | F0 | hub | This plan. | Merged. |
 | F1 | eolent-dotnet | Decisions 4 to 6: the move, the subclasses, the ban, the docs, the CHANGELOG's `Unreleased` entry updated (the move is part of the same unreleased change). | Kernel and architecture tests pass; a test project that references only `Eolent.Kernel` catches the kind; an Application project that references `Eolent.Kernel.Http` fails the checks. |
 | F2 | eolent-kotlin | The same in Kotlin, and decision 6's Gradle check in the generated application. | The same tests in Kotlin; the generated application's `check` fails when an `-application` project depends on `eolent-kernel-http` (a CI step that adds the dependency on purpose). |
-| F3 | hub | Decision 1 in the API conventions and the conformance suite; `add_action`'s `collection` in `spec/tooling/tools.v1.json`, merged together with F4 so the stacks' tool-list checks never disagree with the hub. | Merged with F4. |
+| F3 | hub | Decision 1 in the API conventions and the conformance suite; `add_action`'s `collection` in `spec/tooling/tools.v1.json` and its description in `spec/tooling/README.md` (today "an action on one row"), merged together with F4 so the stacks' tool-list checks never disagree with the hub. | Merged with F4. |
 | F4 | eolent-dotnet | Decision 2 (CLI, MCP tool, templates, tests) and decision 3's `--ui` part. | A module with a collection action builds, formats and passes its generated tests; the CLI tests cover `--collection` and the refusal of `--response entity`. |
 | F5 | eolent-kotlin | Decision 2 and decision 3's `--ui` part in Kotlin. | The same in Kotlin. |
 | F6 | eolent-react | Decision 3: the collection action button, `actions` with the page controls. | Kit tests: the button calls the action, reloads on success, shows a refusal. |
@@ -89,7 +90,8 @@ the release, as always.
 ## Risks
 
 - **Code written against the unreleased kinds.** Applications built from source since the earlier plan's G2 and G3 (the OCTO client)
-  import the kinds from the HTTP package. They change one `using` / `import`. The CHANGELOG entry says so.
+  import the kinds from the HTTP package. They change one `using` / `import`; a use case that caught a released subclass, or used the
+  HTTP package at all, changes as the next two risks say. The CHANGELOG entry lists all three.
 - **A use case that caught a released subclass** (`OutgoingCredentialMissingException`, `OutgoingAddressRefusedException`, .NET
   0.2.0-alpha.11) names a type in the banned namespace, so it fails the checks after the upgrade. It catches `OutgoingCallException`
   with `Kind == NotConfigured` instead; the CHANGELOG entry of decision 6 says so. Infrastructure and Api code that catches the
