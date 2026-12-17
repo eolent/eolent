@@ -121,6 +121,18 @@ describe("mail", { skip: needs(cfg, "cap:mailRich") }, () => {
     assert.ok(message.raw.includes(Buffer.from(content).toString("base64")), "the attachment's content did not arrive");
   });
 
+  test("an address in two lists is sent once", async () => {
+    const marker = randomUUID();
+    const both = address("both", marker);
+    const res = await queue("tenantA", { to: [both], bcc: [both], key: `conformance:${marker}`, text: `Body ${marker}` });
+    assert.equal(res.status, 202, `queuing: ${res.status} ${res.text.slice(0, 200)}`);
+    const [message] = (await arrived(marker)) ?? [];
+    assert.ok(message, "no message arrived");
+    await settle();
+    assert.equal((await withMarker(marker)).length, 1, "the message arrived more than once");
+    assert.deepEqual(message.to, [both], "the address is a recipient of the envelope more than once");
+  });
+
   test("more than 50 recipients in all are refused and nothing is sent", async () => {
     const marker = randomUUID();
     const many = (tag, n) => Array.from({ length: n }, (_, i) => `${tag}${i}-${marker.slice(0, 8)}@example.test`);
@@ -139,6 +151,7 @@ describe("mail", { skip: needs(cfg, "cap:mailRich") }, () => {
       { bcc: [`x-${marker.slice(0, 8)}@example.test\r\nBcc: v@example.test`] },
       { attachments: [attachment("../etc/passwd")] },
       { attachments: [attachment("a\r\nb.txt")] },
+      { attachments: [attachment('quote "final".txt')] },
       { attachments: Array.from({ length: 6 }, (_, i) => attachment(`f${i}.txt`)) }
     ];
     for (const [i, extra] of bad.entries()) assertProblem(await queue("tenantA", { ...base, ...extra, key: `conformance:${marker}:${i}` }), { status: 400, code: "Eolent.Validation" });

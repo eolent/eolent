@@ -374,6 +374,9 @@
     "mailAttachmentDropped": [
       "an attachment arrives with its name and content"
     ],
+    "mailDuplicateRecipient": [
+      "an address in two lists is sent once"
+    ],
     "mailTooManyRecipients": [
       "more than 50 recipients in all are refused and nothing is sent"
     ],
