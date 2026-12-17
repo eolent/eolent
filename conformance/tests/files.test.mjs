@@ -190,7 +190,7 @@ describe("files", { skip: needs(cfg, "cap:files") }, () => {
   });
 
   test("deleting a record removes its files in the same unit of work: each has a delete entry", { skip: files?.recordsCanBeDeleted ? needs(cfg, "cap:audit") : "the records of these fixtures cannot be deleted" }, async () => {
-    // Not found over HTTP is not enough: a record that is gone hides its files whether or not their rows were removed.
+    // Not found over HTTP is not enough: a record that is gone hides its files whether or not their rows were removed. The audit entry is the observable sign that the row went (and in the same unit of work: an entry is written only by a saved change), so the test reads it as the proxy.
     const record = await newRecord();
     const added = [await add(record, "one.txt", "hello"), await add(record, "two.txt", "world")];
     const current = await request(cfg, { path: record, principal: "tenantA" });
@@ -198,11 +198,12 @@ describe("files", { skip: needs(cfg, "cap:files") }, () => {
     const res = await request(cfg, { method: "DELETE", path: record, principal: "tenantA", headers: etag ? { "if-match": etag } : {} });
     assert.equal(res.status, 204, `deleting the record: ${res.status} ${res.text.slice(0, 200)}`);
     const deleted = async (id) => ((await request(cfg, { path: `/api/v1/audit-logs?filter[resource.id]=${id}`, principal: "tenantA" })).json?.items ?? []).find((e) => e.kind === "delete" && e.resource.type === "Files.StoredFile");
-    for (const file of added) {
-      const entry = await waitFor(cfg, () => deleted(file.id));
-      assert.ok(entry, `the file ${file.name} has no delete entry after its record was deleted: its row was not removed with the record`);
-      assert.equal(entry.outcome, "succeeded");
-    }
+    // The entries of the files are awaited together, so a failing run costs one timeout and not one per file.
+    const entries = await Promise.all(added.map((file) => waitFor(cfg, () => deleted(file.id))));
+    added.forEach((file, i) => {
+      assert.ok(entries[i], `the file ${file.name} has no delete entry after its record was deleted: its row was not removed with the record`);
+      assert.equal(entries[i].outcome, "succeeded");
+    });
   });
 
   test("a repeated upload with the same Idempotency-Key adds one file", { skip: needs(cfg, "cap:idempotency") }, async () => {
