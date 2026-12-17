@@ -24,7 +24,9 @@ gaps in what the kernel offers, not in documentation or generated tests. A clien
 The other 16 findings (generated tests, screens, dev scripts, a login for `--auth own`) go to a later plan.
 
 The failure kinds have **not been released yet**: they are in the `Unreleased` section of both stacks' CHANGELOG (decision 4 of the
-earlier plan). Moving them now breaks no published code; moving them after 0.2.0-alpha.12 would be a breaking change of its own.
+earlier plan). Moving the kind and its exception now changes no released type's home, so it breaks no published code; moving them
+after 0.2.0-alpha.12 would be a breaking change of its own. The ban of decision 6 is different: it breaks a released use case that
+catches one of the two alpha.11 subclasses or uses the HTTP package, whenever it lands; the Risks section names those cases.
 
 ## Decisions
 
