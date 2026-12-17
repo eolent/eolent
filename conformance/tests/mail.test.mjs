@@ -142,7 +142,7 @@ describe("mail", { skip: needs(cfg, "cap:mailRich") }, () => {
     assert.deepEqual(await withMarker(marker), [], "a message was sent");
   });
 
-  test("an invalid copy address, a path in an attachment name and a sixth attachment are refused and nothing is sent", async () => {
+  test("an invalid copy address, a path in an attachment name, a sixth attachment, a name of 256 characters and 10 MiB and a byte are refused and nothing is sent", async () => {
     const marker = randomUUID();
     const attachment = (name) => ({ name, contentType: "text/plain", contentBase64: Buffer.from("x").toString("base64") });
     const base = { to: [address("to", marker)], text: `Body ${marker}` };
@@ -152,7 +152,9 @@ describe("mail", { skip: needs(cfg, "cap:mailRich") }, () => {
       { attachments: [attachment("../etc/passwd")] },
       { attachments: [attachment("a\r\nb.txt")] },
       { attachments: [attachment('quote "final".txt')] },
-      { attachments: Array.from({ length: 6 }, (_, i) => attachment(`f${i}.txt`)) }
+      { attachments: Array.from({ length: 6 }, (_, i) => attachment(`f${i}.txt`)) },
+      { attachments: [attachment("n".repeat(256))] },
+      { attachments: [{ name: "big.bin", contentType: "application/octet-stream", contentBase64: Buffer.alloc(10 * 1024 * 1024 + 1).toString("base64") }] }
     ];
     for (const [i, extra] of bad.entries()) assertProblem(await queue("tenantA", { ...base, ...extra, key: `conformance:${marker}:${i}` }), { status: 400, code: "Eolent.Validation" });
     await settle();
