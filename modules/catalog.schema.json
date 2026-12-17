@@ -90,7 +90,7 @@
           "description": "One entry per technology stack.",
           "type": "object",
           "minProperties": 1,
-          "propertyNames": { "enum": ["dotnet", "react", "java"] },
+          "propertyNames": { "enum": ["dotnet", "react", "java", "kotlin"] },
           "additionalProperties": { "$ref": "#/$defs/implementation" }
         }
       }
