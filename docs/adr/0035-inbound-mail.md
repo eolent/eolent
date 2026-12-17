@@ -1,13 +1,13 @@
 ---
-id: ADR-0034
+id: ADR-0035
 rules:
-  - id: ADR-0034-R1
+  - id: ADR-0035-R1
     severity: error
     appliesTo: ['src/**/*.cs', 'src/**/*.kt']
     text: The sender, recipients, subject, body, header values and attachments of an inbound message, and the Basic credential of an inbound endpoint, must never be written to a log, a trace, an event, an audit entry or an exception message; only the endpoint, the tenant, the sizes and the counts may be.
 ---
 
-# ADR 0034: Inbound mail
+# ADR 0035: Inbound mail
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
