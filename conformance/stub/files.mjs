@@ -4,7 +4,7 @@
 // Faults (selected with --fault, like the faults of server.mjs):
 //   filesOtherTenantRead, filesWrongRecordRead, filesNoSizeLimit, filesAnyType, filesContentNotChecked, filesEmptyAccepted,
 //   filesPathKept, filesInline, filesNoNosniff, filesChangeVersion, filesRemovedServed, filesKeptWithDeletedRecord,
-//   filesDownloadNotAudited, filesContentChanged, filesKeyIgnored, filesRequestTypeTrusted
+//   filesRowsKeptWithDeletedRecord, filesDownloadNotAudited, filesContentChanged, filesKeyIgnored, filesRequestTypeTrusted
 
 import { randomUUID, createHash } from "node:crypto";
 
@@ -29,9 +29,17 @@ export function createFiles({ fault, record }) {
   const shown = (f) => ({ id: f.id, name: f.name, contentType: f.contentType, size: f.content.length, createdAt: f.createdAt, updatedAt: f.createdAt, createdBy: f.createdBy });
 
   return {
-    recordDeleted(recordId) {
+    // The record's row is gone: its files' rows go in the same unit of work, each with the audit entry of a removal
+    // (spec/files.md section 5). filesRowsKeptWithDeletedRecord hides the files (the record is not found) but keeps their rows.
+    recordDeleted(recordId, { tenant, actor, traceId }) {
       if (fault === "filesKeptWithDeletedRecord") return deletedRecords.add(recordId);
-      for (let i = files.length - 1; i >= 0; i--) if (files[i].recordId === recordId) files.splice(i, 1);
+      if (fault === "filesRowsKeptWithDeletedRecord") return;
+      for (let i = files.length - 1; i >= 0; i--) {
+        const f = files[i];
+        if (f.recordId !== recordId) continue;
+        files.splice(i, 1);
+        record({ tenantId: tenant, actor, kind: "delete", outcome: "succeeded", resource: { type: "Files.StoredFile", id: f.id }, traceId, changes: [["name", f.name], ["contentType", f.contentType], ["size", f.content.length], ["ownerType", "Widgets.Widget"], ["ownerId", f.recordId]].map(([p, v]) => ({ path: `/${p}`, old: v })) });
+      }
     },
 
     async handle({ route, req, raw, tenant, widget, actor, traceId, res, json, problem, validation }) {
