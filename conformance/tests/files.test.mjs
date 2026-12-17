@@ -193,8 +193,9 @@ describe("files", { skip: needs(cfg, "cap:files") }, () => {
     // Not found over HTTP is not enough: a record that is gone hides its files whether or not their rows were removed.
     const record = await newRecord();
     const added = [await add(record, "one.txt", "hello"), await add(record, "two.txt", "world")];
-    const { version } = (await request(cfg, { path: record, principal: "tenantA" })).json;
-    const res = await request(cfg, { method: "DELETE", path: record, principal: "tenantA", headers: version === undefined ? {} : { "if-match": `"${version}"` } });
+    const current = await request(cfg, { path: record, principal: "tenantA" });
+    const etag = current.headers.get("etag");
+    const res = await request(cfg, { method: "DELETE", path: record, principal: "tenantA", headers: etag ? { "if-match": etag } : {} });
     assert.equal(res.status, 204, `deleting the record: ${res.status} ${res.text.slice(0, 200)}`);
     const deleted = async (id) => ((await request(cfg, { path: `/api/v1/audit-logs?filter[resource.id]=${id}`, principal: "tenantA" })).json?.items ?? []).find((e) => e.kind === "delete" && e.resource.type === "Files.StoredFile");
     for (const file of added) {
