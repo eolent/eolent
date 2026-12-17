@@ -48,6 +48,19 @@ export function checkManifest(m) {
   dup("agent tool", (m.agentTools ?? []).map((t) => t.operation));
   dup("job", (m.jobs ?? []).map((j) => j.name));
 
+  // An entity that shows people only their own records (spec/record-access.md) is tenant data, and the permissions that lift the rule are declared tenant permissions.
+  for (const e of m.entities ?? []) {
+    const ra = e.recordAccess;
+    if (ra === undefined) continue;
+    if ((e.tenancy ?? "tenantScoped") !== "tenantScoped") out.push(`entity "${e.name}" has recordAccess but is not tenantScoped`);
+    if (ra.readAll === ra.writeAll) out.push(`entity "${e.name}" uses "${ra.readAll}" for both readAll and writeAll`);
+    for (const key of ["readAll", "writeAll"]) {
+      const p = perms.get(ra[key]);
+      if (p === undefined) out.push(`entity "${e.name}" recordAccess.${key} names undeclared permission "${ra[key]}"`);
+      else if ((p.scope ?? "tenant") !== "tenant") out.push(`entity "${e.name}" recordAccess.${key} "${ra[key]}" must be a tenant permission`);
+    }
+  }
+
   for (const p of m.permissions ?? []) {
     if (p.parent !== undefined && !perms.has(p.parent)) out.push(`permission "${p.name}" has undeclared parent "${p.parent}"`);
     const seenParents = new Set([p.name]);
