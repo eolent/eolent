@@ -117,5 +117,6 @@ The category **files** runs when the deployment claims `files` ([conformance REA
 - the media type comes from the extension and not from the request;
 - a removed file is `404`, and the files of a deleted record are `404`;
 - adding, downloading and removing each write their audit entry.
+- deleting a record removes its files' rows in the same unit of work, which is seen as a `delete` audit entry for each file (a deployment whose records cannot be deleted skips this).
 
 That content outlives its row by 7 days, that nothing younger is cleaned up, that a failed upload leaves no row, that the application does not start without a place, and that a backup restores the files, are tested in each implementation's own tests.
