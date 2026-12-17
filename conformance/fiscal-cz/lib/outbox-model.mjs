@@ -69,7 +69,7 @@ export function simulate(scenario) {
       publish(t, "fiscal-cz.sale.rejected", s, { code: a.answer.code });
       return;
     }
-    // transient, or an answer that is not an acknowledgement of this attempt (wrong uuid, signature, subject): no answer at all
+    // transient; also a verification answer (class `verified`) to a sale, which is no answer to it; or an answer that is not an acknowledgement of this attempt (wrong uuid, signature, subject): no answer at all
     const wait = BACKOFF_SECONDS[Math.min(s.failures, BACKOFF_SECONDS.length - 1)] * JITTER_FACTOR[cfg.jitter];
     s.failures++;
     s.nextAt = t + Math.round(wait);

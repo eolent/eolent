@@ -199,13 +199,15 @@ const validators = {
   "payments.payment.reversed": ajv.compile(schema("payments-payment-reversed"))
 };
 
+const existingSales = (c) => c.existingSalesRepeat ? Array.from({ length: c.existingSalesRepeat.count }, () => c.existingSalesRepeat.sale) : c.existingSales ?? [];
+
 test("the sample events are valid against the hub's event schemas and create the sales that F1 to F7 say", () => {
   const d = json("fixtures", "sale-derivation.json");
   const reqs = new Set();
   for (const c of d.cases) {
     const v = validators[c.eventType];
     assert.equal(v(c.data), true, `${c.id}: ${JSON.stringify(v.errors)}`);
-    const out = deriveSale(c.eventType, c.data, { taxpayers: c.taxpayers ?? d.defaultTaxpayers, sales: c.existingSales ?? [] });
+    const out = deriveSale(c.eventType, c.data, { taxpayers: c.taxpayers ?? d.defaultTaxpayers, sales: existingSales(c) });
     assert.deepEqual(out, c.expect, c.id);
     c.requirements.forEach((r) => reqs.add(r));
   }

@@ -808,6 +808,44 @@
           }
         }
       }
+    },
+    {
+      "id": "T9-verification-answer-to-a-sale",
+      "requirements": [
+        "T9",
+        "T2"
+      ],
+      "description": "A sale is never sent in verification mode, so error 0 (verification passed) is no acknowledgement of a sale. If the authority answers one anyway, the sale is not acknowledged and not rejected: it is a transient failure and is tried again after 30 s.",
+      "sales": [
+        {
+          "id": "v1",
+          "authority": [
+            "err0",
+            "pok"
+          ]
+        }
+      ],
+      "untilSeconds": 100,
+      "expect": {
+        "attemptsBySale": {
+          "v1": [
+            {
+              "outcome": "err0",
+              "prvni_zaslani": true
+            },
+            {
+              "outcome": "pok",
+              "prvni_zaslani": false,
+              "afterPreviousResultSeconds": 30
+            }
+          ]
+        },
+        "final": {
+          "v1": {
+            "state": "acknowledged"
+          }
+        }
+      }
     }
   ]
 }
