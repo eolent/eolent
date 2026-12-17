@@ -91,7 +91,7 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 // and the host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single
 // mode in a multi deployment) add no tests to any count.
 const runs = [
-  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 126, skipped: 1 },
+  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 132, skipped: 1 },
   { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 54, skipped: 23 }
 ];
 let goodNames = new Set();

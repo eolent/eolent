@@ -90,6 +90,7 @@ export function loadConfig(env = process.env) {
     if (!fixtures.mail) throw new Error('the deployment claims "mail" but the fixtures have no "mail" section');
     if (!mailCatcherUrl) throw new Error('the deployment claims "mail" but EOLENT_MAIL_CATCHER_URL is not set');
   }
+  if (claims("mailRich") && !claims("mail")) throw new Error('the deployment claims "mailRich" but not "mail": it uses the same test-only operation');
   if (claims("files") && !fixtures.files) throw new Error('the deployment claims "files" but the fixtures have no "files" section');
   const incomingWebhookSecret = fixtures.incomingWebhooks ? env[fixtures.incomingWebhooks.secretEnv] : undefined;
   if (claims("incomingWebhooks")) {
