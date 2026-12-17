@@ -1,0 +1,74 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "fixturesVersion": "0.1",
+  "tenants": {
+    "a": {
+      "id": "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10"
+    }
+  },
+  "principals": {
+    "tenantA": {
+      "tokenEnv": "EOLENT_TOKEN_TENANT_A"
+    }
+  },
+  "resource": {
+    "collectionPath": "/api/v1/registers",
+    "createBody": {
+      "title": "conformance register"
+    },
+    "updateBody": {
+      "title": "conformance register, changed"
+    },
+    "permission": "Registers.Registers.Create",
+    "sortProperty": "title"
+  },
+  "recordAccess": {
+    "person": {
+      "collectionPath": "/api/v1/tickets",
+      "createBody": {
+        "title": "conformance ticket"
+      }
+    },
+    "department": {
+      "collectionPath": "/api/v1/registers",
+      "createBody": {
+        "title": "conformance register"
+      },
+      "uniqueProperty": "number",
+      "files": true
+    },
+    "principals": {
+      "admin": {
+        "tokenEnv": "EOLENT_TOKEN_RA_ADMIN",
+        "userId": "00000000-0000-4000-8000-000000000001"
+      },
+      "member1": {
+        "tokenEnv": "EOLENT_TOKEN_RA_MEMBER1",
+        "userId": "00000000-0000-4000-8000-000000000002"
+      },
+      "member2": {
+        "tokenEnv": "EOLENT_TOKEN_RA_MEMBER2",
+        "userId": "00000000-0000-4000-8000-000000000003"
+      },
+      "outsider": {
+        "tokenEnv": "EOLENT_TOKEN_RA_OUTSIDER",
+        "userId": "00000000-0000-4000-8000-000000000004"
+      },
+      "reader": {
+        "tokenEnv": "EOLENT_TOKEN_RA_READER",
+        "userId": "00000000-0000-4000-8000-000000000005"
+      },
+      "auditor": {
+        "tokenEnv": "EOLENT_TOKEN_RA_AUDITOR",
+        "userId": "00000000-0000-4000-8000-000000000006"
+      }
+    }
+  },
+  "deployment": {
+    "tenancy": "single",
+    "capabilities": [
+      "audit",
+      "recordAccess"
+    ]
+  }
+}

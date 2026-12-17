@@ -92,6 +92,15 @@ export function loadConfig(env = process.env) {
   }
   if (claims("mailRich") && !claims("mail")) throw new Error('the deployment claims "mailRich" but not "mail": it uses the same test-only operation');
   if (claims("files") && !fixtures.files) throw new Error('the deployment claims "files" but the fixtures have no "files" section');
+  if (claims("recordAccess")) {
+    if (!fixtures.recordAccess) throw new Error('the deployment claims "recordAccess" but the fixtures have no "recordAccess" section');
+    // The principals of this category are named recordAccess.principals; their tokens are kept as ra.<name>.
+    for (const [key, p] of Object.entries(fixtures.recordAccess.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`recordAccess principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`ra.${key}`] = token;
+    }
+  }
   const incomingWebhookSecret = fixtures.incomingWebhooks ? env[fixtures.incomingWebhooks.secretEnv] : undefined;
   if (claims("incomingWebhooks")) {
     if (!fixtures.incomingWebhooks) throw new Error('the deployment claims "incomingWebhooks" but the fixtures have no "incomingWebhooks" section');
