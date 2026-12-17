@@ -127,7 +127,8 @@
     "noEtag": [
       "a change with the current version succeeds and returns a new version",
       "a read returns the version as a property and as a strong ETag",
-      "an update records exactly the changed property with its old and new value"
+      "an update records exactly the changed property with its old and new value",
+      "deleting a record removes its files in the same unit of work: each has a delete entry"
     ],
     "noIfMatchRequired": [
       "a change without If-Match returns 428 and a stale one returns 412"
