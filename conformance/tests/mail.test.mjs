@@ -135,7 +135,9 @@ describe("mail", { skip: needs(cfg, "cap:mailRich") }, () => {
     const [message] = (await arrived(marker)) ?? [];
     assert.ok(message, "no message arrived");
     assert.match(message.raw, /filename\*=(?:UTF-8|ISO-8859-1)''zpr(?:%C3%A1|%E1)va\.txt/i, "a non-ASCII name is not encoded as RFC 2231 requires");
-    assert.ok(message.raw.includes(long), "the name of 255 characters did not arrive");
+    // A long name may be folded into RFC 2231 continuations, so the run of its characters is counted, not matched whole.
+    const unfolded = message.raw.replace(/\r?\n[ \t]+/g, "");
+    assert.ok((unfolded.match(/n{20,}/g) ?? []).join("").length >= 251, "the name of 255 characters did not arrive");
   });
 
   test("an address in two lists is sent once", async () => {
