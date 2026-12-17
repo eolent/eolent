@@ -13,7 +13,7 @@ Eolent is planned to let a person see only the records that are theirs: an entit
 
 [ADR 0028](0028-commercial-features-and-contributions.md) decision 5 says that sign-in with OpenID Connect, **mapping company groups to roles** and taking permissions from a company's own service are always free. It says nothing about departments, because departments do not exist yet. The token contract ([`spec/tokens.md`](../../spec/tokens.md), section 4) allows groups "to be an input to role assignments only", so using them for anything else is a change of the specification too.
 
-The decision was made by the project's owner on 2026-12-17 while planning the feature (decision OR2 of the own-records plan): the application keeps departments in the open-source version, and mapping sign-in groups to departments is planned as a commercial add-on.
+The decision was made by the project's owner on 2026-12-17 while planning the feature: the application keeps departments in the open-source version, and mapping sign-in groups to departments is planned as a commercial add-on.
 
 ## Decision
 
@@ -26,7 +26,7 @@ The decision was made by the project's owner on 2026-12-17 while planning the fe
 
 ## Consequences
 
-- **The commercial list grows by one item.** This goes against the sentence of ADR 0003 that ADR 0028 replaced, and it is said here openly. It concerns a feature that was never released: no repository of the project contains code for it, and the own-records feature itself is not built yet (see the check below).
+- **The commercial list grows by one item.** This goes against the sentence of ADR 0003 that ADR 0028 replaced, and it is said here openly. It concerns a feature that was never released: no public repository of the project contains code or configuration for it (the check covers those files, not documents or plans), and the own-records feature itself is not built yet (see the check below).
 - **A company that already maps groups to roles will expect departments to follow.** They get a free path: membership is kept in the application and can be set through the API, so a script of their own can copy it from their directory. What they pay for is not having to write and run that script. This is the cost of the line drawn here and it is accepted.
 - The free version is complete for a department that keeps its own membership. Nothing in the own-records rule needs the paid add-on.
 - Somebody may publish a free add-on that maps groups to departments; that is accepted.
