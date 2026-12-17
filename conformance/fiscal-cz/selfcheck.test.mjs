@@ -272,6 +272,7 @@ test("the fake authority answers each scripted answer and records every request"
       assert.equal(r.status, 200, id);
       const read = readAnswer(text);
       assert.equal(read.kind, a.answer.kind, id);
+      assert.ok(text.includes(a.answer.kind === "ack" ? "dat_prij=" : "dat_odmit=") && !text.includes(a.answer.kind === "ack" ? "dat_odmit=" : "dat_prij="), `${id}: the header's date attribute follows the answer kind`);
       assert.deepEqual(read.warnings, a.answer.warnings, id);
       if (a.answer.kind === "ack") {
         assert.equal(read.pok, a.answer.pok, id);
