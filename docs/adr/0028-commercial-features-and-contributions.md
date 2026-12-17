@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-15
+- **Amended:** 2026-12-17 by [ADR 0031](0031-crm-add-on-free-and-commercial-parts.md): one new commercial category (sales automation and forecasting), and mailbox and calendar sync with Microsoft 365 for the CRM add-on leaves the Microsoft 365 integration.
 - **Amends:** [ADR 0003](0003-free-and-commercial-boundary.md), and **supersedes** its sentence that the boundary "can only move toward more open-source, not less" (decision 8). The rest of ADR 0003 stays in force.
 
 ## Context
