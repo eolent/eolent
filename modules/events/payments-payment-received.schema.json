@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/eolent/eolent/main/modules/events/payments-payment-received.schema.json",
+  "title": "payments.payment.received data",
+  "description": "The data of payments.payment.received: money was received (kind payment). The amount is positive (docs/prd/payments.md, section 7).",
+  "allOf": [
+    { "$ref": "payments-payment-record.schema.json" },
+    {
+      "type": "object",
+      "properties": { "kind": { "const": "payment" }, "amount": { "type": "number", "exclusiveMinimum": 0 } }
+    }
+  ]
+}
