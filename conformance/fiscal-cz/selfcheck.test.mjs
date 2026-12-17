@@ -11,7 +11,7 @@ import { X509Certificate, createPublicKey, createPrivateKey } from "node:crypto"
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { signatureVectors, SALES, nonCanonicalFirstBody } from "./lib/vectors.mjs";
-import { PROFILE, signEnvelope, verifyEnvelope, checkAuthoritySignature, checkTaxpayerCertificate, readAnswer, bodyXml, sha256b64 } from "./lib/message.mjs";
+import { PROFILE, signEnvelope, verifyEnvelope, checkAuthoritySignature, checkTaxpayerCertificate, readAnswer, bodyXml, answerBodyXml, sha256b64 } from "./lib/message.mjs";
 import { parseXml, canonicalize, findByLocal } from "./lib/c14n.mjs";
 import { cert, pem } from "./lib/pki.mjs";
 import { simulate, compare, operationalOutcome, verificationOutcome, ANSWERS } from "./lib/outbox-model.mjs";
@@ -128,6 +128,16 @@ test("the acknowledgement's signature: the test chain and subject are accepted, 
   assert.equal(checkAuthoritySignature(good, { ...trust(), intermediates: [] }).reason, "chain");
   assert.equal(checkAuthoritySignature((await acknowledgement("rogue-signer")).text, trust()).reason, "chain");
   assert.equal(checkAuthoritySignature((await acknowledgement("wrong-subject")).text, trust()).reason, "subject");
+});
+
+test("the answer header carries dat_prij in an acknowledgement and dat_odmit in an error", () => {
+  const stamp = "2027-01-05T10:30:15+01:00";
+  const ack = answerBodyXml({ uuid: "5f0d6c1e-8a43-4b6e-9c52-3d1a7e9b0f01", datPrij: stamp, pok: "1a2b3c4d-1111-4222-8333-444455556666-ab" });
+  const err = answerBodyXml({ datPrij: stamp, errorCode: 4, errorText: "x" });
+  assert.match(ack, new RegExp(`dat_prij="${stamp.replace("+", "\\+")}"`));
+  assert.ok(!ack.includes("dat_odmit"));
+  assert.match(err, new RegExp(`dat_odmit="${stamp.replace("+", "\\+")}"`));
+  assert.ok(!err.includes("dat_prij"));
 });
 
 test("an expired signer is refused", () => {
