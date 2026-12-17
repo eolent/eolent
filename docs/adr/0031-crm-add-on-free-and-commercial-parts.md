@@ -35,11 +35,11 @@ The market comparison is in the strategy plan for the CRM. Of the CRMs compared,
 3. **Mailbox and calendar sync with Microsoft 365 leaves the commercial Microsoft 365 integration.** Decision 6 of ADR 0028 reserved "other Microsoft 365 data through Microsoft Graph". Mailbox and calendar sync for the CRM add-on is now free. SharePoint lists and documents, the upload of attached files to SharePoint, and the rest of the Microsoft 365 integration stay commercial as decided there. This moves the boundary toward open source.
 4. **Consent and unsubscribe are always free.** A message that is not one-to-one, such as a step of a nurture sequence, checks a list of consent and of suppressed addresses and carries an unsubscribe link. This is a decision of this ADR about the product, not a statement of what the law requires; that is checked with an attorney and is not claimed here. A paid add-on never needs to remove it.
 5. **Extension points stay open.** The points where the commercial add-on plugs in (a lead scorer, an assignment rule, events, signals) are public and documented, whatever uses them first. Our own hosting service will use them in private code for its own funnel; third-party add-ons use the same ones (decision 3 of ADR 0028).
-6. **The list and the clock.** The five items of decision 1 are added to the [public list](../free-and-commercial.md#planned-commercial-add-ons) with this ADR, marked as planned. Their 24 months run as decision 4 of ADR 0028 says: from the day version `1.0.0` of an Eolent kernel is published, or from the date of this ADR if that is later. An item leaves the list if it has not been offered by then, unless a public ADR renews it.
+6. **The list and the clock.** The five items of decision 1 are added to the [public list](../free-and-commercial.md#planned-commercial-add-ons) with this ADR, **one row each**, marked as planned, so that each has its own clock. Their 24 months run as decision 4 of ADR 0028 says: from the day version `1.0.0` of an Eolent kernel is published, or from the date of this ADR if that is later. An item leaves the list if it has not been offered by then, unless a public ADR renews it.
 
 ## Consequences
 
-- **The commercial list grows by a new category.** This goes against the sentence of ADR 0003 that ADR 0028 replaced, as the Microsoft 365 integration did, and it is said here openly. It concerns features that were never released: a search of every branch and tag in the full history of every public repository of the `eolent` organization on 2026-12-17, excluding Markdown files, found no code for a CRM, sequences, forecasting, lead scoring, territories or e-mail tracking. The command is below. Nothing released moves to a commercial offering.
+- **The commercial list grows by a new category.** This goes against the sentence of ADR 0003 that ADR 0028 replaced, as the Microsoft 365 integration did, and it is said here openly. It concerns features that were never released: a search of every branch and tag in the full history of every public repository of the `eolent` organization, archived ones included, on 2026-12-17, excluding Markdown files, found no code for a CRM, sequences, forecasting, lead scoring, territories or e-mail tracking. The command is below. Nothing released moves to a commercial offering.
 - **The Microsoft 365 integration is smaller than ADR 0028 left it.** People who planned around mailbox and calendar sync being commercial get more, not less.
 - An outside developer can publish a free add-on with these five features, and someone can build Google or Microsoft mailbox sync outside the project; both are accepted.
 - No commercial offering exists yet, and none is planned before the first release. This does not change.
@@ -54,7 +54,7 @@ git log --branches --remotes --tags -m -i --extended-regexp --name-only --format
   -- ':(exclude,icase)*.md' ':(exclude,icase)*.lock' ':(exclude,icase)*package-lock.json'
 ```
 
-It was run on 2026-12-17 on the 28 public, not archived repositories of the `eolent` organization, and printed nothing. Markdown files are left out because plans and requirements name a CRM without containing code for it.
+It was run on 2026-12-17 on all 29 public repositories of the `eolent` organization, the archived one included, and printed nothing. The organization's four private repositories are not covered, as the check of ADR 0028 was not: anyone can repeat this one. Markdown files are left out because plans and requirements name a CRM without containing code for it.
 
 ## Alternatives considered
 
