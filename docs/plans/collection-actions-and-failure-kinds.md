@@ -51,9 +51,13 @@ earlier plan). Moving them now breaks no published code; moving them after 0.2.0
    changes. The released subclasses `OutgoingCredentialMissingException` and `OutgoingAddressRefusedException` (.NET, 0.2.0-alpha.11)
    stay in `Eolent.Kernel.Http` and now extend the moved type, so their catch sites keep working.
 5. **A use case may catch the kind; the kernel says so.** The Application layer references only the core kernel, so it can catch
-   `OutgoingCallException` and switch on `Kind` without a reference to the HTTP package. The templates never give the Application
-   layer that reference, but no architecture check refuses it today (the .NET checks refuse only `.AspNetCore` there); a rule for it
-   is left out of this plan, because it would change what existing applications may do. `docs/integrations.md`, the generated client's interface comment and the module
+   `OutgoingCallException` and switch on `Kind` without a reference to the HTTP package.
+6. **The Application layer may not use the HTTP package.** With the kinds in the core kernel, a use case has no reason to reach
+   `Eolent.Kernel.Http` (Kotlin: `eolent-kernel-http`): outgoing calls go through a client interface that Infrastructure implements.
+   The templates never gave Application that reference, but nothing refused it. Now the checks do: in .NET, the Application layer's
+   banned symbols list `Eolent.Kernel.Http` and the architecture checks refuse the project reference; in Kotlin, which has no layer
+   checks yet, the generated application gets a Gradle check, run by `check`, that fails when an `-application` project depends on
+   `eolent-kernel-http`. An application that broke the rule moves the call behind a client interface in Infrastructure. `docs/integrations.md`, the generated client's interface comment and the module
    guide show the pattern: the client in Infrastructure lets the kernel's exception through, and the use case decides (retry later,
    mark the booking "unknown, check with the supplier", or report the refusal).
 
@@ -62,7 +66,7 @@ earlier plan). Moving them now breaks no published code; moving them after 0.2.0
 ## Order and the release
 
 Decision 4 changes types that are not released yet, so it is cheap only **before** 0.2.0-alpha.12. Recommendation: build decisions 4
-and 5 (steps F1 and F2 below, small) before the release, and decisions 1 to 3 after it, as additions that break nothing. David decides
+to 6 (steps F1 and F2 below, small) before the release, and decisions 1 to 3 after it, as additions that break nothing. David decides
 the release, as always.
 
 ## Steps
@@ -70,7 +74,7 @@ the release, as always.
 | Step | Repository | What | Done when |
 | --- | --- | --- | --- |
 | F0 | hub | This plan. | Merged. |
-| F1 | eolent-dotnet | Decisions 4 and 5: the move, the subclasses, the docs, the CHANGELOG's `Unreleased` entry updated (the move is part of the same unreleased change). | Kernel and architecture tests pass; a test project that references only `Eolent.Kernel` catches the kind. |
+| F1 | eolent-dotnet | Decisions 4 to 6: the move, the subclasses, the ban, the docs, the CHANGELOG's `Unreleased` entry updated (the move is part of the same unreleased change). | Kernel and architecture tests pass; a test project that references only `Eolent.Kernel` catches the kind; an Application project that references `Eolent.Kernel.Http` fails the checks. |
 | F2 | eolent-kotlin | The same in Kotlin. | The same tests in Kotlin. |
 | F3 | hub | Decision 1 in the API conventions and the conformance suite; `add_action`'s `collection` in `spec/tooling/tools.v1.json`, merged together with F4 so the stacks' tool-list checks never disagree with the hub. | Merged with F4. |
 | F4 | eolent-dotnet | Decision 2 (CLI, MCP tool, templates, tests) and decision 3's `--ui` part. | A module with a collection action builds, formats and passes its generated tests; the CLI tests cover `--collection` and the refusal of `--response entity`. |
@@ -84,5 +88,7 @@ the release, as always.
 
 - **Code written against the unreleased kinds.** Applications built from source since the earlier plan's G2 and G3 (the OCTO client)
   import the kinds from the HTTP package. They change one `using` / `import`. The CHANGELOG entry says so.
+- **An application whose use case uses the HTTP package** (decision 6) fails its checks after the upgrade. The CHANGELOG entry
+  names the fix: move the call behind a client interface. The OCTO client already keeps the HTTP package in Infrastructure and Api.
 - **A collection action that grows into a long job.** A sync of a large catalogue may outgrow one request. Decision 1 allows `202`,
   but the generator writes a synchronous action; the plan for actions as jobs is named above.
