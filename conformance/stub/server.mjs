@@ -529,7 +529,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         if (match !== undefined && match !== `"${w.version}"`) return problem(412, "Eolent.PreconditionFailed", "Precondition failed");
         if (req.method === "DELETE") {
           widgets.splice(widgets.indexOf(w), 1);
-          files.recordDeleted(w.id);
+          files.recordDeleted(w.id, { tenant, actor, traceId });
           record({ tenantId: tenant, actor, kind: "delete", outcome: "succeeded", operation: "widgetsWidgetsDelete", resource: { type: "Widgets.Widget", id: w.id }, traceId });
           res.writeHead(204);
           return res.end();

@@ -143,6 +143,7 @@
       "the resources operation serves the culture, with a region falling back to its language"
     ],
     "noAudit": [
+      "deleting a record removes its files in the same unit of work: each has a delete entry",
       "a change from groups is audited with a system actor",
       "a create produces an entry with the actor, tenant, resource and trace id",
       "a host principal acting within a tenant produces a tenantSwitch entry for that tenant",
@@ -400,7 +401,11 @@
       "a removed file is not found"
     ],
     "filesKeptWithDeletedRecord": [
+      "deleting a record removes its files in the same unit of work: each has a delete entry",
       "the files of a deleted record are not found"
+    ],
+    "filesRowsKeptWithDeletedRecord": [
+      "deleting a record removes its files in the same unit of work: each has a delete entry"
     ],
     "filesDownloadNotAudited": [
       "adding, downloading and removing a file are audited"
