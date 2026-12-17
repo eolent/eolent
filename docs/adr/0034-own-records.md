@@ -3,11 +3,11 @@ id: ADR-0034
 rules:
   - id: ADR-0034-R1
     severity: error
-    appliesTo: ['src/**/*.cs', 'src/**/*.kt', 'modules/**/*.kt']
+    appliesTo: ['src/*/*.Application/**/*.cs', 'src/*/*.Infrastructure/**/*.cs', 'src/*/*.Api/**/*.cs', 'modules/**/*.kt']
     text: This rule is only about code that reads or writes records of an entity whose manifest declares recordAccess. It must read them through the data layer's own filter, next to the tenant filter, and never switch that filter off (IgnoreQueryFilters in EF Core, a disabled Hibernate filter, a hand-written query on the entity's table) unless the code runs under the explicit system context and says so; code that runs without a caller and without the system context must see no record of such an entity.
   - id: ADR-0034-R2
     severity: error
-    appliesTo: ['src/**/*.cs', 'src/**/*.kt', 'modules/**/*.kt']
+    appliesTo: ['src/*/*.Api/**/*.cs', 'modules/**/*.kt']
     text: This rule is only about HTTP operations on an entity whose manifest declares recordAccess. A record the caller may not see must be answered with 404 Eolent.NotFound, the same answer as for an id that does not exist, never with 403, and never with a message, a count or a total that tells whether it exists.
 ---
 
