@@ -226,7 +226,12 @@ test("the scripted Payments listing is consistent and reconciliation creates the
     assert.ok(new Date(it.paidAt) >= from && new Date(it.paidAt) <= to, `${it.paymentId} is in the window`);
   }
   assert.ok(items.some((r) => r.originalPaymentId && !items.some((o) => o.paymentId === r.originalPaymentId)), "an original before the window is read by id");
-  assert.ok(items.indexOf(items.find((r) => r.kind === "reversal")) < items.indexOf(items.find((r) => r.kind === "payment")), "a reversal comes before its original in the list");
+  for (const r of items.filter((x) => x.kind === "reversal")) {
+    const at = items.findIndex((o) => o.paymentId === r.originalPaymentId);
+    assert.ok(at < 0 || items.indexOf(r) < at, "a reversal comes before its own original in the list");
+  }
+  assert.ok(items.some((r) => r.kind === "reversal" && items.some((o) => o.paymentId === r.originalPaymentId)), "a reversal listed before an original that is in the listing");
+  for (let i = 1; i < items.length; i++) assert.ok(new Date(items[i - 1].paidAt) >= new Date(items[i].paidAt), `listing is -paidAt at ${items[i].paymentId}`);
   const ctx = { taxpayers: l.taxpayers, sales: l.existingSales };
   const created = reconcile(items, ctx, (id) => l.byId[id]);
   assert.deepEqual(created.map(({ paymentId, porad_cis, six }) => ({ paymentId, porad_cis, celk_trzba: six.celk_trzba })), l.expectCreatedInOrder);
