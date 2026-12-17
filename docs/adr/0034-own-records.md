@@ -3,11 +3,11 @@ id: ADR-0034
 rules:
   - id: ADR-0034-R1
     severity: error
-    appliesTo: ['src/**/*.cs', 'src/**/*.kt', 'modules/**/*.kt']
+    appliesTo: ['src/*/*.Application/**/*.cs', 'src/*/*.Infrastructure/**/*.cs', 'src/*/*.Api/**/*.cs', 'modules/**/*.kt']
     text: This rule is only about code that reads or writes records of an entity whose manifest declares recordAccess. It must read them through the data layer's own filter, next to the tenant filter, and never switch that filter off (IgnoreQueryFilters in EF Core, a disabled Hibernate filter, a hand-written query on the entity's table) unless the code runs under the explicit system context and says so; code that runs without a caller and without the system context must see no record of such an entity.
   - id: ADR-0034-R2
     severity: error
-    appliesTo: ['src/**/*.cs', 'src/**/*.kt', 'modules/**/*.kt']
+    appliesTo: ['src/*/*.Api/**/*.cs', 'modules/**/*.kt']
     text: This rule is only about HTTP operations on an entity whose manifest declares recordAccess. A record the caller may not see must be answered with 404 Eolent.NotFound, the same answer as for an id that does not exist, never with 403, and never with a message, a count or a total that tells whether it exists.
 ---
 
@@ -32,6 +32,7 @@ An Eolent permission is all or nothing for a tenant: `Contracts.Contracts.Read` 
 6. **Everything follows without a rule of its own**: the files of a record, the export of a list, searches and lookups, and the audit log (an entry about a record of an owned entity is shown only to a reader who also holds that entity's `readAll`).
 7. **Two answers tell a little, and are decided.** A reference inside a record the caller sees keeps its id and nothing more (a screen may say the record exists and the caller has no access). A unique value that clashes with an invisible record is the ordinary `409` without a name, which tells the caller that the value is taken.
 8. **A record without an owner is valid**: the owner column is nullable, records that existed before an entity became owned have none, and only callers who hold `readAll` see them until one of them gives them an owner.
+9. **Events and webhooks are not narrowed.** An event carries the record as the system saw it. The permission to subscribe (or to create a webhook subscription) is the lifting permission for event data: it is granted with the care of `readAll`, and the contract says so. Narrowing an event to each subscriber is not possible for an outgoing webhook, which has no reader.
 
 ## Consequences
 

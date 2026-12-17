@@ -54,7 +54,7 @@
   "deployment": {
     "tenancy": "multi",
     "hostOnlyPaths": ["/api/v1/tenants"],
-    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "describedResponses", "files"],
+    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "describedResponses", "files"],
     "culture": "cs"
   }
 }
