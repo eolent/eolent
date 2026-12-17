@@ -35,7 +35,10 @@ catches one of the two alpha.11 subclasses or uses the HTTP package, whenever it
    (`<module><Resource><Verb>`, the same rule), its own `x-eolent-permission`, `200` or `202`, a lowercase hyphenated verb. Its answer
    is a record that the action declares (a sync answers its counts), never the list. The generator writes a synchronous action that
    answers `200`; a `202` (the work goes on after the answer) is written by hand until the plan for actions as jobs. The path cannot clash with a row's
-   (`/<plural>/{id}` has two segments after the version, a collection action three, a row action four). The API conventions get the
+   (`/<plural>/{id}` has two segments after the version, a collection action three, a row action four), and the literal segment
+   `actions` is reserved: no nested resource may be called `actions`. A collection action is on a top-level entity only; a child's
+   collection (`/<parent>/{parentId}/<children>`) gets none in this plan. One verb is either a row action or a collection action of
+   an entity, never both, so the `operationId` rule gives no duplicate; the generator refuses the second. The API conventions get the
    row in their table, and the conformance check "every custom action is a literal path" covers both kinds.
 2. **`add_action` takes `collection`.** `eolent action add <Module> <Entity> <verb> --collection [--request ...] --response <Record>`
    and the tool's `collection: true` write the endpoint, the request and response records, the permission `<Module>.<Plural>.<Verb>`,
@@ -49,22 +52,26 @@ catches one of the two alpha.11 subclasses or uses the HTTP package, whenever it
    button for a collection action, labelled from the module's messages.
 4. **The failure kinds move to the core kernel.** The kind (`OutgoingCallFailureKind`: `NotConfigured`, `CircuitOpen`, `NoAnswer`,
    `Refused`) and the exception that carries it move out of the HTTP package. In .NET, `OutgoingCallException` moves to `Eolent.Kernel`
-   (namespace `Eolent.Kernel.Outgoing`). In Kotlin, `OutgoingCallFailure` moves to `eolent-kernel` (package
-   `com.eolentislabs.eolent.kernel.outgoing`). The HTTP package keeps throwing them and keeps its helpers (`OutgoingResponses`,
+   (namespace `Eolent.Kernel.Outgoing`). In Kotlin, `OutgoingCallFailure` and its kind `OutgoingCallFailureKind` move to
+   `eolent-kernel` (package `com.eolentislabs.eolent.kernel.outgoing`). The HTTP package keeps throwing them and keeps its helpers (`OutgoingResponses`,
    `EnsureSuccessOrThrowAsync` and their Kotlin counterparts). The types keep their names, members and meaning; only their home
    changes. The released subclasses `OutgoingCredentialMissingException` and `OutgoingAddressRefusedException` (.NET, 0.2.0-alpha.11)
    stay in `Eolent.Kernel.Http` and now extend the moved type, so their catch sites in Infrastructure and Api keep working. Both have
    the kind `NotConfigured`; a use case does not name them, it catches `OutgoingCallException` and checks `Kind` (decision 6).
 5. **A use case may catch the kind; the kernel says so.** The Application layer references only the core kernel, so it can catch
-   `OutgoingCallException` and switch on `Kind` without a reference to the HTTP package.
+   `OutgoingCallException` (Kotlin: `OutgoingCallFailure`) and switch on its kind without a reference to the HTTP package.
+   `docs/integrations.md`, the generated client's interface comment and the module guide show the pattern: the client in
+   Infrastructure lets the kernel's exception through, and the use case decides (retry later, mark the booking "unknown, check with
+   the supplier", or report the refusal).
 6. **The Application layer may not use the HTTP package.** With the kinds in the core kernel, a use case has no reason to reach
    `Eolent.Kernel.Http` (Kotlin: `eolent-kernel-http`): outgoing calls go through a client interface that Infrastructure implements.
    The templates never gave Application that reference, but nothing refused it. Now the checks do: in .NET, the Application layer's
    banned symbols list `Eolent.Kernel.Http` and the architecture checks refuse the project reference; in Kotlin, which has no layer
    checks yet, the generated application gets a Gradle check, run by `check`, that fails when an `-application` project depends on
-   `eolent-kernel-http`. An application that broke the rule moves the call behind a client interface in Infrastructure. `docs/integrations.md`, the generated client's interface comment and the module
-   guide show the pattern: the client in Infrastructure lets the kernel's exception through, and the use case decides (retry later,
-   mark the booking "unknown, check with the supplier", or report the refusal).
+   `eolent-kernel-http`. The ban lands in the same release as the move on purpose: an application that must change a use case then
+   has the new home of the kind to change to, and it meets one upgrade, not two. The `Unreleased` CHANGELOG entry of each stack is
+   the migration note: import the kind from its new home; in a use case, catch `OutgoingCallException` with `Kind == NotConfigured`
+   instead of a released subclass; move any use of the HTTP package behind a client interface in Infrastructure.
 
 **Out of scope:** the other OC6 findings; a collection action that runs as a job (`202` plus a run; a later plan, with ADR 0019).
 
@@ -79,8 +86,8 @@ the release, as always.
 | Step | Repository | What | Done when |
 | --- | --- | --- | --- |
 | F0 | hub | This plan. | Merged. |
-| F1 | eolent-dotnet | Decisions 4 to 6: the move, the subclasses, the ban, the docs, the CHANGELOG's `Unreleased` entry updated (the move is part of the same unreleased change). | Kernel and architecture tests pass; a test project that references only `Eolent.Kernel` catches the kind; an Application project that references `Eolent.Kernel.Http` fails the checks. |
-| F2 | eolent-kotlin | The same in Kotlin, and decision 6's Gradle check in the generated application. | The same tests in Kotlin; the generated application's `check` fails when an `-application` project depends on `eolent-kernel-http` (a CI step that adds the dependency on purpose). |
+| F1 | eolent-dotnet | Decisions 4 to 6: the move, the subclasses, the ban, the docs, the CHANGELOG's `Unreleased` entry updated (the move is part of the same unreleased change). | Kernel and architecture tests pass; a test project that references only `Eolent.Kernel` catches the kind; an Application project that references `Eolent.Kernel.Http` fails the checks; the CHANGELOG's `Unreleased` entry carries the migration note of decision 6. |
+| F2 | eolent-kotlin | The same in Kotlin, and decision 6's Gradle check in the generated application. | The same tests in Kotlin; the generated application's `check` fails when an `-application` project depends on `eolent-kernel-http` (a CI step that adds the dependency on purpose); the migration note of decision 6 in the CHANGELOG. |
 | F3 | hub | Decision 1 in the API conventions and the conformance suite; `add_action`'s `collection` in `spec/tooling/tools.v1.json` and its description in `spec/tooling/README.md` (today "an action on one row"), merged together with F4 so the stacks' tool-list checks never disagree with the hub. | Merged with F4. |
 | F4 | eolent-dotnet | Decision 2 (CLI, MCP tool, templates, tests) and decision 3's `--ui` part. | A module with a collection action builds, formats and passes its generated tests; the CLI tests cover `--collection` and the refusal of `--response entity`. |
 | F5 | eolent-kotlin | Decision 2 and decision 3's `--ui` part in Kotlin. | The same in Kotlin. |
@@ -96,7 +103,7 @@ the release, as always.
   HTTP package at all, changes as the next two risks say. The CHANGELOG entry lists all three.
 - **A use case that caught a released subclass** (`OutgoingCredentialMissingException`, `OutgoingAddressRefusedException`, .NET
   0.2.0-alpha.11) names a type in the banned namespace, so it fails the checks after the upgrade. It catches `OutgoingCallException`
-  with `Kind == NotConfigured` instead; the CHANGELOG entry of decision 6 says so. Infrastructure and Api code that catches the
+  with `Kind == NotConfigured` instead; the migration note of decision 6 says so. Infrastructure and Api code that catches the
   subclasses is unaffected.
 - **An application whose use case uses the HTTP package** (decision 6) fails its checks after the upgrade. The CHANGELOG entry
   names the fix: move the call behind a client interface. The OCTO client already keeps the HTTP package in Infrastructure and Api.
