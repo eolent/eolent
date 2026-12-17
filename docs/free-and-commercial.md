@@ -1,6 +1,6 @@
 # What is free and what is commercial
 
-Eolent is open source. This page states where the line is between what the project provides for free and what Eolentis Labs may offer commercially, so that anyone can build on Eolent knowing what to expect. The reasoning is recorded in [ADR 0003](adr/0003-free-and-commercial-boundary.md), [ADR 0028](adr/0028-commercial-features-and-contributions.md) and [ADR 0031](adr/0031-crm-add-on-free-and-commercial-parts.md).
+Eolent is open source. This page states where the line is between what the project provides for free and what Eolentis Labs may offer commercially, so that anyone can build on Eolent knowing what to expect. The reasoning is recorded in [ADR 0003](adr/0003-free-and-commercial-boundary.md), [ADR 0028](adr/0028-commercial-features-and-contributions.md), [ADR 0031](adr/0031-crm-add-on-free-and-commercial-parts.md) and [ADR 0033](adr/0033-own-records-and-group-mapped-departments.md).
 
 ## Always free (Apache License 2.0)
 
