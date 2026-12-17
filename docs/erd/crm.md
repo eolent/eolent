@@ -128,7 +128,7 @@ The five lists of OL1.
 ### Pipeline and PipelineStage
 
 `Pipeline`: `name` (text(100), unique per tenant), `active`.
-`PipelineStage`: `pipelineId` (foreign key with the tenant), `name` (text(100), unique in the pipeline), `kind` (`open`, `won`, `lost`), `probability` (int 0 to 100), `sortOrder`. Unique `(tenantId, pipelineId, sortOrder)`.
+`PipelineStage`: `pipelineId` (foreign key with the tenant), `name` (text(100), unique in the pipeline), `kind` (`open`, `won`, `lost`), `probability` (int 0 to 100), `sortOrder`. Unique `(tenantId, pipelineId, sortOrder)`, and unique `(tenantId, pipelineId, id)`, the key that `Opportunity`'s composite foreign key points to.
 
 Checks: `kind` in its set; `probability` is 100 when `kind` is `won` and 0 when `lost`. A pipeline holding at least one stage of each kind (O1) and a stage that opportunities use keeping its kind (O4) are domain rules in one transaction; a stage with opportunities cannot be deleted (the foreign key from `Opportunity` is restrictive).
 
@@ -147,7 +147,7 @@ Checks: `kind` in its set; `probability` is 100 when `kind` is `won` and 0 when 
 | `lostReason` | text(50) | yes | Not null when the stage's kind is `lost` (O3) |
 | `ownerId` | uuid | yes | |
 | `source` | text(50) | yes | |
-| `erasedAt` | timestamp | yes | |
+| `erasedAt` | timestamp | yes | Set by erasure (D1), which also replaces `name` with a placeholder |
 
 Indexes `(tenantId, pipelineId, stageId)`, `(tenantId, ownerId, closedAt)`, `(tenantId, companyId)`, `(tenantId, personId)`. Contacts beyond the first person are rows in `OpportunityContact` (`opportunityId`, `personId`, `role`), unique per person; related documents (O5) are rows in `OpportunityDocument` (`opportunityId`, `module`, `entityType`, `entityId`, `title`).
 
@@ -206,7 +206,7 @@ The review list of E3: `messageId`, `receivedAt`, `fromAddress`, `subject`, `bod
 
 ### ConsentRecord and Suppression
 
-`ConsentRecord`: `addressKey`, `purpose` text(50), `basis` (`consent`, `legitimateInterest`, `contract`), `givenAt`, `source` text(100), `withdrawnAt` (null while in force). A withdrawal sets `withdrawnAt`, and a new consent is a new row; rows are never changed otherwise (C1). Index `(tenantId, addressKey, purpose)`.
+`ConsentRecord`: `addressKey`, `purpose` text(50), `basis` (`consent`, `legitimateInterest`, `contract`), `givenAt`, `source` text(100), `withdrawnAt` (null while in force). A withdrawal sets `withdrawnAt`, and a new consent is a new row; rows are never changed otherwise (C1). Index `(tenantId, addressKey, purpose)`. Consent is kept **per address**, not per record, so it needs no link to a lead or person and nothing moves when a lead is converted (L5).
 
 `Suppression`: `addressKey`, `reason` (`unsubscribed`, `bounced`, `complained`, `manual`), `addedAt`, `addedBy`. Unique `(tenantId, addressKey)`. An address in either table is personal data and is removed by erasure (D1, D2).
 
