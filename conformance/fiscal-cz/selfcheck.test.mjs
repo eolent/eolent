@@ -289,7 +289,7 @@ test("the material holds no address of the authority and no private key outside 
   const walk = (d) => { for (const n of readdirSync(d)) { const f = join(d, n); statSync(f).isDirectory() ? walk(f) : files.push(f); } };
   walk(here);
   for (const f of files.filter((f) => !f.endsWith("selfcheck.test.mjs"))) {
-    const text = readFileSync(f, "utf8");
+    const text = readFileSync(f, "utf8").replaceAll(PROFILE.soapAction, ""); // the SOAPAction is a name in the public WSDL, not an address to call
     assert.ok(!/https?:\/\/[^\s"']*\.gov\.cz/i.test(text), `${f} names an address of a government service; addresses are deployment configuration`);
     if (!f.includes(`${join(here, "pki")}`)) assert.ok(!/BEGIN (RSA |EC )?PRIVATE KEY/.test(text), `${f} holds a private key outside pki/`);
   }
