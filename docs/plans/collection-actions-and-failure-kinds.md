@@ -51,8 +51,9 @@ earlier plan). Moving them now breaks no published code; moving them after 0.2.0
    changes. The released subclasses `OutgoingCredentialMissingException` and `OutgoingAddressRefusedException` (.NET, 0.2.0-alpha.11)
    stay in `Eolent.Kernel.Http` and now extend the moved type, so their catch sites keep working.
 5. **A use case may catch the kind; the kernel says so.** The Application layer references only the core kernel, so it can catch
-   `OutgoingCallException` and switch on `Kind` without a reference to the HTTP package. The architecture checks keep refusing a
-   reference from Application to `Eolent.Kernel.Http`. `docs/integrations.md`, the generated client's interface comment and the module
+   `OutgoingCallException` and switch on `Kind` without a reference to the HTTP package. The templates never give the Application
+   layer that reference, but no architecture check refuses it today (the .NET checks refuse only `.AspNetCore` there); a rule for it
+   is left out of this plan, because it would change what existing applications may do. `docs/integrations.md`, the generated client's interface comment and the module
    guide show the pattern: the client in Infrastructure lets the kernel's exception through, and the use case decides (retry later,
    mark the booking "unknown, check with the supplier", or report the refusal).
 
@@ -69,7 +70,7 @@ the release, as always.
 | Step | Repository | What | Done when |
 | --- | --- | --- | --- |
 | F0 | hub | This plan. | Merged. |
-| F1 | eolent-dotnet | Decisions 4 and 5: the move, the subclasses, the architecture check, the docs, the CHANGELOG's `Unreleased` entry updated (the move is part of the same unreleased change). | Kernel and architecture tests pass; a test Application project catches the kind without referencing `Eolent.Kernel.Http`. |
+| F1 | eolent-dotnet | Decisions 4 and 5: the move, the subclasses, the docs, the CHANGELOG's `Unreleased` entry updated (the move is part of the same unreleased change). | Kernel and architecture tests pass; a test project that references only `Eolent.Kernel` catches the kind. |
 | F2 | eolent-kotlin | The same in Kotlin. | The same tests in Kotlin. |
 | F3 | hub | Decision 1 in the API conventions and the conformance suite; `add_action`'s `collection` in `spec/tooling/tools.v1.json`, merged together with F4 so the stacks' tool-list checks never disagree with the hub. | Merged with F4. |
 | F4 | eolent-dotnet | Decision 2 (CLI, MCP tool, templates, tests) and decision 3's `--ui` part. | A module with a collection action builds, formats and passes its generated tests; the CLI tests cover `--collection` and the refusal of `--response entity`. |
