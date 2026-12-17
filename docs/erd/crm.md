@@ -35,7 +35,7 @@ Nothing in this module has a foreign key to another module, and no other module 
 | `createdAt`, `updatedAt` | timestamp (UTC) | Maintained by the platform |
 | `version` | text | Concurrency token (X1) on every table that users change. History tables, `Signal`, `ScoreEntry`, `ConsentRecord`, `EmailMessage` and `ActivityLink` are written once and have none |
 
-Comparison keys (`emailKey`, tag keys) are computed by the application and stored, so the rules do not depend on the collation of a database. **Nothing here is deleted** except `Activity` rows with their links and attendees (A6), `ActivityLink` and `Tag` rows, a `Mailbox` and what hangs on it (D3), `UnmatchedMessage` rows, and rows removed by erasure (D1, D2).
+Comparison keys (`emailKey`, tag keys) are computed by the application and stored, so the rules do not depend on the collation of a database. **Nothing here is deleted** except `Activity` rows with their links and attendees (A6), `Suppression` rows (C2), `ActivityLink` and `Tag` rows, a `Mailbox` and what hangs on it (D3), `UnmatchedMessage` rows, and rows removed by erasure (D1, D2).
 
 ## 3. Tables
 
@@ -159,7 +159,7 @@ Indexes `(tenantId, pipelineId, stageId)`, `(tenantId, ownerId, closedAt)`, `(te
 
 `Activity`: `kind` (`call`, `meeting`, `task`, `note`, `email`), `subject` text(255), `body` text(10000) null, `ownerId`, `occurredAt` (calls, notes, emails), `startsAt` and `endsAt` (meetings), `dueAt` (tasks), `location` text(255), `doneAt` and `doneBy` (tasks, null while open), `emailMessageId` (null unless `kind` is `email`; foreign key with the tenant), `reminderSentAt`. Checks per kind: a task has `dueAt`; a meeting has `startsAt` and `endsAt` after it. Index `(tenantId, ownerId, doneAt, dueAt)` for My tasks and the reminder job.
 
-`ActivityLink`: `activityId`, `recordKind` (`lead`, `person`, `company`, `opportunity`, `external`), `recordId` (uuid, for the first four), `module`, `entityType`, `entityId` (text, for `external`). Unique per activity and record. Index `(tenantId, recordKind, recordId, occurredAt)` for the timeline; a second index on `(tenantId, module, entityType, entityId)`. At most twenty per activity (A2), checked in the domain.
+`ActivityLink`: `activityId`, `recordKind` (`lead`, `person`, `company`, `opportunity`, `external`), `recordId` (uuid, for the first four), `module`, `entityType`, `entityId` (text, for `external`). Add a column `recordKey` (text(300), not null: `<recordKind>:<recordId>` or `external:<module>:<entityType>:<entityId>`) and make it **unique with `(tenantId, activityId, recordKey)`**, so external links, where `recordId` is null, are covered too. Index `(tenantId, recordKind, recordId, occurredAt)` for the timeline; a second index on `(tenantId, module, entityType, entityId)`. At most twenty per activity (A2), checked in the domain.
 
 `ActivityAttendee`: `activityId`, `attendeeKind` (`person`, `lead`, `user`), `attendeeId`.
 
@@ -202,13 +202,13 @@ The review list of E3: `messageId`, `receivedAt`, `fromAddress`, `subject`, `bod
 
 ### Mailbox and MailboxFolder
 
-`Mailbox`: `name`, `host`, `port`, `security` (`tls` or `starttls`), `username`, the password as a **secret that belongs to the record** ([ADR 0026](../adr/0026-secrets-that-belong-to-a-record.md); never in a table column of this module), `state` (`active`, `failing`), `consecutiveFailures`, `lastPolledAt`, `lastError` text(200) without credentials. `MailboxFolder`: `mailboxId`, `name`, `uidValidity`, `lastUid`. Unique `(tenantId, mailboxId, name)`.
+`Mailbox`: `name`, `host`, `port`, `security` (`tls` or `starttls`), `username`, the password as a **secret that belongs to the record** ([ADR 0026](../adr/0026-secrets-that-belong-to-a-record.md); never in a table column of this module), `state` (`active`, `failing`; removing a mailbox deletes the row with its folders, D3, so `removed` is not stored), `consecutiveFailures`, `lastPolledAt`, `lastError` text(200) without credentials. `MailboxFolder`: `mailboxId`, `name`, `uidValidity`, `lastUid`. Unique `(tenantId, mailboxId, name)`.
 
 ### ConsentRecord and Suppression
 
 `ConsentRecord`: `addressKey`, `purpose` text(50), `basis` (`consent`, `legitimateInterest`, `contract`), `givenAt`, `source` text(100), `withdrawnAt` (null while in force). A withdrawal sets `withdrawnAt`, and a new consent is a new row; rows are never changed otherwise (C1). Index `(tenantId, addressKey, purpose)`. Consent is kept **per address**, not per record, so it needs no link to a lead or person and nothing moves when a lead is converted (L5).
 
-`Suppression`: `addressKey`, `reason` (`unsubscribed`, `bounced`, `complained`, `manual`), `addedAt`, `addedBy`. Unique `(tenantId, addressKey)`. An address in either table is personal data and is removed by erasure (D1, D2).
+`Suppression`: `addressKey`, `reason` (`unsubscribed`, `bounced`, `complained`, `manual`), `addedAt`, `addedBy`. Unique `(tenantId, addressKey)`. An address in either table is personal data and is removed by erasure (D1, D2). Removing an address from the suppression list is a deletion of the row, allowed with `Crm.Consent.Manage` (C2) and audited.
 
 ### AssignmentCursor
 
