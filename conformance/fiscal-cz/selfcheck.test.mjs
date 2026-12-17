@@ -299,7 +299,9 @@ test("the material holds no address of the authority and no private key outside 
   const walk = (d) => { for (const n of readdirSync(d)) { const f = join(d, n); statSync(f).isDirectory() ? walk(f) : files.push(f); } };
   walk(here);
   for (const f of files.filter((f) => !f.endsWith("selfcheck.test.mjs"))) {
-    const text = readFileSync(f, "utf8").replaceAll(PROFILE.soapAction, "").replaceAll(PROFILE.eet, ""); // the SOAPAction and the message namespace are names in the public WSDL and XSD, not addresses to call
+    // Exempt each name only where it stands alone: an address that merely starts with it is still checked.
+    const exempt = (txt, name) => txt.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w/.#?&=%~:-])", "g"), "");
+    const text = exempt(exempt(readFileSync(f, "utf8"), PROFILE.soapAction), PROFILE.eet); // the SOAPAction and the message namespace are names in the public WSDL and XSD, not addresses to call
     assert.ok(!/https?:\/\/[^\s"']*\.gov\.cz/i.test(text), `${f} names an address of a government service; addresses are deployment configuration`);
     if (!f.includes(`${join(here, "pki")}`)) assert.ok(!/BEGIN (RSA |EC )?PRIVATE KEY/.test(text), `${f} holds a private key outside pki/`);
   }
