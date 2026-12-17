@@ -31,6 +31,7 @@ The market comparison is in the strategy plan for the CRM. Of the CRMs compared,
    - mailbox and calendar sync with Google Workspace and with Microsoft 365;
    - signals from a customer's own product (a sign-up, a first deployment, a plan change) recorded on a lead or a party;
    - rule-based scoring and assignment, with their extension points;
+   - **one** template sent automatically after a signal or a status change, once per recipient and rule, subject to consent and unsubscribe. This is a single step; follow-up in several steps with delays and stopping on a reply is the commercial sequences of decision 1;
    - import, export, duplicate check and merge, and the standard reports.
 3. **Mailbox and calendar sync with Microsoft 365 leaves the commercial Microsoft 365 integration.** Decision 6 of ADR 0028 reserved "other Microsoft 365 data through Microsoft Graph". Mailbox and calendar sync for the CRM add-on is now free. SharePoint lists and documents, the upload of attached files to SharePoint, and the rest of the Microsoft 365 integration stay commercial as decided there. This moves the boundary toward open source.
 4. **Consent and unsubscribe are always free.** A message that is not one-to-one, such as a step of a nurture sequence, checks a list of consent and of suppressed addresses and carries an unsubscribe link. This is a decision of this ADR about the product, not a statement of what the law requires; that is checked with an attorney and is not claimed here. A paid add-on never needs to remove it.
