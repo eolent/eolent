@@ -121,7 +121,7 @@ A sales or account team needs one place that says who the people and companies a
 ### Duplicates, import and export
 
 - **I1.** A user with `Crm.Leads.Import` imports leads from a file of rows. The file is read and **checked first**; the result lists, per row, what would be created, what is a duplicate (L4) and what is invalid, and **nothing is written until the person confirms**. Each row follows the rules of a lead created by hand and a source `import`. An import never changes an existing lead. Until the kit's import component exists, the same two steps are offered as an API that takes up to 1,000 rows per call.
-- **I2.** **Merge.** A user with `Crm.Leads.Merge` merges two leads that are not final: the surviving lead keeps its own facts and gains the other's activities, signals, score entries, tags and consent records; the other becomes `merged` and points at the survivor. A merge is audited and cannot be undone. Merging two Parties records is not part of this module (Parties v1 has no merge).
+- **I2.** **Merge.** A user with `Crm.Leads.Merge` merges two leads that are not final: the surviving lead keeps its own facts and gains the other's activities, signals, score entries and tags (consent is per address and needs no move, C1), with the collision rule of L5; the other becomes `merged` and points at the survivor. A merge is audited and cannot be undone. Merging two Parties records is not part of this module (Parties v1 has no merge).
 - **I3.** **Export.** Lists of leads, opportunities and activities use the React kit's export to Excel (planned in the user-benefits work, not yet released), which runs the list's own operation with its own permission, filter and tenant. This module adds no separate export.
 
 ### Reports

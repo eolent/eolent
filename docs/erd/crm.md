@@ -202,7 +202,7 @@ The review list of E3: `messageId`, `receivedAt`, `fromAddress`, `subject`, `bod
 
 ### Mailbox and MailboxFolder
 
-`Mailbox`: `name`, `host`, `port`, `security` (`tls` or `starttls`), `username`, the password as a **secret that belongs to the record** ([ADR 0026](../adr/0026-secrets-that-belong-to-a-record.md); never in a table column of this module), `state` (`active`, `failing`; removing a mailbox deletes the row with its folders, D3, so `removed` is not stored), `consecutiveFailures`, `lastPolledAt`, `lastError` text(200) without credentials. `MailboxFolder`: `mailboxId`, `name`, `uidValidity`, `lastUid`. Unique `(tenantId, mailboxId, name)`.
+`Mailbox`: `name`, `host` (no private or loopback address until PRD section 10, question 1 is settled; the application refuses one), `port`, `security` (`tls` or `starttls`), `username`, the password as a **secret that belongs to the record** ([ADR 0026](../adr/0026-secrets-that-belong-to-a-record.md); never in a table column of this module), `state` (`active`, `failing`; removing a mailbox deletes the row with its folders, D3, so `removed` is not stored), `consecutiveFailures`, `lastPolledAt`, `lastError` text(200) without credentials. `MailboxFolder`: `mailboxId`, `name`, `uidValidity`, `lastUid`. Unique `(tenantId, mailboxId, name)`.
 
 ### ConsentRecord and Suppression
 
