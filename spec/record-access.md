@@ -28,7 +28,7 @@ An implementation that claims this contract MUST apply the rule below to every e
 | `readAll` | yes | The name of the permission that lifts the rule for reading: whoever holds it sees every record of the tenant |
 | `writeAll` | yes | The name of the permission that lifts the rule for writing (section 4): whoever holds it may also change, delete and give away every record of the tenant |
 
-Both permissions MUST be declared in the manifest, start with the module's PascalCase name, and have scope `tenant`. The generator names them `Module.Plural.ReadAll` and `Module.Plural.WriteAll`. Holding `writeAll` does not give `readAll`, and the reverse: a person who may read everything may not necessarily change everything. The tenant administrator holds both, as it holds every tenant permission the installed modules declare.
+Both permissions MUST be declared in the manifest, start with the module's PascalCase name, and have scope `tenant`. The generator names them `Module.Plural.ReadAll` and `Module.Plural.WriteAll`. `readAll` is a prerequisite of `writeAll`: a record that the caller may not see is `404` (R1) before any permission of writing is asked, so `writeAll` without `readAll` lifts nothing, and a role that gives `writeAll` MUST give `readAll` too. `readAll` alone is useful: a person who may read everything may not change everything. The tenant administrator holds both, as it holds every tenant permission the installed modules declare.
 
 The entity MUST be `tenantScoped`: the rule narrows what the tenant filter lets through and does not replace it.
 
@@ -50,7 +50,7 @@ A caller who holds `readAll` sees every record of the tenant, as for an entity w
 
 ## 4. Who writes, and who owns
 
-- **Create.** The owner is set by the server: the caller for rule `person`; for rule `department`, the department named in the body (`departmentId`), which MUST be one the caller belongs to, or the only one the caller belongs to when the body names none. A caller who holds `writeAll` may name any active department of the tenant. A department the caller may not name is `400 Eolent.Validation` with the item code `Eolent.Validation.UnknownValue` at `/departmentId`, the same answer as for a department that does not exist. A caller who belongs to no department and names none gets the same `400` with the item code `Eolent.Validation.Required` at `/departmentId`. The owner is never taken from any other property of the body.
+- **Create.** The owner is set by the server: the caller for rule `person`; for rule `department`, the department named in the body (`departmentId`), which MUST be one the caller belongs to, or the only one the caller belongs to when the body names none. A caller who holds `writeAll` may name any active department of the tenant. A department the caller may not name is `400 Eolent.Validation` with the item code `Eolent.Validation.UnknownValue` at `/departmentId`, the same answer as for a department that does not exist. A caller who belongs to no department, or to two or more, and names none gets the same `400` with the item code `Eolent.Validation.Required` at `/departmentId`: nothing is chosen for the caller. The owner is never taken from any other property of the body.
 - **Change and delete.** A record the caller cannot see is `404` (R1). A caller changes or deletes a record that is theirs by the rule (section 3) under the permissions of the entity's own operations, as before. A record that the caller sees only because of `readAll` and that is not theirs by the rule may be changed or deleted only with `writeAll`: without it the answer is `403 Eolent.Forbidden`, after `401` and `404` as for any operation.
 - **Giving a record away.** Changing the owner (`ownerUserId` for rule `person`, `departmentId` for rule `department`, by the entity's change operation) needs `writeAll`, is a change like another one (`version`, `If-Match`, audit entry) and MUST name an existing person of the tenant or an active department.
 - **The representation.** A record of an entity with a rule has one more property: `ownerUserId` (rule `person`) or `departmentId` (rule `department`), a string (UUID), `null` for a record that has no owner (below). `ownerUserId` is set by the server and changed only as described under "Giving a record away"; `departmentId` is sent on create and on change as described above.
@@ -70,7 +70,7 @@ The platform module `identity` keeps the departments of a tenant and who belongs
 | Remove a member | `DELETE /api/v1/departments/{departmentId}/members/{userId}` | `204`, a repeat is `204` too | `Identity.Departments.Update` |
 | My departments | `GET /api/v1/me/departments` | `200`, the active departments of the caller | none: every authenticated caller |
 
-- Membership takes effect for the next request: an implementation MAY cache it, for at most 60 seconds, the same bound as for permissions.
+- A change of membership may take up to 60 seconds to be seen by the person it concerns: an implementation MAY cache the departments of a person for at most 60 seconds, the same bound as for effective permissions (spec/permissions.md). It takes effect on the next request only when nothing is cached. A person who is removed keeps reading the department's records during that bound.
 - The user must be a user of the tenant: another tenant's user is `404`, as every other id.
 - Adding and removing a member, creating and changing a department are audited (`Identity.Department`), like other changes of the identity module.
 - A host principal in a tenant context may use these operations if it holds the permissions, as for the other operations of the module.
@@ -93,7 +93,7 @@ An implementation MUST apply the rule to these without a rule of their own, and 
 3. The Excel export of a list, which runs the list's own operation.
 4. Lookups and searches of other modules and the search of the "Go to" palette: they return only visible records, and a reference follows R3.
 5. **The audit log.** An audit entry about a record of an owned entity is shown only to a reader who holds, besides `Audit.AuditLogs.Read`, that entity's `readAll`. An entry whose resource is a record of an owned entity is **omitted** from a list and `404` by id for a reader who lacks it; a count or total of the log does not include it. Entries about other resources are not affected.
-6. Events and outgoing webhooks carry the record as the system saw it, and are not narrowed by a reader (a subscription has its own permission).
+6. Events and outgoing webhooks carry the record as the system saw it and are not narrowed by the rule: whoever may subscribe to an event (the permission of the subscription, spec/events.md) is trusted with the data of every record of that entity, as a holder of `readAll` is. An operator therefore grants the subscription permission as it grants `readAll`. ADR 0034 decision 9 records this.
 
 ## 9. Conformance
 
