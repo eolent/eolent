@@ -2,7 +2,7 @@
 # each rule's `source`. Do not edit by hand: edit the document and run `node scripts/generate-standards.mjs`.
 # ReviewBot reads this file; CI fails when it is out of date.
 version: 1
-generatedFrom: sha256:e7f397901bcd
+generatedFrom: sha256:e8db58efb74d
 rules:
   - id: ADR-0004-R1
     severity: warning
@@ -334,3 +334,19 @@ rules:
       - src/**/fiscalcz/**/*.kt
     text: This rule is only about the fiscal-cz add-on. A taxpayer certificate and its password must be kept as secret settings and must never be written to a log, an event, an audit change or an API response.
     source: docs/adr/0030-fiscal-cz-contact-payments-own-outbox-sidecar-only.md
+  - id: ADR-0034-R1
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+      - modules/**/*.kt
+    text: This rule is only about code that reads or writes records of an entity whose manifest declares recordAccess. It must read them through the data layer's own filter, next to the tenant filter, and never switch that filter off (IgnoreQueryFilters in EF Core, a disabled Hibernate filter, a hand-written query on the entity's table) unless the code runs under the explicit system context and says so; code that runs without a caller and without the system context must see no record of such an entity.
+    source: docs/adr/0034-own-records.md
+  - id: ADR-0034-R2
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+      - modules/**/*.kt
+    text: This rule is only about HTTP operations on an entity whose manifest declares recordAccess. A record the caller may not see must be answered with 404 Eolent.NotFound, the same answer as for an id that does not exist, never with 403, and never with a message, a count or a total that tells whether it exists.
+    source: docs/adr/0034-own-records.md

@@ -120,3 +120,15 @@ test("job names, duplicates and run permissions (ADR 0019)", () => {
   assert.match(withJobs((m) => (m.jobs[0].schedule = { cron: "0 6 * * *", calendar: "workingDays:DE" }))[0], /reserved for the built-in calendars/);
   assert.match(withJobs((m) => (m.jobs[0].schedule = { cron: "0 6 * * *", calendar: "workingDaysX" }))[0], /reserved for the built-in calendars/);
 });
+
+test("an entity with recordAccess needs tenant data and declared tenant permissions", () => {
+  const owned = (m) => {
+    m.permissions.push({ name: "BillingCore.Invoices.ReadAll" }, { name: "BillingCore.Invoices.WriteAll" });
+    m.entities[0].recordAccess = { rule: "department", readAll: "BillingCore.Invoices.ReadAll", writeAll: "BillingCore.Invoices.WriteAll" };
+  };
+  assert.deepEqual(problems(owned), []);
+  assert.match(problems((m) => { owned(m); m.entities[0].tenancy = "none"; }).join("\n"), /not tenantScoped/);
+  assert.match(problems((m) => { owned(m); m.entities[0].recordAccess.readAll = "BillingCore.Nope"; }).join("\n"), /undeclared permission "BillingCore.Nope"/);
+  assert.match(problems((m) => { owned(m); m.entities[0].recordAccess.writeAll = m.entities[0].recordAccess.readAll; }).join("\n"), /for both readAll and writeAll/);
+  assert.match(problems((m) => { owned(m); m.permissions[2].scope = "host"; }).join("\n"), /must be a tenant permission/);
+});

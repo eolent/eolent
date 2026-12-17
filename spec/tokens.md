@@ -37,7 +37,7 @@ The names below are the defaults. An implementation MAY let a deployment rename 
 
 A claim that is present but malformed (a `tenant_id` that is not a UUID, a `principal_type` with another value, a `groups` claim that is not an array of strings) makes the token invalid: it is refused with `401`, never read as if the claim were absent.
 
-Permissions are never carried in a token. Groups are an input to role assignments only; the server evaluates permissions for each request.
+Permissions are never carried in a token. Groups are an input to role assignments, and MAY also fill a person's departments ([record access contract](record-access.md) section 7); the server evaluates permissions for each request.
 
 ## 4. Groups and lifetime
 
