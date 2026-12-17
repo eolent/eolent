@@ -152,6 +152,7 @@ describe("mail", { skip: needs(cfg, "cap:mailRich") }, () => {
       { attachments: [attachment("../etc/passwd")] },
       { attachments: [attachment("a\r\nb.txt")] },
       { attachments: [attachment('quote "final".txt')] },
+      { attachments: [attachment("tab\there.txt")] },
       { attachments: Array.from({ length: 6 }, (_, i) => attachment(`f${i}.txt`)) },
       { attachments: [attachment("n".repeat(256))] },
       { attachments: [{ name: "big.bin", contentType: "application/octet-stream", contentBase64: Buffer.alloc(10 * 1024 * 1024 + 1).toString("base64") }] }

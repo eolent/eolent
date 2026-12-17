@@ -64,7 +64,7 @@ export function createMail({ fault, smtp }) {
       const cc = list(body?.cc, "/cc");
       const bcc = list(body?.bcc, "/bcc");
       const attachments = body?.attachments ?? [];
-      if (!Array.isArray(attachments) || attachments.length > 5 || !attachments.every((a) => typeof a?.name === "string" && /^[^\\/\r\n\0"]{1,255}$/.test(a.name) && typeof a.contentType === "string" && /^[a-z]+\/[a-z0-9.+-]+$/i.test(a.contentType) && typeof a.contentBase64 === "string" && /^[A-Za-z0-9+/]*={0,2}$/.test(a.contentBase64))) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/attachments" });
+      if (!Array.isArray(attachments) || attachments.length > 5 || !attachments.every((a) => typeof a?.name === "string" && /^[^\\/"\x00-\x1f\x7f]+$/u.test(a.name) && [...a.name].length <= 255 && typeof a.contentType === "string" && /^[a-z]+\/[a-z0-9.+-]+$/i.test(a.contentType) && typeof a.contentBase64 === "string" && /^[A-Za-z0-9+/]*={0,2}$/.test(a.contentBase64))) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/attachments" });
       else if (attachments.reduce((n, a) => n + Buffer.from(a.contentBase64, "base64").length, 0) > 10 * 1024 * 1024) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/attachments" });
       if (Array.isArray(to) && to.length + cc.length + bcc.length > (fault === "mailTooManyRecipients" ? 1000 : 50)) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/to" });
       if (typeof body?.subject !== "string" || body.subject === "" || (fault !== "mailHeaderInjection" && /[\r\n]/.test(body.subject))) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/subject" });
