@@ -187,7 +187,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "describedResponses", "files"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "describedResponses", "files", "recordAccess"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -271,6 +271,50 @@
         "recordsCanBeDeleted": { "description": "Whether tenant A's principal can delete a record with DELETE {collectionPath}/{id}; the test of a deleted record needs it.", "type": "boolean", "default": false }
       }
     },
+    "recordAccess": {
+      "description": "Required when the deployment claims the capability recordAccess (spec/record-access.md): a collection of each rule, and six principals of tenant A. The tests make departments and memberships of their own and remove them at the end.",
+      "type": "object",
+      "required": ["person", "department", "principals"],
+      "additionalProperties": false,
+      "properties": {
+        "person": {
+          "description": "A collection whose entity has the rule person. The principals member1, member2 and reader can create, read and change its records.",
+          "type": "object",
+          "required": ["collectionPath", "createBody"],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+            "createBody": { "type": "object" }
+          }
+        },
+        "department": {
+          "description": "A collection whose entity has the rule department. Its createBody has no departmentId: the tests add it.",
+          "type": "object",
+          "required": ["collectionPath", "createBody"],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+            "createBody": { "type": "object" },
+            "uniqueProperty": { "description": "A property of createBody that must be unique in the tenant. The test of the 409 for a clash with an invisible record needs it.", "type": "string" },
+            "files": { "description": "Whether the records of this collection have files (spec/files.md).", "type": "boolean", "default": false }
+          }
+        },
+        "principals": {
+          "description": "admin holds readAll and writeAll of both entities, the departments operations and the audit log. member1 and member2 belong to the same department in the tests, outsider to another; each holds the entity's ordinary permissions and not readAll. reader holds readAll and not writeAll. auditor holds the audit log and the create permission of the department entity, and belongs to no department.",
+          "type": "object",
+          "required": ["admin", "member1", "member2", "outsider", "reader", "auditor"],
+          "additionalProperties": false,
+          "properties": {
+            "admin": { "$ref": "#/$defs/recordAccessPrincipal" },
+            "member1": { "$ref": "#/$defs/recordAccessPrincipal" },
+            "member2": { "$ref": "#/$defs/recordAccessPrincipal" },
+            "outsider": { "$ref": "#/$defs/recordAccessPrincipal" },
+            "reader": { "$ref": "#/$defs/recordAccessPrincipal" },
+            "auditor": { "$ref": "#/$defs/recordAccessPrincipal" }
+          }
+        }
+      }
+    },
     "incomingWebhooks": {
       "description": "Required when the deployment claims the capability incomingWebhooks (spec/events.md, section 10). An endpoint provided for the conformance run, registered to tenant A, that verifies Standard Webhooks signatures. A verified notification {\"type\": \"conformance.ping\", \"data\": {\"marker\": \"<m>\", \"tenantId\": \"<uuid>\"}} creates one row that tenant A finds at effectPath; it ignores the tenantId in the body.",
       "type": "object",
@@ -348,6 +392,15 @@
     }
   ],
   "$defs": {
+    "recordAccessPrincipal": {
+      "type": "object",
+      "required": ["tokenEnv", "userId"],
+      "additionalProperties": false,
+      "properties": {
+        "tokenEnv": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+        "userId": { "description": "The id of the user (UUID), as the departments operations know it.", "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+      }
+    },
     "jobName": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)+$" },
     "subject": { "description": "The sub of the principal's tokens.", "type": "string", "minLength": 1 },
     "tenant": {

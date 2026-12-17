@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { createStub } from "./stub/server.mjs";
+import { createRecordAccessStub } from "./stub/record-access.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
 import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
 import { createMailCatcher } from "./mail-catcher/server.mjs";
@@ -131,6 +132,56 @@ for (const { expected, options, fixtures, label: fault } of faultRuns) {
   } else {
     console.log(`ok: fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
   }
+}
+
+// 4. The category "own records" has a stub of its own (stub/record-access.mjs) and fixtures of its own. The correct stub
+// passes it, and each faulty stub fails on exactly the expected tests.
+function runRecordAccess(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-record-access.json"),
+      EOLENT_TOKEN_TENANT_A: "token-ra-admin",
+      EOLENT_TOKEN_RA_ADMIN: "token-ra-admin",
+      EOLENT_TOKEN_RA_MEMBER1: "token-ra-member1",
+      EOLENT_TOKEN_RA_MEMBER2: "token-ra-member2",
+      EOLENT_TOKEN_RA_OUTSIDER: "token-ra-outsider",
+      EOLENT_TOKEN_RA_READER: "token-ra-reader",
+      EOLENT_TOKEN_RA_AUDITOR: "token-ra-auditor",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "record-access.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withRecordAccess(fault, fn) {
+  const server = createRecordAccessStub({ fault, auditDelayMs: 50 });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const raGood = await withRecordAccess(undefined, runRecordAccess);
+const raCounts = counts(raGood.out);
+if (raGood.code !== 0 || raCounts.fail !== 0 || raCounts.skipped !== 0) {
+  failures.push(`the correct record access stub should pass, got ${JSON.stringify(raCounts)}:\n${raGood.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct record access stub passes: ${raCounts.pass} tests`);
+}
+const raGoodNames = new Set([...raGood.out.matchAll(/^\s*ok \d+ - (.+)$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.recordAccessFaults)) {
+  for (const title of expected) if (!raGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withRecordAccess(fault, runRecordAccess);
+  const failed = [...r.out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1].trim()).filter((n) => n !== "own records" && !n.endsWith(".mjs"));
+  if (r.code === 0) failures.push(`record access fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`record access fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: record access fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {
