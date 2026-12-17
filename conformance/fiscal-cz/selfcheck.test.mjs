@@ -280,6 +280,9 @@ test("the fake authority answers each scripted answer and records every request"
     await control(port, "script", "PUT", { answers: ["err3"], repeatLast: true });
     for (let i = 0; i < 3; i++) assert.equal(readAnswer(await (await post(port, request.envelope)).text()).errorCode, 3);
     assert.equal((await control(port, "script", "PUT", { answers: ["nope"] })).status, 400);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/_control/script`, { method: "PUT", body: "not json" })).status, 400);
+    assert.equal((await control(port, "script", "PUT", { answers: "pok" })).status, 400);
+    assert.equal((await control(port, "requests", "GET")).status, 200, "the server is still up");
   } finally { await fa.close(); }
 });
 

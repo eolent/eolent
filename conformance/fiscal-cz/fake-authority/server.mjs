@@ -52,7 +52,9 @@ export function createFakeAuthority({ timeoutDelayMs = 6000, now = () => new Dat
     if (url.pathname.startsWith("/_control/")) {
       const op = `${req.method} ${url.pathname}`;
       if (op === "PUT /_control/script") {
-        const body = JSON.parse(await read());
+        let body;
+        try { body = JSON.parse(await read()); } catch { return send(400, { error: "body is not JSON" }); }
+        if (!Array.isArray(body?.answers)) return send(400, { error: "answers must be an array" });
         const unknown = body.answers.filter((id) => !ANSWERS.has(id));
         if (unknown.length) return send(400, { error: `unknown answers: ${unknown.join(", ")}` });
         script = [...body.answers]; repeatLast = body.repeatLast === true;
