@@ -111,9 +111,13 @@ export function checkAuthoritySignature(envelope, { roots, intermediates = [], s
 }
 
 // The answer (Odpoved): a header, one of an acknowledgement or an error, and up to 10 warnings. Signed like a request when an acknowledgement.
-export function answerBodyXml({ uuid, datPrij, pok, test, errorCode, errorText, warnings = [] }) {
-  const hlav = `<eet:Hlavicka${uuid ? ` uuid_zpravy="${esc(uuid)}"` : ""} dat_prij="${esc(datPrij)}"/>`;
-  const core = pok !== undefined
+// The header carries dat_prij (received) in an acknowledgement and dat_odmit (rejected) in an error, as the public XSD's answer header allows.
+// `kind` ("ack" or "error") says which; when it is left out an answer with a pok is an acknowledgement.
+export function answerBodyXml({ kind: given, uuid, datPrij, pok, test, errorCode, errorText, warnings = [] }) {
+  const kind = given ?? (pok !== undefined ? "ack" : "error");
+  const stamp = kind === "ack" ? "dat_prij" : "dat_odmit";
+  const hlav = `<eet:Hlavicka${uuid ? ` uuid_zpravy="${esc(uuid)}"` : ""} ${stamp}="${esc(datPrij)}"/>`;
+  const core = kind === "ack"
     ? `<eet:Potvrzeni pok="${esc(pok)}"${test ? ' test="true"' : ""}/>`
     : `<eet:Chyba kod="${esc(errorCode)}"${test ? ' test="true"' : ""}>${esc(errorText ?? "")}</eet:Chyba>`;
   const warn = warnings.map((w) => `<eet:Varovani kod_varov="${w}">warning ${w}</eet:Varovani>`).join("");

@@ -37,7 +37,7 @@ export function createFakeAuthority({ timeoutDelayMs = 6000, now = () => new Dat
   const answerEnvelope = (scenario, requestUuid) => {
     const a = scenario.answer;
     const body = answerBodyXml({
-      uuid: a.uuid ?? requestUuid, datPrij: fmt(now()), pok: a.kind === "ack" ? a.pok : undefined, test: a.test,
+      kind: a.kind, uuid: a.uuid ?? requestUuid, datPrij: fmt(now()), pok: a.kind === "ack" ? a.pok : undefined, test: a.test,
       errorCode: a.code, errorText: a.text, warnings: a.warnings
     });
     if (a.kind !== "ack") return plainEnvelope(body);
