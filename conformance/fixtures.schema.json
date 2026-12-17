@@ -187,7 +187,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "describedResponses", "files"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "describedResponses", "files"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -255,7 +255,7 @@
       "required": ["path", "from"],
       "additionalProperties": false,
       "properties": {
-        "path": { "description": "POST {\"to\": [address], \"subject\", \"text\", \"key\", \"rollback\"?: true}: queues the message and answers 202, or answers 202 and sends nothing when rollback is true, or 400 Eolent.Validation for an invalid message.", "type": "string", "pattern": "^/" },
+        "path": { "description": "POST {\"to\": [address], \"subject\", \"text\", \"key\", \"rollback\"?: true}: queues the message and answers 202 (a deployment that claims mailRich also accepts \"cc\": [address], \"bcc\": [address] and \"attachments\": [{\"name\", \"contentType\", \"contentBase64\"}], spec/mail.md section 1), or answers 202 and sends nothing when rollback is true, or 400 Eolent.Validation for an invalid message.", "type": "string", "pattern": "^/" },
         "from": { "description": "The sender address of the deployment's messages.", "type": "string" }
       }
     },

@@ -2,7 +2,7 @@
 # each rule's `source`. Do not edit by hand: edit the document and run `node scripts/generate-standards.mjs`.
 # ReviewBot reads this file; CI fails when it is out of date.
 version: 1
-generatedFrom: sha256:0d19e3f8f36e
+generatedFrom: sha256:45e7078565b7
 rules:
   - id: ADR-0004-R1
     severity: warning
@@ -334,6 +334,20 @@ rules:
       - src/**/fiscalcz/**/*.kt
     text: This rule is only about the fiscal-cz add-on. A taxpayer certificate and its password must be kept as secret settings and must never be written to a log, an event, an audit change or an API response.
     source: docs/adr/0030-fiscal-cz-contact-payments-own-outbox-sidecar-only.md
+  - id: ADR-0032-R1
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+    text: The name, content type, size or content of an attachment, and the address of a copy or blind copy, must never be written to a log, a trace, an event, an audit entry or an exception message, as for any other part of a message (ADR 0027 rule 2).
+    source: docs/adr/0032-mail-copies-and-attachments.md
+  - id: ADR-0032-R2
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+    text: A blind-copy address must never be written into a header of the message that is sent; it is a recipient of the SMTP envelope only.
+    source: docs/adr/0032-mail-copies-and-attachments.md
   - id: ADR-0034-R1
     severity: error
     appliesTo:

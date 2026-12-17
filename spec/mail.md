@@ -14,13 +14,16 @@ Every implementation offers its modules one operation: **queue a message** under
 |---|---|
 | `key` | 1 to 255 visible ASCII characters (`0x21` to `0x7e`), chosen by the caller |
 | `to` | 1 to 50 addresses |
+| `cc` | optional list of addresses |
+| `bcc` | optional list of addresses |
 | `subject` | non-empty, at most 255 characters, no CR or LF |
 | `text` | non-empty plain-text body |
 | `html` | optional HTML body |
 | `replyTo` | optional address |
+| `attachments` | optional, at most 5, together at most 10 MiB before encoding; each has a `name` (1 to 255 characters; no path separator, no double quote, no control character or line break; a name that is not plain ASCII is encoded by the transport as RFC 2231 requires), a `contentType` (`type/subtype`) and its `content` as bytes |
 
 - An address is a single `local@domain` mailbox: no display name, no comment, no group, no CR, LF or NUL. Beyond that the grammar is the implementation's (whether a domain without a dot is accepted, for example, is not specified); the conformance suite sends only addresses whose domain has a dot. A message that breaks a rule is refused at queuing with `400 Eolent.Validation` (the code throws the standard validation exception), and nothing is queued.
-- There are no attachments, no `cc` or `bcc` and no tracking in this version. The caller localizes the message: the sender does not choose a language.
+- `to`, `cc` and `bcc` hold **at most 50 addresses in all**; an address that is in two lists is sent once. `Cc` is written as a header. **A blind copy is written to no header** and is a recipient of the SMTP envelope only. An attachment that breaks a rule refuses the whole message, as an invalid address does ([ADR 0032](../docs/adr/0032-mail-copies-and-attachments.md)). There is no tracking in this version. The caller localizes the message: the sender does not choose a language.
 - The **`From` address and name** come only from settings (section 2): a caller cannot name them. The implementation MAY refuse a header value that the caller can influence (for example the subject) if it contains a line break, which is covered above.
 
 ## 2. Settings
@@ -54,7 +57,7 @@ The module `mail` declares these settings ([settings contract](settings.md), sec
 - The message is sent by SMTP. With `Mail.Smtp.Security` `starttls` the connection is encrypted with STARTTLS before authentication, the server's certificate is validated against `Mail.Smtp.Host`, and a server that does not offer STARTTLS is refused. Authentication is used when `Mail.Smtp.User` is set.
 - **The relay is an outgoing client named `mail`** ([event envelope](events.md), section 9, N1 to N5): the host is resolved, a private, loopback, link-local, unspecified or shared address is refused unless the resolved address lies in the operator's `AllowedNetworks` for the client `mail` ([ADR 0025](../docs/adr/0025-private-networks-for-outgoing-calls.md)), the floor of ADR 0025 is never lowered, the connection goes to the address that passed, and the certificate is checked against the original host name.
 - A temporary failure (connection, timeout, a 4xx reply) is retried with the outbox's backoff and attempt limit. A permanent failure (a 5xx reply, a missing sender or relay, or the limit reached) ends the message as failed and is not retried.
-- A message that ends as failed or sent keeps its key, status and reason for the retention period (at least 7 days, so the key still blocks a repeat); its recipients, subject, bodies and reply-to are erased when it ends.
+- A message that ends as failed or sent keeps its key, status and reason for the retention period (at least 7 days, so the key still blocks a repeat); its recipients (`to`, `cc` and `bcc`), subject, bodies, reply-to and attachments are erased when it ends.
 
 ## 5. Events and what is never recorded
 
@@ -67,7 +70,7 @@ The module publishes:
 
 For a message queued with no tenant the events are `mail.host-message.sent` and `mail.host-message.failed`, without `tenantid`, as for the webhooks module ([example manifest](examples/mail.module.json)).
 
-- **Never recorded.** A recipient address, a subject, a body, a reply-to or sender address MUST NOT appear in logs, traces, events, audit entries, error responses or exception messages. A delivery's log line names the message id, the key and the outcome. A key is chosen by the caller and MUST NOT contain personal data; the contract says so, and the implementation cannot check it.
+- **Never recorded.** A recipient address (of any list), a subject, a body, a reply-to or sender address, and the name, type, size or content of an attachment MUST NOT appear in logs, traces, events, audit entries, error responses or exception messages. A delivery's log line names the message id, the key and the outcome. A key is chosen by the caller and MUST NOT contain personal data; the contract says so, and the implementation cannot check it.
 - A change of a mail setting is audited as any setting change; the password with `redacted` `true` and no values.
 
 ## 6. Conformance
@@ -80,5 +83,7 @@ The suite checks that:
 - a second message with the same key in the same tenant queues nothing and the first message is not replaced, and the same key in another tenant is another message;
 - a unit of work that is abandoned sends nothing;
 - a subject with a line break and an invalid address are refused with `400 Eolent.Validation` and nothing arrives.
+
+A deployment that claims **`mailRich`** as well (it also claims `mail`) accepts `cc`, `bcc` and `attachments` on the same operation, and the suite checks that a copy reaches its recipient and is shown in the `Cc` header; that a blind copy reaches its recipient and its address appears in no header; that an attachment arrives with its name and content; that more than 50 recipients in all, an invalid copy address, an attachment name with a path, a double quote, a line break or 256 characters, attachments of more than 10 MiB together; that an address in two lists is sent once; and a sixth attachment are refused with `400 Eolent.Validation` and nothing arrives.
 
 That STARTTLS is required and the certificate checked, that the relay goes through the address check, that the password is never returned or logged, that a tenant sender outside `Mail.Sender.TenantDomains` is ignored, and that no address or body appears in a log, are tested in each implementation's own tests.
