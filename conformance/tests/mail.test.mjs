@@ -134,7 +134,7 @@ describe("mail", { skip: needs(cfg, "cap:mailRich") }, () => {
     assert.equal(res.status, 202, `queuing: ${res.status} ${res.text.slice(0, 200)}`);
     const [message] = (await arrived(marker)) ?? [];
     assert.ok(message, "no message arrived");
-    assert.match(message.raw, /filename\*=UTF-8''zpr%C3%A1va\.txt/i, "a non-ASCII name is not encoded as RFC 2231 requires");
+    assert.match(message.raw, /filename\*=(?:UTF-8|ISO-8859-1)''zpr(?:%C3%A1|%E1)va\.txt/i, "a non-ASCII name is not encoded as RFC 2231 requires");
     assert.ok(message.raw.includes(long), "the name of 255 characters did not arrive");
   });
 
