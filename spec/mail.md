@@ -90,7 +90,7 @@ That STARTTLS is required and the certificate checked, that the relay goes throu
 
 ## 7. Inbound mail
 
-Mail that arrives is received by an incoming webhook ([events contract](events.md), section 10; [ADR 0033](../docs/adr/0033-inbound-mail.md)). The endpoint is the module's own, outside the user API's authentication, and the helper does everything section 10 lists before the handler runs. This section adds what is specific to mail.
+Mail that arrives is received by an incoming webhook ([events contract](events.md), section 10; [ADR 0034](../docs/adr/0034-inbound-mail.md)). The endpoint is the module's own, outside the user API's authentication, and the helper does everything section 10 lists before the handler runs. This section adds what is specific to mail.
 
 **The neutral inbound message** is the `data` of a notification `{"type": "mail.received", "data": ...}`:
 
@@ -104,11 +104,11 @@ Mail that arrives is received by an incoming webhook ([events contract](events.m
 | `subject` | text, may be empty |
 | `text`, `html` | the bodies, each optional |
 | `receivedAt` | when the mail system received it, an ISO 8601 instant, required |
-| `attachments` | required, may be empty; each has `name`, `contentType`, `size` (bytes) and `contentBase64`, which is **absent** for an attachment that was not kept (ADR 0033 decision 5) |
+| `attachments` | required, may be empty; each has `name`, `contentType`, `size` (bytes) and `contentBase64`, which is **absent** for an attachment that was not kept (ADR 0034 decision 5) |
 
 A **provider adapter** maps one provider's payload to this message; a handler registers for the tenant's inbound mail and receives only the neutral message. A message that is not valid (missing id, no sender address, no recipient, an unreadable date, an attachment without name, type or size) is refused with `400 Eolent.Validation` and has no effect.
 
-**Verifying the sender** is one of three modes of the helper: Standard Webhooks, a configured HMAC scheme, or **Basic credentials**. In the Basic mode the credential is compared in constant time with a secret setting read in the tenant set by the endpoint; a wrong, missing or malformed credential, or a wrong user, is `401`; the event id is the message's `messageId`; and the endpoint is served over TLS only. The credential and every part of the message are never recorded ([ADR 0033](../docs/adr/0033-inbound-mail.md) rule 1).
+**Verifying the sender** is one of three modes of the helper: Standard Webhooks, a configured HMAC scheme, or **Basic credentials**. In the Basic mode the credential is compared in constant time with a secret setting read in the tenant set by the endpoint; a wrong, missing or malformed credential, or a wrong user, is `401`; the event id is the message's `messageId`; and the endpoint is served over TLS only. The credential and every part of the message are never recorded ([ADR 0034](../docs/adr/0034-inbound-mail.md) rule 1).
 
 **Conformance.** A deployment that claims **`inboundMail`** (it also claims `incomingWebhooks`) provides the endpoint named in the fixtures, and the suite checks that a verified message is handled once and the same message id again has no second effect; that a wrong signature is `401` and changes nothing; that a message that is not a neutral inbound message is `400` and changes nothing; and that an attachment without its content is kept by name and size and the message is accepted. A deployment that also claims **`inboundMailBasic`** provides a second endpoint verified by an HTTP Basic credential, and the suite checks that the right credential is handled once by message id, and that a wrong password, no credential and a wrong user are `401` and change nothing.
 

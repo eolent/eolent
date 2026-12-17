@@ -8,6 +8,9 @@
 import { connect } from "node:net";
 import { createHash } from "node:crypto";
 
+// A MIME parameter: quoted when the value is plain ASCII, else RFC 2231 (name*=UTF-8''percent-encoded).
+const param = (key, value) => (/^[\x20-\x7e]*$/.test(value) ? `${key}="${value}"` : `${key}*=UTF-8''${encodeURIComponent(value)}`);
+
 export const MAIL_FROM = "noreply@example.test";
 const address = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 
@@ -64,7 +67,7 @@ export function createMail({ fault, smtp }) {
       const cc = list(body?.cc, "/cc");
       const bcc = list(body?.bcc, "/bcc");
       const attachments = body?.attachments ?? [];
-      if (!Array.isArray(attachments) || attachments.length > 5 || !attachments.every((a) => typeof a?.name === "string" && /^[^\\/\r\n\0"]{1,255}$/.test(a.name) && typeof a.contentType === "string" && /^[a-z]+\/[a-z0-9.+-]+$/i.test(a.contentType) && typeof a.contentBase64 === "string" && /^[A-Za-z0-9+/]*={0,2}$/.test(a.contentBase64))) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/attachments" });
+      if (!Array.isArray(attachments) || attachments.length > 5 || !attachments.every((a) => typeof a?.name === "string" && /^[^\\/"\x00-\x1f\x7f]+$/u.test(a.name) && [...a.name].length <= 255 && typeof a.contentType === "string" && /^[a-z]+\/[a-z0-9.+-]+$/i.test(a.contentType) && typeof a.contentBase64 === "string" && /^[A-Za-z0-9+/]*={0,2}$/.test(a.contentBase64))) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/attachments" });
       else if (attachments.reduce((n, a) => n + Buffer.from(a.contentBase64, "base64").length, 0) > 10 * 1024 * 1024) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/attachments" });
       if (Array.isArray(to) && to.length + cc.length + bcc.length > (fault === "mailTooManyRecipients" ? 1000 : 50)) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/to" });
       if (typeof body?.subject !== "string" || body.subject === "" || (fault !== "mailHeaderInjection" && /[\r\n]/.test(body.subject))) errors.push({ code: "Eolent.Validation.Invalid", pointer: "/subject" });
@@ -86,7 +89,7 @@ export function createMail({ fault, smtp }) {
       const raw = sent.length === 0
         ? [...head, "Content-Type: text/plain; charset=utf-8", "", body.text].join("\r\n")
         : [...head, `Content-Type: multipart/mixed; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=utf-8", "", body.text,
-          ...sent.flatMap((a) => [`--${boundary}`, `Content-Type: ${a.contentType}; name="${a.name}"`, `Content-Disposition: attachment; filename="${a.name}"`, "Content-Transfer-Encoding: base64", "", a.contentBase64]), `--${boundary}--`].join("\r\n");
+          ...sent.flatMap((a) => [`--${boundary}`, `Content-Type: ${a.contentType}; ${param("name", a.name)}`, `Content-Disposition: attachment; ${param("filename", a.name)}`, "Content-Transfer-Encoding: base64", "", ...a.contentBase64.match(/.{1,76}/g) ?? []]), `--${boundary}--`].join("\r\n");
       const envelope = [...body.to, ...cc, ...bcc];
       await smtpSend(smtp, MAIL_FROM, fault === "mailDuplicateRecipient" ? envelope : [...new Set(envelope)], raw);
       return json(202, { queued: true });

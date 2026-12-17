@@ -118,7 +118,24 @@ describe("mail", { skip: needs(cfg, "cap:mailRich") }, () => {
     const [message] = (await arrived(marker)) ?? [];
     assert.ok(message, "no message arrived");
     assert.match(message.raw, /Content-Disposition:\s*attachment;[^\r\n]*filename="?report\.txt/i, "the attachment has no name");
-    assert.ok(message.raw.includes(Buffer.from(content).toString("base64")), "the attachment's content did not arrive");
+    assert.ok(message.raw.replace(/\r?\n/g, "").includes(Buffer.from(content).toString("base64")), "the attachment's content did not arrive");
+  });
+
+  test("an attachment name that is not plain ASCII, or has 255 characters, is accepted and arrives", async () => {
+    const marker = randomUUID();
+    const long = "n".repeat(251) + ".txt";
+    const res = await queue("tenantA", {
+      to: [address("to", marker)], key: `conformance:${marker}`, text: `Body ${marker}`,
+      attachments: [
+        { name: "zpráva.txt", contentType: "text/plain", contentBase64: Buffer.from("a").toString("base64") },
+        { name: long, contentType: "text/plain", contentBase64: Buffer.from("b").toString("base64") }
+      ]
+    });
+    assert.equal(res.status, 202, `queuing: ${res.status} ${res.text.slice(0, 200)}`);
+    const [message] = (await arrived(marker)) ?? [];
+    assert.ok(message, "no message arrived");
+    assert.match(message.raw, /filename\*=UTF-8''zpr%C3%A1va\.txt/i, "a non-ASCII name is not encoded as RFC 2231 requires");
+    assert.ok(message.raw.includes(long), "the name of 255 characters did not arrive");
   });
 
   test("an address in two lists is sent once", async () => {
@@ -152,6 +169,7 @@ describe("mail", { skip: needs(cfg, "cap:mailRich") }, () => {
       { attachments: [attachment("../etc/passwd")] },
       { attachments: [attachment("a\r\nb.txt")] },
       { attachments: [attachment('quote "final".txt')] },
+      { attachments: [attachment("tab\there.txt")] },
       { attachments: Array.from({ length: 6 }, (_, i) => attachment(`f${i}.txt`)) },
       { attachments: [attachment("n".repeat(256))] },
       { attachments: [{ name: "big.bin", contentType: "application/octet-stream", contentBase64: Buffer.alloc(10 * 1024 * 1024 + 1).toString("base64") }] }
