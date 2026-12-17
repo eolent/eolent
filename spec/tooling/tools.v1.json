@@ -116,7 +116,7 @@
   },
   {
     "name": "add_attachments",
-    "description": "Gives the records of an existing entity files (spec/files.md): list, add, download and remove under /api/v1/\u003Cplural\u003E/{id}/files. Who holds the entity\u0027s Read permission lists and downloads, who holds its Update permission adds and removes, so the entity needs its update operation. The files go when the record is deleted. Writes the operations and their tests, registers and maps them, and adds the dependency on the files module to the manifest; the first entity with files also wires the files module into the host (package, module, licence list), and the answer\u0027s next steps then name the migration. A new entity gets the same with attachments of add_entity.",
+    "description": "Gives the records of an existing entity files (spec/files.md): list, add, download and remove under /api/v1/\u003Cplural\u003E/{id}/files. Who holds the entity\u0027s Read permission lists and downloads, who holds its Update permission adds and removes, so the entity needs its update operation and an entity without one (noUpdate) is refused. The files go when the record is deleted. Writes the operations and their tests, registers and maps them, and adds the dependency on the files module to the manifest; the first entity with files also wires the files module into the host (package, module, licence list), and the answer\u0027s next steps then name the migration. A new entity gets the same with attachments of add_entity.",
     "inputSchema": {
       "type": "object",
       "properties": {
