@@ -372,7 +372,8 @@
       "a copy reaches its recipient and is shown in the Cc header, a blind copy reaches its recipient and appears in no header"
     ],
     "mailAttachmentDropped": [
-      "an attachment arrives with its name and content"
+      "an attachment arrives with its name and content",
+      "an attachment name that is not plain ASCII, or has 255 characters, is accepted and arrives"
     ],
     "mailDuplicateRecipient": [
       "an address in two lists is sent once"

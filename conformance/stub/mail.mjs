@@ -8,6 +8,9 @@
 import { connect } from "node:net";
 import { createHash } from "node:crypto";
 
+// A MIME parameter: quoted when the value is plain ASCII, else RFC 2231 (name*=UTF-8''percent-encoded).
+const param = (key, value) => (/^[\x20-\x7e]*$/.test(value) ? `${key}="${value}"` : `${key}*=UTF-8''${encodeURIComponent(value)}`);
+
 export const MAIL_FROM = "noreply@example.test";
 const address = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 
@@ -86,7 +89,7 @@ export function createMail({ fault, smtp }) {
       const raw = sent.length === 0
         ? [...head, "Content-Type: text/plain; charset=utf-8", "", body.text].join("\r\n")
         : [...head, `Content-Type: multipart/mixed; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=utf-8", "", body.text,
-          ...sent.flatMap((a) => [`--${boundary}`, `Content-Type: ${a.contentType}; name="${a.name}"`, `Content-Disposition: attachment; filename="${a.name}"`, "Content-Transfer-Encoding: base64", "", a.contentBase64]), `--${boundary}--`].join("\r\n");
+          ...sent.flatMap((a) => [`--${boundary}`, `Content-Type: ${a.contentType}; ${param("name", a.name)}`, `Content-Disposition: attachment; ${param("filename", a.name)}`, "Content-Transfer-Encoding: base64", "", ...a.contentBase64.match(/.{1,76}/g) ?? []]), `--${boundary}--`].join("\r\n");
       const envelope = [...body.to, ...cc, ...bcc];
       await smtpSend(smtp, MAIL_FROM, fault === "mailDuplicateRecipient" ? envelope : [...new Set(envelope)], raw);
       return json(202, { queued: true });
