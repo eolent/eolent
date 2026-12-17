@@ -464,5 +464,56 @@
     "singlePublicForeignClaimRefused": [
       "a token whose tenant_id names another tenant is ignored on an operation that needs no authentication"
     ]
+  },
+  "recordAccessFaults": {
+    "raListLeaks": [
+      "a record of a department is listed and opened by its members and by nobody else",
+      "a count and a total leave a record the caller cannot see out",
+      "a record of a person belongs to the person who created it"
+    ],
+    "raDetailForbidden": [
+      "a record of a department is listed and opened by its members and by nobody else",
+      "the answer for a record the caller cannot see is the answer for an id that does not exist",
+      "a change or a removal of a record the caller cannot see is not found",
+      "giving a record to another department needs writeAll",
+      "a record of a person belongs to the person who created it"
+    ],
+    "raTotalLeaks": [
+      "a count and a total leave a record the caller cannot see out"
+    ],
+    "raWriteWithoutWriteAll": [
+      "a caller who holds readAll sees the record and needs writeAll to change one that is not theirs"
+    ],
+    "raAnyDepartment": [
+      "a department the caller may not name is refused like a department that does not exist"
+    ],
+    "raGiveAwayAllowed": [
+      "giving a record to another department needs writeAll"
+    ],
+    "raFilesLeak": [
+      "the files of a record the caller cannot see are not found"
+    ],
+    "raAuditLeak": [
+      "the audit log leaves out the entries about a record of an owned entity for a reader without readAll"
+    ],
+    "raUniqueNamesRecord": [
+      "the unique value of a record the caller cannot see is the ordinary 409, without naming the record"
+    ],
+    "raInactiveAccepted": [
+      "a department that is no longer active cannot be named"
+    ],
+    "raMemberNotIdempotent": [
+      "adding and removing a member can be repeated, and a person of no tenant is not found"
+    ],
+    "raMyDepartmentsAll": [
+      "a department that is no longer active cannot be named"
+    ],
+    "raOwnerFromBody": [
+      "the owner of a record of a person is not taken from the body"
+    ],
+    "raChangeOfInvisible": [
+      "a caller who holds readAll sees the record and needs writeAll to change one that is not theirs",
+      "a change or a removal of a record the caller cannot see is not found"
+    ]
   }
 }
