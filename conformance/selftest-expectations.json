@@ -338,12 +338,15 @@
       "a subscription receives its tenant's events, signed with the secret shown once"
     ],
     "incomingNoVerify": [
+      "a message with a wrong signature is 401 and changes nothing",
       "a wrong signature or an expired timestamp is 401 and changes nothing"
     ],
     "incomingExpiredAccepted": [
       "a wrong signature or an expired timestamp is 401 and changes nothing"
     ],
     "incomingNoIdempotency": [
+      "a message with the right Basic credential is handled once by its message id",
+      "a verified message is handled once, and the same message id again has no second effect",
       "the same event id twice has one effect"
     ],
     "inboundMailShapeUnchecked": [
