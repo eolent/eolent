@@ -60,7 +60,7 @@ Comparison keys (`emailKey`, tag keys) are computed by the application and store
 | `convertedAt` | timestamp | yes | Not null exactly when `status` is `converted` |
 | `mergedIntoId` | uuid | yes | Foreign key with the tenant; not null exactly when `status` is `merged` |
 | `score` | int | no | The sum of live `ScoreEntry` rows, kept in step (P5); default 0 |
-| `erasedAt` | timestamp | yes | Set by erasure (D1) |
+| `erasedAt` | timestamp | yes | Set by erasure (D1), which sets `email`, `emailKey` and `openMarker` to null and replaces `name`, `phone`, `companyName` and `note` with placeholders |
 
 Checks: `status` in its set; the not-null rules above. **Unique `(tenantId, emailKey, openMarker)`** gives at most one open lead per e-mail and any number of closed ones (L4, X4; PostgreSQL ignores nulls in a unique index and the SQL Server provider adds the `IS NOT NULL` filter, as for the other modules). Indexes: `(tenantId, status, createdAt)`, `(tenantId, ownerId, status)`, `(tenantId, source, createdAt)`, and `(tenantId, ownerId)` where `ownerId` is null for the unassigned view.
 
