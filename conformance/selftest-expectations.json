@@ -34,6 +34,8 @@
     "an error is localized by Accept-Language and the code does not change",
     "an error response carries the trace id of the request's traceparent",
     "an invalid address is refused and nothing is sent",
+    "an invalid copy address, a path in an attachment name and a sixth attachment are refused and nothing is sent",
+    "more than 50 recipients in all are refused and nothing is sent",
     "an unauthenticated request is 401 before any permission check",
     "an unauthenticated request returns 401 with WWW-Authenticate: Bearer",
     "an unknown path returns 404 problem details",
