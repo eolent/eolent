@@ -94,7 +94,7 @@ the release, as always.
 | F6 | eolent-react | Decision 3: the collection action button, `actions` with the page controls. | Kit tests: the button calls the action, reloads on success, shows a refusal. |
 | F7 | eolent-claude-plugin | The `add-action` skill names `--collection` and when to use it. | Merged. |
 | F8 | harness | Stage OC6 again on the new commit; findings 4 and 18 should not come back. | Recorded run. |
-| F9 | all | F1 and F2 ship in 0.2.0-alpha.12; F3 to F7 in the release after it (ADR 0024). The release is David's decision. | Published. |
+| F9 | all | F1 and F2 ship in 0.2.0-alpha.12; F3 to F7 in 0.2.0-alpha.13, the next kernel release after it (ADR 0024: one version for all of Eolent, the next prerelease number, no `.N` fix version since these are features). A breaking change in an alpha is allowed for a `0.x` draft contract and goes in the CHANGELOG (as for ADR 0011), so alpha.12 is the right number for decision 6's ban. When to release is David's decision. | Published. |
 
 ## Risks
 
