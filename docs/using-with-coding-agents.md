@@ -97,6 +97,13 @@ Any agent that reads `AGENTS.md`, runs shell commands or speaks MCP can use the 
 - **It does not publish or deploy.** Agents scaffold and change code on your machine. Deployment, secrets and database changes stay with you.
 - **It makes no promise about speed or cost.** How long a task takes depends on the task, the agent and the model; the project makes no claim about that here.
 
+## Proof runs
+
+Two runs with Claude Code and the Eolent plugin are written up. Each page says what was asked, what was checked, what each person saw, and what the run does not show. Each is one run, not a promise of how often it works. The pages are on the project's website, whose source is the repository [Eolentis-Labs/web](https://github.com/Eolentis-Labs/web) (`site/src/pages/eolent/files-proof/` and `own-records-proof/`), so they can be found there if the site moves.
+
+- [Files on a record, added by an agent](https://eolentislabs.com/eolent/files-proof/): a running contract register gets file attachments from one request.
+- [Own records, built by an agent](https://eolentislabs.com/eolent/own-records-proof/): a contract register in which each department sees only its own contracts, checked by three people in a browser.
+
 ## See also
 
 - [AI-friendliness](ai-friendliness.md): the design behind the agent surface
