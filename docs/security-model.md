@@ -2,7 +2,7 @@
 
 This page states, in one place, the rules the Eolent framework follows about who can see and change what, where each rule is defined, and which test checks it. It is written for a developer who builds on Eolent and for a company's IT reviewer who has to decide whether to allow it.
 
-Read it with the status in mind: Eolent is an alpha, the specification is a draft (`0.1`) and can change until the first release, and **there has been no outside security review**. A rule on this page is one that the [specification](../spec/README.md) requires and the conformance suite checks against a running backend. That is not a promise that a backend has no bugs, and we make no security guarantee. The last section lists what is not covered.
+Read it with the status in mind: Eolent is an alpha, the specification is a draft (`0.1`) and can change until the first release, and **there has been no outside security review**. Every rule on this page is required by the [specification](../spec/README.md). The conformance suite checks many of them against a running backend, but not all: some cannot be seen from outside and are tested in each implementation's own tests, and some are not tested yet. Each section says which tests cover its rule and what is not covered, and the last section collects the gaps. None of this is a promise that a backend has no bugs, and we make no security guarantee. The last section lists what is not covered.
 
 To report a security problem, see [SECURITY.md](../SECURITY.md).
 
