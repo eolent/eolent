@@ -83,6 +83,7 @@ The response is `200` with:
   "tenantId": "0198c4a2-6f1e-7b3a-9c52-3d5e8f1a2b4c",
   "tenantName": "Acme",
   "tenancy": "multi",
+  "userId": "0198c4a2-7a10-7c11-8d34-5b6f9e0a1c2d",
   "permissions": ["Identity.Users", "Identity.Users.Create"],
   "features": { "Identity.TwoFactor": true }
 }
@@ -93,6 +94,7 @@ The response is `200` with:
 | `tenantId` | The resolved tenant |
 | `tenantName` | Optional. The tenant's display name, so that an interface can say which tenant the person is working in. Omitted when the implementation does not know a name (a host whose tenant directory has none); a client MUST NOT require it, and an implementation MUST NOT put anything but the tenant's own name there |
 | `tenancy` | The deployment's tenancy mode, `single` or `multi` ([tenancy contract](tenancy.md) section 2a), so that an interface can hide tenant pickers and host screens in a single-tenant deployment |
+| `userId` | Optional. The caller's own user record in the tenant: the id that `ownerUserId` carries on the records the caller creates ([record access](record-access.md)), so that an interface can tell which rows are the caller's own. Omitted when the caller has no user record in the tenant (a host principal that acts within a tenant); a client MUST NOT require it and MUST NOT treat it as authorisation |
 | `permissions` | Every permission the caller holds in that tenant, including the permissions of the tenant administrator role, so a client tests membership and needs no hierarchy logic. Sorted, without duplicates |
 | `features` | The effective value of every feature declared by the installed modules, by feature name |
 
