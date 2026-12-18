@@ -99,7 +99,7 @@ Any agent that reads `AGENTS.md`, runs shell commands or speaks MCP can use the 
 
 ## Proof runs
 
-Two runs with Claude Code and the Eolent plugin are written up with their transcripts, what each person saw in a browser, what the run found wrong, and what it does not show. Each is one run, not a promise of how often it works. The pages are on the project's website, whose source is the repository [Eolentis-Labs/web](https://github.com/Eolentis-Labs/web) (`site/src/pages/eolent/files-proof/` and `own-records-proof/`), so they can be found there if the site moves.
+Two runs with Claude Code and the Eolent plugin are written up. Each page says what was asked, what was checked, what each person saw, and what the run does not show. Each is one run, not a promise of how often it works. The pages are on the project's website, whose source is the repository [Eolentis-Labs/web](https://github.com/Eolentis-Labs/web) (`site/src/pages/eolent/files-proof/` and `own-records-proof/`), so they can be found there if the site moves.
 
 - [Files on a record, added by an agent](https://eolentislabs.com/eolent/files-proof/): a running contract register gets file attachments from one request.
 - [Own records, built by an agent](https://eolentislabs.com/eolent/own-records-proof/): a contract register in which each department sees only its own contracts, checked by three people in a browser.
