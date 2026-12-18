@@ -212,7 +212,7 @@ The review list of E3: `messageId`, `receivedAt`, `fromAddress`, `subject`, `bod
 
 ### AssignmentCursor
 
-`ruleId` and `lastAssignedUserId`, `lastAssignedAt`, for the round-robin order (RL4). Unique per rule.
+`poolKey` (text(150): `rule:<ruleId>` for an `assign` rule of this module, or `<module>:<name>` for a pool another module names through `NextAssignee`, K1, for example `helpdesk:team:<teamId>`), `userId` and `lastAssignedAt`, for the round-robin order (RL4). Unique `(tenantId, poolKey, userId)`: one row per person and pool, so the next person is the candidate with the oldest `lastAssignedAt` or no row.
 
 ## 4. What the database itself enforces
 
