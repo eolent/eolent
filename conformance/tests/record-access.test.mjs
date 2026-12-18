@@ -11,7 +11,8 @@ import { request, listAll, waitFor } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
 const cfg = loadConfig();
-const ra = cfg.fixtures.recordAccess;
+// A deployment that does not claim the capability has no such fixtures: the category is skipped, never a crash.
+const ra = cfg.fixtures.recordAccess ?? { principals: {}, person: {}, department: {} };
 const who = (key) => `ra.${key}`;
 const userId = (key) => ra.principals[key].userId;
 
