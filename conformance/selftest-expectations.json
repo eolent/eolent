@@ -338,13 +338,28 @@
       "a subscription receives its tenant's events, signed with the secret shown once"
     ],
     "incomingNoVerify": [
+      "a message with a wrong signature is 401 and changes nothing",
       "a wrong signature or an expired timestamp is 401 and changes nothing"
     ],
     "incomingExpiredAccepted": [
       "a wrong signature or an expired timestamp is 401 and changes nothing"
     ],
     "incomingNoIdempotency": [
+      "a message with the right Basic credential is handled once by its message id",
+      "a verified message is handled once, and the same message id again, under a new delivery id, has no second effect",
       "the same event id twice has one effect"
+    ],
+    "inboundMailShapeUnchecked": [
+      "a message that is not a neutral inbound message is refused with 400 and changes nothing"
+    ],
+    "inboundMailAttachmentRefused": [
+      "a message with an attachment whose content is left out is accepted"
+    ],
+    "inboundBasicNoVerify": [
+      "a wrong, a missing and a wrong-user credential are 401 and change nothing"
+    ],
+    "inboundBasicWrongUser": [
+      "a wrong, a missing and a wrong-user credential are 401 and change nothing"
     ],
     "incomingTenantFromBody": [
       "the same event id twice has one effect",

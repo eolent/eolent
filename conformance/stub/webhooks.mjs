@@ -6,9 +6,9 @@
 // Faults (selected with --fault, like the faults of server.mjs):
 //   webhooksCrossTenant, webhooksHostGetsTenantEvents, webhooksBadSignature, webhooksNewIdOnResend,
 //   webhooksPrivateAllowed, webhooksSecretReadable, incomingNoVerify, incomingExpiredAccepted, incomingNoIdempotency,
-//   incomingTenantFromBody
+//   incomingTenantFromBody, inboundMailShapeUnchecked, inboundMailAttachmentRefused, inboundBasicNoVerify, inboundBasicWrongUser
 
-import { randomUUID, randomBytes } from "node:crypto";
+import { randomUUID, randomBytes, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import { sign, verify } from "../lib/webhooks.mjs";
 
@@ -40,6 +40,34 @@ export function incomingRoute(path) {
   return /^\/hooks\/conformance\/([a-z0-9-]+)$/.exec(path)?.[1];
 }
 
+export const INBOUND_BASIC_SECRET = "conformance-stub-inbound-mail-basic-secret-0001";
+
+// The neutral inbound message (spec/mail.md, section 7): an error text, or undefined when it is valid.
+function inboundMailError(d) {
+  const address = (a) => typeof a?.address === "string" && /^[^\s@]+@[^\s@]+$/.test(a.address);
+  if (!d || typeof d !== "object") return "no message";
+  if (typeof d.messageId !== "string" || !d.messageId) return "messageId";
+  if (!address(d.from)) return "from";
+  if (!Array.isArray(d.to) || d.to.length < 1 || !d.to.every(address)) return "to";
+  if (typeof d.subject !== "string") return "subject";
+  if (typeof d.receivedAt !== "string" || Number.isNaN(Date.parse(d.receivedAt))) return "receivedAt";
+  if (!Array.isArray(d.attachments)) return "attachments";
+  for (const a of d.attachments) if (typeof a?.name !== "string" || typeof a.contentType !== "string" || !Number.isInteger(a.size) || a.size < 0) return "attachment";
+  return undefined;
+}
+const basicOk = (header, secret, { acceptAnyUser = false } = {}) => {
+  const m = /^Basic (.+)$/.exec(header ?? "");
+  if (!m) return false;
+  const decoded = Buffer.from(m[1], "base64").toString("utf8");
+  const password = decoded.slice(decoded.indexOf(":") + 1);
+  const want = Buffer.from(`conformance:${secret}`);
+  const got = Buffer.from(acceptAnyUser ? `conformance:${password}` : decoded);
+  // Pad both values to the longer length, so that the comparison always does the same work.
+  const size = Math.max(got.length, want.length);
+  const pad = (b) => Buffer.concat([b, Buffer.alloc(size - b.length)]);
+  return timingSafeEqual(pad(got), pad(want)) && got.length === want.length;
+};
+
 // Private, loopback, link-local and unspecified addresses (IPv4, IPv6 and IPv4-mapped IPv6).
 function isPrivate(host) {
   const h = host.replace(/^\[|\]$/g, "").toLowerCase();
@@ -57,7 +85,7 @@ export function createWebhooks({ fault, allowAddresses = [], createWidget }) {
   const subs = []; // { id, owner (tenant id or null), url, eventTypes, secret, secretSetAt, active }
   const deliveries = []; // { id, subscriptionId, owner, event, webhookId, status, attempts }
   const claimed = new Map(); // incoming: "<segment>|<tenant>|<event id>" -> response
-  const registrations = { alpha: "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10" };
+  const registrations = { alpha: "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10", mail: "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10", "mail-basic": "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10" };
 
   const exempt = (url) => allowAddresses.includes(url.host);
   const subOut = (s, withSecret = false) => ({
@@ -153,9 +181,14 @@ export function createWebhooks({ fault, allowAddresses = [], createWidget }) {
       const unauthorized = () => problem(401, "Eolent.Unauthenticated", "Authentication required");
       if (!tenant) return unauthorized();
       const text = raw.toString("utf8");
-      if (fault !== "incomingNoVerify" && !verify(INCOMING_SECRET, req.headers, text)) return unauthorized();
-      const age = Math.abs(Date.now() / 1000 - Number(req.headers["webhook-timestamp"]));
-      if (fault !== "incomingExpiredAccepted" && fault !== "incomingNoVerify" && !(age <= TOLERANCE_S)) return unauthorized();
+      const basic = segment === "mail-basic";
+      if (basic) {
+        if (fault !== "inboundBasicNoVerify" && !basicOk(req.headers.authorization, INBOUND_BASIC_SECRET, { acceptAnyUser: fault === "inboundBasicWrongUser" })) return unauthorized();
+      } else {
+        if (fault !== "incomingNoVerify" && !verify(INCOMING_SECRET, req.headers, text)) return unauthorized();
+        const age = Math.abs(Date.now() / 1000 - Number(req.headers["webhook-timestamp"]));
+        if (fault !== "incomingExpiredAccepted" && fault !== "incomingNoVerify" && !(age <= TOLERANCE_S)) return unauthorized();
+      }
       let event;
       try {
         event = JSON.parse(text);
@@ -163,11 +196,19 @@ export function createWebhooks({ fault, allowAddresses = [], createWidget }) {
         return problem(400, "Eolent.Validation", "The request is not valid");
       }
       const target = fault === "incomingTenantFromBody" && event?.data?.tenantId ? event.data.tenantId : tenant;
-      const key = `${segment}|${target}|${req.headers["webhook-id"]}`;
+      const mail = segment === "mail" || basic;
+      if (mail && fault !== "inboundMailShapeUnchecked") {
+        const bad = event?.type === "mail.received" ? inboundMailError(event.data) : "type";
+        if (bad) return problem(400, "Eolent.Validation", "The request is not valid");
+        if (fault === "inboundMailAttachmentRefused" && event.data.attachments.some((a) => a.contentBase64 === undefined)) return problem(400, "Eolent.Validation", "The request is not valid");
+      }
+      const eventId = mail ? event?.data?.messageId : req.headers["webhook-id"];
+      const key = `${segment}|${target}|${eventId}`;
       if (claimed.has(key) && fault !== "incomingNoIdempotency") return json(200, claimed.get(key));
       const result = { received: true };
       claimed.set(key, result);
-      if (typeof event?.data?.marker === "string") createWidget(target, event.data.marker);
+      if (mail) createWidget(target, event.data?.subject ?? "");
+      else if (typeof event?.data?.marker === "string") createWidget(target, event.data.marker);
       return json(200, result);
     }
   };

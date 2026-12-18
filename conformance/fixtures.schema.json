@@ -187,7 +187,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "describedResponses", "files", "recordAccess"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -324,6 +324,18 @@
         "path": { "type": "string", "pattern": "^/" },
         "secretEnv": { "description": "The environment variable that holds the endpoint's whsec_ secret, a test value.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
         "effectPath": { "description": "A list path, with {marker} in it, that returns the rows a notification created.", "type": "string", "pattern": "^/api/v1/.*\\{marker\\}" }
+      }
+    },
+    "inboundMail": {
+      "description": "Required when the deployment claims the capability inboundMail (spec/mail.md, section 7; it needs incomingWebhooks, whose secret verifies it). An endpoint provided for the conformance run, registered to tenant A, that receives the neutral inbound message as the data of a Standard Webhooks notification {\"type\": \"mail.received\", \"data\": <message>}. A verified message creates one row, named after the message's subject, that tenant A finds at effectPath with {marker} replaced. With the capability inboundMailBasic, basicPath is a second endpoint for the same registration that is verified by an HTTP Basic credential (user conformance, password from basicSecretEnv) and takes the event id from data.messageId.",
+      "type": "object",
+      "required": ["path", "effectPath"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "pattern": "^/" },
+        "effectPath": { "description": "A list path, with {marker} in it, that returns the rows a message created.", "type": "string", "pattern": "^/api/v1/.*\\{marker\\}" },
+        "basicPath": { "type": "string", "pattern": "^/" },
+        "basicSecretEnv": { "description": "The environment variable that holds the Basic password, a test value.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
       }
     },
     "importedModule": {
