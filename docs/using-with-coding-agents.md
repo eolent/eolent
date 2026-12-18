@@ -2,7 +2,7 @@
 
 How to point a coding agent at an Eolent application, what the project ships for it, and what to check yourself. Eolent is **tool-neutral**: everything below works through files and commands that any agent can read or run. Claude Code is covered in detail because it is the agent the project's authors use; this page does not say that any agent vendor endorses or partners with Eolent.
 
-> **Status: alpha, from the first publication.** The packages and templates are versioned `0.x.y-alpha.N` and published on nuget.org, Maven Central and npm. Read [the stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) before you build something you want to keep.
+> **Status: alpha, from the first publication.** The packages and templates are versioned `0.x.y-alpha.N` and published on [nuget.org](https://www.nuget.org/packages/Eolent.Cli), [Maven Central](https://repo1.maven.org/maven2/com/eolentislabs/eolent/) and [npm](https://www.npmjs.com/package/@eolent/web) (`0.2.0-alpha.12` on all three, checked 2026-12-18). Read [the stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) before you build something you want to keep.
 
 ## What an Eolent application gives an agent
 
