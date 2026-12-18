@@ -4,6 +4,7 @@
 - **Date:** 2026-12-15
 - **Amended:** 2026-12-17 by [ADR 0031](0031-crm-add-on-free-and-commercial-parts.md): one new commercial category (sales automation and forecasting), and mailbox and calendar sync with Microsoft 365 for the CRM add-on leaves the Microsoft 365 integration.
 - **Amended again:** 2026-12-17 by [ADR 0033](0033-own-records-and-group-mapped-departments.md): one new commercial item, sign-in groups mapped to departments for the own-records rule; mapping groups to roles stays free.
+- **Amended again:** 2026-12-18 by [ADR 0036](0036-helpdesk-add-on-free-and-commercial-parts.md): three new commercial categories for the Helpdesk add-on (service contracts, service-level management of tickets, an AI support responder).
 - **Amends:** [ADR 0003](0003-free-and-commercial-boundary.md), and **supersedes** its sentence that the boundary "can only move toward more open-source, not less" (decision 8). The rest of ADR 0003 stays in force.
 
 ## Context
