@@ -1,12 +1,12 @@
 # Security model
 
-This page states, in one place, what the Eolent framework guarantees about who can see and change what, where each rule is defined, and which test checks it. It is written for a developer who builds on Eolent and for a company's IT reviewer who has to decide whether to allow it.
+This page states, in one place, the rules the Eolent framework follows about who can see and change what, where each rule is defined, and which test checks it. It is written for a developer who builds on Eolent and for a company's IT reviewer who has to decide whether to allow it.
 
-Read it with the status in mind: Eolent is an alpha, the specification is a draft (`0.1`) and can change until the first release, and **there has been no outside security review**. A guarantee on this page means: the [specification](../spec/README.md) requires it, and the conformance suite checks it against a running backend. It does not mean that a backend has no bugs. The last section lists what is not covered.
+Read it with the status in mind: Eolent is an alpha, the specification is a draft (`0.1`) and can change until the first release, and **there has been no outside security review**. A rule on this page is one that the [specification](../spec/README.md) requires and the conformance suite checks against a running backend. That is not a promise that a backend has no bugs, and we make no security guarantee. The last section lists what is not covered.
 
 To report a security problem, see [SECURITY.md](../SECURITY.md).
 
-## How the guarantees are tested
+## How the rules are tested
 
 The [conformance suite](../spec/conformance/README.md) is a set of black-box HTTP tests in [`conformance/tests/`](../conformance/tests). It runs against any backend that claims to follow the specification, whatever its language, and sees only what a client sees: requests and answers, and the audit log through its API.
 
@@ -18,7 +18,7 @@ In the sections below, a test is named by its file and its exact name in that fi
 
 ## 1. Tenant isolation
 
-**What it guarantees.** A tenant is an isolated customer space inside one deployment. Every row of tenant-scoped data belongs to exactly one tenant, set when it is created and never changed. Every read, change and delete is confined to the caller's tenant. An identifier that exists only in another tenant gets the same answer as one that does not exist at all, so a caller cannot learn what another tenant holds. The tenant of a request comes from the token; a tenant header or host name that names another tenant is refused, never followed. Code that runs without a request (a job, an event handler) has no tenant until it sets one, and touching tenant-scoped data without one is an error, never a query across all tenants.
+**The rule.** A tenant is an isolated customer space inside one deployment. Every row of tenant-scoped data belongs to exactly one tenant, set when it is created and never changed. Every read, change and delete is confined to the caller's tenant. An identifier that exists only in another tenant gets the same answer as one that does not exist at all, so a caller cannot learn what another tenant holds. The tenant of a request comes from the token; a tenant header or host name that names another tenant is refused, never followed. Code that runs without a request (a job, an event handler) has no tenant until it sets one, and touching tenant-scoped data without one is an error, never a query across all tenants.
 
 **Defined in.** [Tenancy contract](../spec/tenancy.md): section 2 (resolution), section 4 (data isolation, fail closed, bound-tenant entities), section 5 (errors). [Error format](../spec/error-format.md) section 6 (no existence leak across tenants).
 
@@ -37,7 +37,7 @@ In the sections below, a test is named by its file and its exact name in that fi
 
 ## 2. Sign-in: bearer tokens only
 
-**What it guarantees.** The application accepts only bearer tokens: signed JSON Web Tokens from a configured issuer. It checks the signature, the expiry, the issuer and the audience, and refuses a token that fails any of them with `401`. A claim that is present but malformed makes the token invalid. A cookie or another header is never accepted as a credential; a company that signs people in with a cookie puts a proxy in front that exchanges it for a token ([guide](company-sign-in-and-permission-services.md)). There is no credential that lets a caller choose the user it acts as. An access token is sent only to the application's own API, with one stated exception for a token exchange at its issuer.
+**The rule.** The application accepts only bearer tokens: signed JSON Web Tokens from a configured issuer. It checks the signature, the expiry, the issuer and the audience, and refuses a token that fails any of them with `401`. A claim that is present but malformed makes the token invalid. A cookie or another header is never accepted as a credential; a company that signs people in with a cookie puts a proxy in front that exchanges it for a token ([guide](company-sign-in-and-permission-services.md)). There is no credential that lets a caller choose the user it acts as. An access token is sent only to the application's own API, with one stated exception for a token exchange at its issuer.
 
 **Defined in.** [Token contract](../spec/tokens.md): sections 2 and 3 (verification and claims), section 5 (service-to-service calls), section 5a (where a token is sent). [API conventions](../spec/api-conventions.md) section 6.
 
@@ -51,7 +51,7 @@ In the sections below, a test is named by its file and its exact name in that fi
 
 ## 3. Permissions, and host versus tenant scope
 
-**What it guarantees.**
+**The rule.**
 
 - **Tokens carry no permissions.** The server evaluates what a caller may do on every request, from the roles assigned in the application (or from the company's own permission service, where a deployment takes grants from one). A change takes effect within 60 seconds, without a new token.
 - **Exact match, additive grants.** A check for a permission passes only if the caller holds exactly that permission. There are no deny rules. A permission added by an upgrade reaches nobody until it is granted, except the built-in tenant administrator.
@@ -75,7 +75,7 @@ In the sections below, a test is named by its file and its exact name in that fi
 
 ## 4. Own records
 
-**What it guarantees.** An entity can declare that each record belongs to a person or to a department ([ADR 0034](adr/0034-own-records.md)). Then, for a caller who does not hold the entity's `readAll` permission:
+**The rule.** An entity can declare that each record belongs to a person or to a department ([ADR 0034](adr/0034-own-records.md)). Then, for a caller who does not hold the entity's `readAll` permission:
 
 - **A record that is not theirs does not exist for them.** A request for it by identifier (read, change, delete, its files) is `404 Eolent.NotFound`, the same answer as for an identifier that does not exist (rule R1). Lists, counts and totals leave it out (R2).
 - **The owner is set by the server.** For a person, the owner is the caller; it is never taken from the body. For a department, the caller may only name a department they belong to; another department is refused like one that does not exist.
@@ -97,7 +97,7 @@ Two disclosures are accepted on purpose (ADR 0034, decision 7): a visible record
 
 ## 5. Audit log
 
-**What it guarantees.** Every successful change of an audited entity writes an entry with the actor, the tenant, the resource, the changed properties and the trace id of the request. The entry of a change is committed in the same unit of work as the change: a committed change always has its entry, a rolled-back one has none. A refused attempt (a missing permission, a feature that is off, a grant of something not held) writes a `denied` entry, without changing the response. Every request in which a host principal acts within a tenant writes a `tenantSwitch` entry, reads included; if that entry cannot be recorded, the request fails with `503` rather than run unrecorded, and a refused switch is visible to the named tenant. Values of properties whose names end in `password`, `secret`, `token`, `apikey` or `privatekey`, and of properties an entity marks as sensitive, are recorded as `redacted`, never with their value. The log is read-only: no operation creates, changes or deletes an entry, and each tenant sees only its own entries. An agent's entry names the user it acted for.
+**The rule.** Every successful change of an audited entity writes an entry with the actor, the tenant, the resource, the changed properties and the trace id of the request. The entry of a change is committed in the same unit of work as the change: a committed change always has its entry, a rolled-back one has none. A refused attempt (a missing permission, a feature that is off, a grant of something not held) writes a `denied` entry, without changing the response. Every request in which a host principal acts within a tenant writes a `tenantSwitch` entry, reads included; if that entry cannot be recorded, the request fails with `503` rather than run unrecorded, and a refused switch is visible to the named tenant. Values of properties whose names end in `password`, `secret`, `token`, `apikey` or `privatekey`, and of properties an entity marks as sensitive, are recorded as `redacted`, never with their value. The log is read-only: no operation creates, changes or deletes an entry, and each tenant sees only its own entries. An agent's entry names the user it acted for.
 
 **Defined in.** [Audit log contract](../spec/audit.md): section 1 (what is audited, denied entries, rate limit), section 1.1 (how entries are recorded), section 5 (change set and redaction), section 6 (reading), section 7 (integrity and retention).
 
@@ -115,7 +115,7 @@ Two disclosures are accepted on purpose (ADR 0034, decision 7): a visible record
 
 ## 6. Secret settings, and secrets that belong to a record
 
-**What it guarantees.** A secret setting holds a credential an operator sets at run time, such as an outside service's key. No operation returns its value, to any principal: a read returns only `isSet` and `updatedAt`. The value is encrypted by the application before it is stored, with a key ring kept apart from the encrypted values. It never appears in audit entries, events, logs, traces or error responses; its audit entry is `redacted`, with no old or new value. A secret of one tenant is not a secret of another. A secret that belongs to a record (a password per source system) follows the same rules: written, never read, never recorded, encrypted under a purpose bound to its record.
+**The rule.** A secret setting holds a credential an operator sets at run time, such as an outside service's key. No operation returns its value, to any principal: a read returns only `isSet` and `updatedAt`. The value is encrypted by the application before it is stored, with a key ring kept apart from the encrypted values. It never appears in audit entries, events, logs, traces or error responses; its audit entry is `redacted`, with no old or new value. A secret of one tenant is not a secret of another. A secret that belongs to a record (a password per source system) follows the same rules: written, never read, never recorded, encrypted under a purpose bound to its record.
 
 **Defined in.** [Settings contract](../spec/settings.md): section 2 (secret settings), section 2a (secrets that belong to a record), section 4 (conformance). [Audit log contract](../spec/audit.md) section 5. [ADR 0020](adr/0020-secret-settings.md), [ADR 0026](adr/0026-secrets-that-belong-to-a-record.md).
 
@@ -128,7 +128,7 @@ Two disclosures are accepted on purpose (ADR 0034, decision 7): a visible record
 
 ## 7. Calls to outside services and private networks
 
-**What it guarantees.** An operation that calls an outside service never calls an address taken from its request and never forwards the caller's body or headers as they are. A credential set for the whole deployment, or a person's token, is never sent to an address a tenant can set. Every address a tenant or an operator can set is checked: private, loopback, link-local and unspecified addresses are refused, the checked address is pinned for the connection (so a name that resolves differently a second time cannot reach an internal address), and redirects are not followed. A deployment may list private networks that an outgoing client may reach; the list comes from the deployment's configuration only, loopback, link-local and cloud metadata addresses stay refused whatever it says, and webhooks do not use it.
+**The rule.** An operation that calls an outside service never calls an address taken from its request and never forwards the caller's body or headers as they are. A credential set for the whole deployment, or a person's token, is never sent to an address a tenant can set. Every address a tenant or an operator can set is checked: private, loopback, link-local and unspecified addresses are refused, the checked address is pinned for the connection (so a name that resolves differently a second time cannot reach an internal address), and redirects are not followed. A deployment may list private networks that an outgoing client may reach; the list comes from the deployment's configuration only, loopback, link-local and cloud metadata addresses stay refused whatever it says, and webhooks do not use it.
 
 **Defined in.** [API conventions](../spec/api-conventions.md) section 6a. [Event envelope](../spec/events.md) section 9, "Addresses" and "Allowed private networks" (rules N1 to N5). [ADR 0022](adr/0022-calls-to-outside-services.md), [ADR 0025](adr/0025-private-networks-for-outgoing-calls.md).
 
@@ -138,7 +138,7 @@ Two disclosures are accepted on purpose (ADR 0034, decision 7): a visible record
 
 ## 8. Webhooks
 
-**What it guarantees.**
+**The rule.**
 
 - **Out.** A tenant's subscription receives only that tenant's events; a host subscription receives only events with no tenant. Each delivery is signed with [Standard Webhooks](https://www.standardwebhooks.com/) (HMAC-SHA256), with a secret generated by the server, shown once at creation or rotation and stored encrypted like a secret setting. A resent delivery carries the same `webhook-id`, so a receiver can drop duplicates.
 - **In.** An incoming webhook is verified on the raw bytes of the request before its handler runs; a wrong signature, a missing one or a timestamp outside the tolerance (5 minutes by default) is `401` and changes nothing. The same event id twice has one effect. The tenant comes from the endpoint's configuration, never from the body. The body size is limited while it is read.
@@ -154,7 +154,7 @@ Two disclosures are accepted on purpose (ADR 0034, decision 7): a visible record
 
 ## 9. Files on a record
 
-**What it guarantees.** A file is reached only through its record: every operation first finds the record by the record's own rules (tenant, permissions, own records), and a file is found by the record and its identifier together, never by its identifier alone. A record or file the caller cannot see is `404`. The server checks permission and record before it stores any content, enforces a size limit without trusting `Content-Length`, accepts only listed extensions, checks that a PDF or picture really is one, and chooses the media type from the extension, not from the request. A file name is kept as data, without its path, and is never used as a storage key. Content is served as a download with `nosniff`, a `sandbox` content security policy and `no-store`, and only with the bearer token, never with a token or signature in the address. Every opening of content writes an audit entry before the first byte is released.
+**The rule.** A file is reached only through its record: every operation first finds the record by the record's own rules (tenant, permissions, own records), and a file is found by the record and its identifier together, never by its identifier alone. A record or file the caller cannot see is `404`. The server checks permission and record before it stores any content, enforces a size limit without trusting `Content-Length`, accepts only listed extensions, checks that a PDF or picture really is one, and chooses the media type from the extension, not from the request. A file name is kept as data, without its path, and is never used as a storage key. Content is served as a download with `nosniff`, a `sandbox` content security policy and `no-store`, and only with the bearer token, never with a token or signature in the address. Every opening of content writes an audit entry before the first byte is released.
 
 **Defined in.** [Files contract](../spec/files.md): section 1 (F1 to F4), section 2 (adding), section 3 (serving), section 4 (storage), section 7 (audit). [ADR 0029](adr/0029-files-on-a-record.md).
 
@@ -164,7 +164,7 @@ Two disclosures are accepted on purpose (ADR 0034, decision 7): a visible record
 
 ## 10. Error responses
 
-**What it guarantees.** Every error is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details object with a stable `code` and the request's `traceId`. A `500` carries no stack trace, exception message, SQL or file path. A `401` or `403` does not name the missing permission or say why a credential was refused. A resource that exists only in another tenant gets the same answer as one that does not exist. An error answer is not cached, and its `detail` never echoes a secret from the request.
+**The rule.** Every error is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details object with a stable `code` and the request's `traceId`. A `500` carries no stack trace, exception message, SQL or file path. A `401` or `403` does not name the missing permission or say why a credential was refused. A resource that exists only in another tenant gets the same answer as one that does not exist. An error answer is not cached, and its `detail` never echoes a secret from the request.
 
 **Defined in.** [Error format profile](../spec/error-format.md): section 1 (shape), section 6 (safety rules).
 
