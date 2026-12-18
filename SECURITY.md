@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Eolent is in alpha (versions `0.x.y-alpha.N`; the current release is in the release notes of the code repositories). Only the latest alpha is supported, and an alpha may break between versions; the same applies in the code repositories, whose own `SECURITY.md` files say so.
+Eolent is in alpha (versions `0.x.0-alpha.N`, with a fix between two releases as `0.x.0-alpha.N.M`; the current release is in the release notes of the code repositories). Only the latest alpha is supported, and an alpha may break between versions; the same applies in the code repositories, whose own `SECURITY.md` files say so.
 
 ## Reporting a vulnerability
 

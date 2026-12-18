@@ -66,4 +66,4 @@ We do not merge a feature on this list into the open-source repositories. You ar
 
 ## Status
 
-Eolent is in alpha (versions `0.x.y-alpha.N`). No commercial offering exists yet. The one with a date is Oracle Database support, planned for 2027. The auth gateway has no date.
+Eolent is in alpha (versions `0.x.0-alpha.N`). No commercial offering exists yet. The one with a date is Oracle Database support, planned for 2027. The auth gateway has no date.
