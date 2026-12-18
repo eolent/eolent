@@ -346,7 +346,7 @@
     ],
     "incomingNoIdempotency": [
       "a message with the right Basic credential is handled once by its message id",
-      "a verified message is handled once, and the same message id again has no second effect",
+      "a verified message is handled once, and the same message id again, under a new delivery id, has no second effect",
       "the same event id twice has one effect"
     ],
     "inboundMailShapeUnchecked": [

@@ -26,7 +26,7 @@ const message = (subject, extra = {}) => ({
   ...extra
 });
 const body = (data) => JSON.stringify({ type: "mail.received", data });
-const sendSigned = (data, raw = body(data)) => request(cfg, { method: "POST", path: inbound.path, rawBody: raw, headers: signedHeaders(cfg.incomingWebhookSecret, data?.messageId ?? randomUUID(), raw) });
+const sendSigned = (data, raw = body(data)) => request(cfg, { method: "POST", path: inbound.path, rawBody: raw, headers: signedHeaders(cfg.incomingWebhookSecret, randomUUID(), raw) });
 const basic = (password) => ({ authorization: `Basic ${Buffer.from(`conformance:${password}`).toString("base64")}` });
 const sendBasic = (data, headers) => request(cfg, { method: "POST", path: inbound.basicPath, rawBody: body(data), headers });
 const effect = async (subject) => {
@@ -37,7 +37,7 @@ const effect = async (subject) => {
 const ok = (res, what) => assert.ok(res.status >= 200 && res.status < 300, `${what}: ${res.status} ${res.text.slice(0, 200)}`);
 
 describe("inbound mail", { skip: needs(cfg, "cap:inboundMail") }, () => {
-  test("a verified message is handled once, and the same message id again has no second effect", async () => {
+  test("a verified message is handled once, and the same message id again, under a new delivery id, has no second effect", async () => {
     const subject = marker();
     const data = message(subject);
     ok(await sendSigned(data), "the message");

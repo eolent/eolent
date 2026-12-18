@@ -56,12 +56,13 @@ function inboundMailError(d) {
   for (const a of d.attachments) if (typeof a?.name !== "string" || typeof a.contentType !== "string" || !Number.isInteger(a.size) || a.size < 0) return "attachment";
   return undefined;
 }
-const basicOk = (header, secret, user) => {
+const basicOk = (header, secret, { acceptAnyUser = false } = {}) => {
   const m = /^Basic (.+)$/.exec(header ?? "");
   if (!m) return false;
   const decoded = Buffer.from(m[1], "base64").toString("utf8");
-  const want = Buffer.from(`${user}:${secret}`);
-  const got = Buffer.from(user === false ? `false:${decoded.slice(decoded.indexOf(":") + 1)}` : decoded);
+  const password = decoded.slice(decoded.indexOf(":") + 1);
+  const want = Buffer.from(`conformance:${secret}`);
+  const got = Buffer.from(acceptAnyUser ? `conformance:${password}` : decoded);
   return got.length === want.length && timingSafeEqual(got, want);
 };
 
@@ -180,7 +181,7 @@ export function createWebhooks({ fault, allowAddresses = [], createWidget }) {
       const text = raw.toString("utf8");
       const basic = segment === "mail-basic";
       if (basic) {
-        if (fault !== "inboundBasicNoVerify" && !basicOk(req.headers.authorization, INBOUND_BASIC_SECRET, fault === "inboundBasicWrongUser" ? false : "conformance")) return unauthorized();
+        if (fault !== "inboundBasicNoVerify" && !basicOk(req.headers.authorization, INBOUND_BASIC_SECRET, { acceptAnyUser: fault === "inboundBasicWrongUser" })) return unauthorized();
       } else {
         if (fault !== "incomingNoVerify" && !verify(INCOMING_SECRET, req.headers, text)) return unauthorized();
         const age = Math.abs(Date.now() / 1000 - Number(req.headers["webhook-timestamp"]));
@@ -199,7 +200,7 @@ export function createWebhooks({ fault, allowAddresses = [], createWidget }) {
         if (bad) return problem(400, "Eolent.Validation", "The request is not valid");
         if (fault === "inboundMailAttachmentRefused" && event.data.attachments.some((a) => a.contentBase64 === undefined)) return problem(400, "Eolent.Validation", "The request is not valid");
       }
-      const eventId = basic ? event?.data?.messageId : req.headers["webhook-id"];
+      const eventId = mail ? event?.data?.messageId : req.headers["webhook-id"];
       const key = `${segment}|${target}|${eventId}`;
       if (claimed.has(key) && fault !== "incomingNoIdempotency") return json(200, claimed.get(key));
       const result = { received: true };
