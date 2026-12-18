@@ -8,7 +8,7 @@
 //   webhooksPrivateAllowed, webhooksSecretReadable, incomingNoVerify, incomingExpiredAccepted, incomingNoIdempotency,
 //   incomingTenantFromBody, inboundMailShapeUnchecked, inboundMailAttachmentRefused, inboundBasicNoVerify, inboundBasicWrongUser
 
-import { randomUUID, randomBytes, createHmac, timingSafeEqual } from "node:crypto";
+import { randomUUID, randomBytes, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import { sign, verify } from "../lib/webhooks.mjs";
 
@@ -62,9 +62,10 @@ const basicOk = (header, secret, { acceptAnyUser = false } = {}) => {
   const password = decoded.slice(decoded.indexOf(":") + 1);
   const want = Buffer.from(`conformance:${secret}`);
   const got = Buffer.from(acceptAnyUser ? `conformance:${password}` : decoded);
-  // Compare digests, so that the comparison does not depend on the length of either value.
-  const digest = (b) => createHmac("sha256", "inbound-mail-basic").update(b).digest();
-  return timingSafeEqual(digest(got), digest(want));
+  // Pad both values to the longer length, so that the comparison always does the same work.
+  const size = Math.max(got.length, want.length);
+  const pad = (b) => Buffer.concat([b, Buffer.alloc(size - b.length)]);
+  return timingSafeEqual(pad(got), pad(want)) && got.length === want.length;
 };
 
 // Private, loopback, link-local and unspecified addresses (IPv4, IPv6 and IPv4-mapped IPv6).
