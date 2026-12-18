@@ -53,7 +53,7 @@ A support team or an internal service desk needs one place where every question 
 - **T6.** **Merge.** A user with `Helpdesk.Tickets.Merge` merges a ticket into another of the same requester: its messages, time entries and links move to the surviving ticket, the merged ticket becomes `closed` with a link `merged into`, and a message to it is added to the survivor instead of opening a new ticket. A merge is audited and cannot be undone.
 - **T7.** A ticket is never deleted. It is closed, merged, or erased on a data-protection request (D1).
 - **T8.** **Spam.** A ticket can be marked as spam: it becomes `closed`, leaves every view and report, and its sender address can be put on the tenant's **blocked senders** list, from which no new ticket is opened (CH5).
-- **T9.** **A lead becomes a person.** When the CRM publishes `crm.lead.converted`, every ticket whose requester is that lead gets the person (and the company, if it had none) as its requester; the change is kept like a status change.
+- **T9.** **A lead becomes a person.** When the CRM publishes `crm.lead.converted`, every ticket whose requester is that lead, closed ones included, gets the person (and the company, if it had none) as its requester; the change is kept like a status change. This and erasure (D1) are the only changes a `closed` ticket takes.
 
 ### Messages
 
@@ -66,7 +66,7 @@ A support team or an internal service desk needs one place where every question 
 ### Channels
 
 - **CH1.** **E-mail in.** Each team can have one or more **support addresses**. A message to one arrives either through the kernel's inbound mail ([ADR 0035](../adr/0035-inbound-mail.md): an incoming webhook, the neutral message, one provider adapter) on an endpoint of this module, or through an IMAP **mailbox** that this module polls (the job `Helpdesk.Mailboxes.Poll`, with the rules of [CRM](crm.md) E4: TLS, nothing changed on the server, the last position kept per folder, the password a secret that belongs to the record, [ADR 0026](../adr/0026-secrets-that-belong-to-a-record.md)).
-- **CH2.** **Threading.** A message is a reply to a ticket when it carries the ticket's **token** (in the reply-to address or the subject), then when its `In-Reply-To` or `References` headers name a message of the ticket. Otherwise it opens a new ticket for the team of the address. A reply to a `closed` ticket follows T2. The requester is the Parties person or open CRM lead whose normalised address equals the sender's; with none, a CRM lead with source `support` is created through `ICrm.CreateLead`.
+- **CH2.** **Threading.** A message is a reply to a ticket when it carries the ticket's **token** (in the reply-to address or the subject), then when its `In-Reply-To` or `References` headers name a message of the ticket. Otherwise it opens a new ticket for the team of the address. A reply to a `closed` ticket follows T2. The requester is the Parties person or open CRM lead whose normalised address equals the sender's; with none, a CRM lead with source `support` (a code the CRM installs, [CRM](crm.md) OL1) is created through `ICrm.CreateLead`.
 - **CH3.** **E-mail out.** An answer is queued through the kernel's mail sender inside the unit of work ([ADR 0027](../adr/0027-outgoing-email.md)), so a rolled-back change sends nothing. It goes to the requester, with copies to the people the agent adds ([ADR 0032](../adr/0032-mail-copies-and-attachments.md)). The **Reply-To** carries the ticket's token, so the reply comes back to the ticket. Each answer also carries the portal link of PO3.
 - **CH4.** **Loops.** A message with `Auto-Submitted` other than `no`, a `Precedence` of `bulk`, `junk` or `list`, or from an address of the tenant's own support addresses, does not open a ticket and is not answered. More than `Helpdesk.Mail.LoopLimit` messages (default 20) from one address in one hour stop opening tickets from it for an hour, and the tenant administrator is told through the audit log.
 - **CH5.** A message from a **blocked sender** (T8) is dropped and counted, never stored.
@@ -84,7 +84,7 @@ A support team or an internal service desk needs one place where every question 
 
 - **AS1.** **Views.** A support user sees the tickets they may read in **views**: "mine", "my teams' unassigned", "all open", "overdue", "waiting", and views a tenant defines by filters (status, priority, category, team, assignee, tag, due before). A view is a saved filter of the list; the list can be exported through the kit's export.
 - **AS2.** **Assignment rules.** An assignment rule is data a tenant administrator keeps: an order, an on/off switch, a condition on the ticket's fields (channel, support address, category, priority, company, tag) and an action: a **team**, and an **assignee** that is a fixed user, **round-robin over the team's members who are available** (AS3), or a user mapped from a field. The first rule that applies wins. It runs when a ticket is created and when its team changes without an assignee.
-- **AS3.** **Round-robin is the CRM's.** The module asks the CRM for the next person of a team through `ICrm.NextAssignee` ([CRM](crm.md) K1, RL4), passing the team as the pool key and its available members as the candidates; it keeps no round-robin order of its own. A member is available unless they marked themselves away.
+- **AS3.** **Round-robin is the CRM's.** The module asks the CRM for the next person of a team through `ICrm.NextAssignee` ([CRM](crm.md) K1, RL4), passing `team:<teamId>` as the pool name (stored by the CRM as `helpdesk:team:<teamId>`) and the team's available members as the candidates; it keeps no round-robin order of its own. A member is available unless they marked themselves away.
 - **AS4.** **A module may decide instead** through the CRM's extension point `IAssignmentRule`, which is given the ticket as a record of this module.
 - **AS5.** **Collision.** When two agents open the same ticket, each sees that the other is viewing or writing. A public message is refused with `409` if a message arrived since the agent opened the composer, and shown to them first.
 
@@ -111,7 +111,7 @@ A support team or an internal service desk needs one place where every question 
 
 ### Saved replies
 
-- **SR1.** A **saved reply** is a CRM e-mail template ([CRM](crm.md) E2), kept by this module with a team or for everyone, with the merge fields of the CRM and these: `{{ticket.number}}`, `{{ticket.subject}}`, `{{ticket.portalLink}}`, `{{agent.name}}`. The CRM's template rules hold: a fixed set of fields, no code, a field without a value is refused, never sent as a gap.
+- **SR1.** A **saved reply** is a CRM e-mail template ([CRM](crm.md) E2), kept by this module with a team or for everyone, with the merge fields of the CRM and the fields of this module under its prefix: `{{helpdesk.ticketNumber}}`, `{{helpdesk.ticketSubject}}`, `{{helpdesk.portalLink}}`, `{{helpdesk.agentName}}`. The module prepares the message through `ICrm.RenderTemplate` ([CRM](crm.md) E2, K1), passing the values of its own fields. The CRM's template rules hold: a fixed set of fields, no code, a field without a value is refused, never sent as a gap.
 
 ### Teams
 
@@ -150,7 +150,7 @@ A support team or an internal service desk needs one place where every question 
 
 ### Erasure
 
-- **D1.** A user with `Helpdesk.Erase` erases a ticket's personal data on a data-protection request: the subject is replaced by a placeholder, the bodies and attachments of its messages are removed from file storage, the addresses of its participants and the form fields are removed, satisfaction comments are cleared; the number, status, times, team, priority and history stay, so reports hold. An `erased` event is published. Erasure cannot be undone.
+- **D1.** A user with `Helpdesk.Erase` erases a ticket's personal data on a data-protection request: the subject is replaced by a placeholder, the bodies and attachments of its messages are removed from file storage, the addresses of its participants and the values of its form fields (CH6) are removed, satisfaction comments are cleared; the number, status, times, team, priority and history stay, so reports hold. An `erased` event is published. Erasure cannot be undone.
 - **D2.** When Parties publishes `parties.person.erased` or the CRM publishes `crm.lead.erased`, this module erases every ticket of that requester as in D1. A ticket of a company is erased when Parties publishes `parties.company.erased` and the ticket has no requester left.
 - **D3.** Records of a mailbox that is removed and blocked-sender rows are erased with it or on request.
 
@@ -179,7 +179,7 @@ A support team or an internal service desk needs one place where every question 
 
 | Entity | States | Transitions |
 |---|---|---|
-| Ticket | `new`, `open`, `waiting for requester`, `waiting for third party`, `solved`; final: `closed` | as T2; `closed` never changes; a message to a closed ticket opens a new one |
+| Ticket | `new`, `open`, `waiting for requester`, `waiting for third party`, `solved`; final: `closed` | as T2; a `closed` ticket's status, priority, category, team and assignee never change (its requester changes only by T9, its content only by erasure, D1); a message to a closed ticket opens a new one, except a merged ticket, whose messages go to the survivor (T6) |
 | Article | `draft`, `published` | draft → published; published → draft (unpublish); each published version kept |
 | Mailbox | active, failing, removed | as in the CRM (E4 there) |
 | Team | active, inactive | either way |

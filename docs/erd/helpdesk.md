@@ -38,7 +38,7 @@ Nothing in this module has a foreign key to another module, and no other module 
 | `createdAt`, `updatedAt` | timestamp (UTC) | Maintained by the platform |
 | `version` | text | Concurrency token (X1) on every table that users change. `TicketChange`, `TicketMessage`, `MessageParticipant`, `TriggerFiring` and `ArticleVersion` are written once and have none |
 
-Comparison keys (`addressKey`, tag keys, slugs) are computed by the application and stored. **Nothing here is deleted** except `TicketLink` and `TicketTag` rows, a user's own `TimeEntry` (TE1), `TeamMember` rows, a `Mailbox` and what hangs on it (D3), `BlockedSender` rows, and rows removed by erasure (D1, D2).
+Comparison keys (`addressKey`, tag keys, slugs) are computed by the application and stored. **Nothing here is deleted** except `TicketLink` and `TicketTag` rows, a user's own `TimeEntry` (TE1), `TeamMember` rows, a `Mailbox` and what hangs on it (D3), `BlockedSender` rows, `LoopGuard` rows older than a day (removed by the job), and rows removed by erasure (D1, D2).
 
 ## 3. Tables
 
@@ -65,6 +65,7 @@ Comparison keys (`addressKey`, tag keys, slugs) are computed by the application 
 | `entitled` | boolean | no | The answer of `ITicketEntitlement` (R5); default `true` |
 | `serviceLevelName`, `entitlementRef` | text(100) | yes | What the provider answered (R5) |
 | `mergedIntoId` | uuid | yes | Foreign key with the tenant; set by merge (T6) |
+| `formFields` | jsonb / nvarchar(max) | yes | The values of the tenant's own form fields (CH6); cleared by erasure (D1) |
 | `spam` | boolean | no | T8; default false |
 | `lastMessageAt` | timestamp | no | For AS5 and the views |
 | `erasedAt` | timestamp | yes | D1 |
@@ -78,7 +79,7 @@ Checks: `status`, `priority`, `channel` in their sets; `closedAt` not null exact
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `ticketId` | uuid | no | Foreign key with the tenant |
-| `field` | text | no | `status`, `priority`, `team`, `assignee`, `firstResponseDue`, `resolutionDue`, `category` |
+| `field` | text | no | `status`, `priority`, `team`, `assignee`, `firstResponseDue`, `resolutionDue`, `category`, `requester` (T9), `company` |
 | `fromValue`, `toValue` | text(100) | yes | Codes and ids, never personal text |
 | `changedAt` | timestamp | no | |
 | `changedBy` | uuid | yes | The principal; null when a trigger or a provider did it |
@@ -109,7 +110,7 @@ Written once. Index `(tenantId, ticketId, changedAt)` and `(tenantId, field, toV
 
 ### AssignmentRule
 
-`name` (unique per tenant), `sortOrder`, `enabled`, `condition` (json), `teamId`, `assigneeMode` (`fixed`, `roundRobin`, `byField`, `none`), `assigneeId` (for `fixed`), `fieldMap` (json, for `byField`), `disabledReason`. **The round-robin order is not stored here**: it is the CRM's `AssignmentCursor` under the pool key `helpdesk:team:<teamId>` (AS3, [CRM ERD](crm.md)).
+`name` (unique per tenant), `sortOrder`, `enabled`, `condition` (json), `teamId`, `assigneeMode` (`fixed`, `roundRobin`, `byField`, `none`), `assigneeId` (for `fixed`), `fieldMap` (json, for `byField`), `disabledReason`. **The round-robin order is not stored here**: it is the CRM's `AssignmentCursor` under the pool key `helpdesk:team:<teamId>`, which the CRM forms from this module's name and the pool name `team:<teamId>` (AS3, [CRM ERD](crm.md)).
 
 ### Trigger and TriggerFiring
 
