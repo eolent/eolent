@@ -67,7 +67,7 @@ describe("inbound mail", { skip: needs(cfg, "cap:inboundMail") }, () => {
     assert.deepEqual(await effect(subject), [], "a refused message had an effect");
   });
 
-  test("an attachment whose content is left out is kept with its name and size and the message is accepted", async () => {
+  test("a message with an attachment whose content is left out is accepted", async () => {
     const subject = marker();
     const data = message(subject, { attachments: [{ name: "big.pdf", contentType: "application/pdf", size: 31457280 }] });
     ok(await sendSigned(data), "a message with an attachment without content");
