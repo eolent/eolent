@@ -14,6 +14,7 @@ Each PRD has the same parts: purpose and users, the concepts it uses, numbered r
 | [Fiscal registration CZ](fiscal-cz.md) | `fiscal-cz`: contact payments reported to the Czech tax authority (EET 2.0), as a sidecar | Draft |
 | [Approvals](approvals.md) | `approvals`: requests that people approve, steps, deadlines, delegation | Draft |
 | [CRM](crm.md) | `crm`: leads, activities, e-mail, pipelines and opportunities, signals, scoring | Draft |
+| [Helpdesk](helpdesk.md) | `helpdesk`: tickets, channels, the portal, the knowledge base, due times, on top of the CRM | Draft |
 
 ## Tests name the requirement they prove
 
