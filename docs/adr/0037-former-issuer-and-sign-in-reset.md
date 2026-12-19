@@ -17,7 +17,7 @@ The identity module binds a person to the pair (issuer, subject). After a deploy
 4. **The rule is configuration only.** It is never set through the API or a tenant's settings, so no caller of the application can switch it on.
 5. **Same subject is not matched.** A deployment that replaces a proxy and keeps its subjects keeps the issuer string, as the guide says.
 6. **One person can be reset.** `POST /api/v1/users/{userId}/actions/reset-sign-in` takes the person's issuer and subject away and invites them again, with the same id, keeping their roles and naming none in the invitation. It has its own permission `Identity.Users.ResetSignIn`, and it is guarded like a grant: the caller holds every permission the user's roles give; only a tenant administrator may give a new address, because a new address hands over the person; not for oneself, not for the last active administrator, not for a disabled user; an address that another user has is refused. It is audited and publishes an event.
-7. **Two events.** `identity.user.moved` and `identity.user.signInReset`, each with the user's id only; the second says whether the address changed.
+7. **Two events.** `identity.user.moved` and `identity.user.sign-in-reset`, each with the user's id only; the second says whether the address changed.
 8. **Host operators are not moved.** They have no e-mail address. The guide says to create the new operators before the switch.
 
 ## Consequences
