@@ -74,7 +74,7 @@ It can give somebody else's access away, so it is guarded like a grant:
 - an address that another user has is refused (`409`), as when inviting;
 - audited, with the event `identity.user.sign-in-reset`.
 
-The event payload is `{userId, emailChanged}`; `identity.user.moved` carries `{userId}`. Event names are lowercase kebab-case, as the [module schema](../../spec/module.schema.json) requires. The refusals are `409` with the codes `Identity.Users.ResetSelf` (oneself) and `Identity.Users.ResetDisabled` (a disabled user), and the identity module's existing codes for the last active administrator (`Identity.Roles.LastAdministrator`) and a taken address (`Identity.Users.EmailTaken`); a caller who is no administrator and gives a new address gets `403 Eolent.PermissionNotHeld`.
+The event payload is `{userId, emailChanged}`; `identity.user.moved` carries `{userId}`. Event names are lowercase kebab-case, as the [module schema](../../spec/module.schema.json) requires. The refusals are `409` with the codes `Identity.Users.ResetSelf` (oneself) and `Identity.Users.ResetDisabled` (a disabled user), and the codes the two implementations' identity modules already declare for the last active administrator (`Identity.Roles.LastAdministrator`) and a taken address (`Identity.Users.EmailTaken`). `ResetSelf` and `ResetDisabled` are new, and each implementation declares them in its own identity manifest, as it does its other codes (the hub's example manifest is only an illustration and is not changed); a caller who is no administrator and gives a new address gets `403 Eolent.PermissionNotHeld`.
 
 Where roles are managed externally the operation stays available, because it changes no role; the caller still needs every permission the user holds there.
 
