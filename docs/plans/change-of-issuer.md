@@ -50,7 +50,7 @@ The deployment's configuration names the issuer it comes from. Nothing is change
 
 Otherwise the result is the one of today. In particular a disabled user stays disabled and bound to the former issuer. Enabled again before `Until`, they are moved at their next sign-in like everybody; enabled later, they need the reset of section 4. A user who was moved or reset and then disabled needs nothing more than being enabled. So the order of enabling and moving does not matter before `Until`, and somebody bound to a third issuer is refused.
 
-**What moving does.** In one transaction: issuer and subject are replaced, an audit entry is written the way accepting an invitation writes one, and the new event `identity.user.moved` is published (the user's id only). The id, the status, the roles and the display name stay. Two first requests that arrive together are settled like two that accept one invitation: one wins, the other finds the person by the pair.
+**What moving does.** In one transaction: issuer and subject are replaced, the move is audited the way accepting an invitation is (the entries name the old and the new issuer and subject; an implementation may write more than one entry for the one move, all with the same trace id), and the new event `identity.user.moved` is published (the user's id only). The id, the status, the roles and the display name stay. Two first requests that arrive together are settled like two that accept one invitation: one wins, the other finds the person by the pair.
 
 **Start-up checks.** The host refuses to start when `Issuer` or `Until` is missing while the other is set, when `Until` is more than 90 days ahead, when the former issuer is the configured one, or when the issuer of tokens is not verified at all (in Kotlin a key set without `issuer-uri`: without that check the rule could not tell the two issuers apart). When `Until` has passed, the host starts, the rule is off, and a warning says that the setting can go. With no administrator listed it starts with a warning that names the consequence.
 
@@ -97,7 +97,7 @@ While the rule is on, the user representation has `awaitingMove: true` for a use
 3. In a `multi` deployment, create the new host operators (section 5), and check that the new issuer writes `tenant_id`.
 4. Change issuer, audience, the web project's sign-in settings, the group mapping and the former issuer together, and restart.
 5. A listed administrator signs in first and looks at the users.
-6. Reset those who cannot move. Remove the setting when nobody is waiting.
+6. Reset those who cannot move. Remove the setting when nobody active is waiting; a disabled user who has left stays waiting for as long as the setting is on, and that is expected. The marker and the filter exist only while the rule is on, so take the list of disabled users now if you want one; after the setting is gone they stay bound to the former issuer, which no longer signs in, so they stay out, and one who is enabled later needs the reset (section 3).
 
 **Going back.** Set the old issuer again and name the new one as the former. Who has not moved signs in as before; who has moved, moves back by the same rule. A person who was reset is the exception: a reset is not undone by a token of the old issuer, so an administrator resets them once more.
 
@@ -136,7 +136,7 @@ C2 and C3 run in parallel after C1. C4 needs the API of C2.
 
 In both implementations, on their real databases where a race or an index is involved:
 
-- the same person, the new issuer, a verified address: the same id, the same roles, one audit entry, one event;
+- the same person, the new issuer, a verified address: the same id, the same roles, the move audited (one or more entries, one trace id), one event;
 - each of the five conditions broken alone: refused, and nothing written; among them an unverified address, a third issuer, one second after `Until`, an administrator who is not listed, a disabled user;
 - the same address in other letter case or with spaces moves; a former issuer that differs only in a trailing slash does not;
 - a disabled user enabled before `Until` moves, after `Until` is refused until the reset;
