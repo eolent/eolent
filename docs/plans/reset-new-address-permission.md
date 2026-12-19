@@ -1,0 +1,47 @@
+# A permission for giving a new address when resetting a sign-in
+
+Status: Proposed (decided by David, 2026-12-19: a permission, not a flag)
+
+## 1. Why
+
+[ADR 0037](../adr/0037-former-issuer-and-sign-in-reset.md) lets only a tenant administrator give a new e-mail address when resetting one person's sign-in: whoever controls that address then signs in as the person, with their id and history. The users screen has to know whether to show that field, and today it guesses. It shows the field to a caller who holds both `Identity.Roles.Grant` and `Identity.Users.AssignRoles`, and the Kotlin backend uses "holds every tenant permission" as its stand-in for the role. A role made by hand can hold those two permissions without being the administrator, and then the field appears and the server refuses. The access response lists permissions but no role, so a client cannot ask "is the caller the administrator?" directly.
+
+## 2. The change
+
+The new address becomes a permission of its own, so the screen asks the question it already knows how to ask (`usePermission()` on the list in `GET /api/v1/me/access`), and the response gets no new field.
+
+- **The permission** `Identity.Users.ResetSignIn.NewAddress`, declared by the identity module, tenant scope, described as "give a new e-mail address when resetting a sign-in; whoever controls it signs in as that person". It is a separate permission, not a child that a holder of `Identity.Users.ResetSignIn` also passes: the [permission contract](../../spec/permissions.md) section 2 already says a parent does not pass the check for a child and the other way round.
+- **Who holds it by default:** the tenant administrator role, which holds every tenant permission, including one an upgrade adds later. No other role holds it until somebody grants it.
+- **What the server checks:** a reset that carries `email` needs `Identity.Users.ResetSignIn` **and** `Identity.Users.ResetSignIn.NewAddress`. The check "the caller is a user principal who holds the tenant administrator role" is replaced by the permission check. A caller without the new permission who sends `email` gets `403 Eolent.PermissionNotHeld` naming it at `/email`, as the role check answers today.
+- **Giving it:** like every grant it follows [ADR 0011](../adr/0011-grants-within-the-callers-permissions.md): a role can be given the permission only by a caller who holds it, so only an administrator (or somebody an administrator gave it to) can hand it on.
+- **Agents:** an agent acting for a user holds at most the intersection of the user's permissions and what was granted to the agent ([permission contract](../../spec/permissions.md) section 3), so it passes the check only when it was explicitly granted the permission. That keeps the rule of today, where an agent cannot give a new address, unless somebody grants it on purpose.
+- **Host principals:** they pass the check only if their `permissions` list holds it, as for any other permission; the permission is a tenant permission and is not given to host roles by default.
+
+This changes ADR 0037 decision 6 ("only a tenant administrator may give a new address"): the default is unchanged, but a deployment may now give the permission to another role, for example a help-desk role that must be able to move a person to a new address. That is a real widening and the ADR states it: the holder can hand a person over to whoever controls an address. The ADR is amended in step N1.
+
+## 3. Decisions (answered 2026-12-19)
+
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | A flag on the access response, or a new permission? | **A new permission** (this plan). The flag, its name and its values for host principals and agents are dropped |
+| 2 | The name | `Identity.Users.ResetSignIn.NewAddress` (proposal, not yet confirmed) |
+
+## 4. Steps
+
+| Step | Where | Content |
+| --- | --- | --- |
+| N1 | hub | Amend ADR 0037 (decision 6, and the security text of the plan `change-of-issuer`); `spec/permissions.md` section 2 (the reset bullet: the new address needs the permission); the conformance check (the administrator passes with `email`, a role with only `Identity.Users.ResetSignIn` gets `403` naming `/email`, a role that was given the new permission passes, an agent acting for the administrator without the grant gets `403`) |
+| N2 | eolent-dotnet | Declare the permission, replace the role check in `ResetSignInAsync`, tests, `src/Eolent.Identity/AGENTS.md`, changelog, the committed manifest and description files |
+| N3 | eolent-kotlin | The same; the "holds every tenant permission" stand-in goes |
+| N4 | eolent-react | The new-address field is shown with `Identity.Users.ResetSignIn.NewAddress`; the stand-in on the two role permissions goes; the roles screens list the new permission (screenshots may change) |
+
+N2 and N3 run in parallel after N1. N4 needs the description of N2. An upgrade adds a permission, so the upgrade notes of both backends say that the administrator role has it and no other role does.
+
+## 5. Open
+
+- The name above. A shorter `Identity.Users.ResetSignIn.Address` is possible; the long one says what it is for.
+- Whether to also show a warning in the roles screen when somebody grants the permission to a role. Not proposed here.
+
+## 6. Out of scope
+
+Other role-dependent checks, a host administrator permission, and any change to what the reset accepts for callers who hold both permissions.
