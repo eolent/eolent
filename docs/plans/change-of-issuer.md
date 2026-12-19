@@ -142,7 +142,7 @@ In both implementations, on their real databases where a race or an index is inv
 - the same address in two tenants: only the user of the token's tenant moves;
 - an invitation and auto-provisioning work as before while the rule is on;
 - groups: an administrator only through a group, not listed, with a token whose groups no longer give the role: refused, and the role is still there; listed: moved, then the role is taken away by the same token;
-- going back: a moved and an unmoved user both sign in; a reset person is not let in by the old issuer's token after going back;
+- going back: a moved and an unmoved user both sign in; a reset person is let in by the old issuer's token only if it carries the verified address the reset left (they accept the invitation like anybody), and otherwise refused;
 - each start-up check;
 - nobody gets in because no administrator is listed: listing one and restarting is enough; a bootstrap administrator can reset the old one;
 - the reset: a caller who is no administrator and gives a new address, a caller without one permission of the user, oneself, the last active administrator, a taken address, a disabled user; then the person accepts by the new address and has the old roles; the token they had before no longer gets in, unless it carries the verified address the reset left.

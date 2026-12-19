@@ -11,8 +11,8 @@ The identity module binds a person to the pair (issuer, subject). After a deploy
 
 ## Decision
 
-1. **A rule at sign-in, not an operation on everybody.** The deployment's configuration names a former issuer. A user of the tenant is moved to the token's issuer and subject at their own first sign-in when all five conditions of the [token contract](../../spec/tokens.md) section 5b hold: the pair is new, the address is verified and is the user's, the user is active and bound to exactly the former issuer, the time is before the end date, and an administrator is listed.
-2. **Only administrators are listed.** A user who holds the tenant administrator role moves only if their address is in the deployment's list of administrators. Other roles move by the verified address alone; ADR 0011 limits what they can do afterwards. This is accepted.
+1. **A rule at sign-in, not an operation on everybody.** The deployment's configuration names a former issuer. A user of the tenant is moved to the token's issuer and subject at their own first sign-in when all five conditions of the [token contract](../../spec/tokens.md) section 5b hold: the pair is new, the address is verified and is the user's, the user is active and bound to exactly the former issuer, the time is before the end date, and, for a tenant administrator, the address is listed (decision 2).
+2. **Only administrators need a listing.** A user who holds the tenant administrator role moves only if their address is in the deployment's list of administrators. Other roles move by the verified address alone; ADR 0011 limits what they can do afterwards. This is accepted.
 3. **The rule ends.** The end date is at most 90 days ahead, and a deployment with an end date further ahead does not start. A standing rule would be forgotten.
 4. **The rule is configuration only.** It is never set through the API or a tenant's settings, so no caller of the application can switch it on.
 5. **Same subject is not matched.** A deployment that replaces a proxy and keeps its subjects keeps the issuer string, as the guide says.
