@@ -208,7 +208,7 @@ The review list of E3: `messageId`, `receivedAt`, `fromAddress`, `subject`, `bod
 
 `ConsentRecord`: `addressKey`, `purpose` text(50), `basis` (`consent`, `legitimateInterest`, `contract`), `givenAt`, `source` text(100), `withdrawnAt` (null while in force). A withdrawal sets `withdrawnAt`, and a new consent is a new row; rows are never changed otherwise (C1). Index `(tenantId, addressKey, purpose)`. Consent is kept **per address**, not per record, so it needs no link to a lead or person and nothing moves when a lead is converted (L5).
 
-`Suppression`: `addressKey`, `reason` (`unsubscribed`, `bounced`, `complained`, `manual`), `addedAt`, `addedBy`. Unique `(tenantId, addressKey)`. An address in either table is personal data and is removed by erasure (D1, D2). Removing an address from the suppression list is a deletion of the row, allowed with `Crm.Consent.Manage` (C2) and audited.
+`Suppression`: `addressKey`, `reason` (`unsubscribed`, `bounced`, `complained`, `manual`), `addedAt`, `addedBy`. Unique `(tenantId, addressKey)`. An address in `ConsentRecord` is personal data and its rows are deleted by erasure (D1, D2); in `Suppression` it is replaced by a keyed hash (`h:` and the hexadecimal HMAC-SHA-256 of the key, with a per-tenant secret setting never stored in the table) and `addedBy` is cleared, so an erased address stays suppressed and nothing readable or linked to the lead remains (D1, D4). Removing an address from the suppression list is a deletion of the row, allowed with `Crm.Consent.Manage` (C2) and audited.
 
 ### AssignmentCursor
 
