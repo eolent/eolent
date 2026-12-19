@@ -53,6 +53,20 @@ A service that calls the application for a person forwards a token issued for th
 
 An access token of the application is sent only to the application's own API. The one exception is a token exchange ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693)): the application MAY present a person's token as the `subject_token` at the token endpoint of the issuer that issued it (its `iss`, from the deployment's configuration, never from a setting a tenant can change), authenticating with its own client credential, to obtain a token for another service with the person as subject and the application as actor. A frontend, a backend or a proxy MUST NOT send the token to any other address, also not to a service of the same company that trusts the same issuer: a service that needs the person's identity gets a token issued for that service ([ADR 0022](../docs/adr/0022-calls-to-outside-services.md)).
 
+## 5b. A former issuer
+
+When a deployment changes its issuer, an implementation MAY let people keep their user, roles and history ([ADR 0037](../docs/adr/0037-former-issuer-and-sign-in-reset.md), [plan](../docs/plans/change-of-issuer.md)). The deployment's configuration, never an API or a tenant's setting, names the former issuer (the exact `iss` string), an end date and the addresses of administrators. A user of the tenant is moved to the token's issuer and subject only when **all** of these hold:
+
+1. no user of the tenant is bound to the token's issuer and subject;
+2. the token has an address that its issuer marks as verified (`email_verified`), and it is this user's address;
+3. the user is active and bound to exactly the former issuer;
+4. the time is before the end date;
+5. if the user holds the tenant administrator role, the address is in the list of administrators.
+
+Addresses are compared without surrounding spaces and in lower case, otherwise exactly; issuer and subject exactly, character by character. Moving replaces issuer and subject in one transaction, keeps the id, status, roles and name, writes an audit entry and publishes `identity.user.moved`. An implementation that offers this MUST refuse to start when the end date is more than 90 days ahead, when only one of issuer and end date is set, or when the former issuer is the configured one. After the end date the rule is off. Roles from groups are reconciled after the sign-in has found or moved the user, so condition 5 looks at the roles the user had before this token. A person the rule cannot move is reset by an administrator ([permission contract](permissions.md) section 2).
+
+The conformance suite runs against one issuer and does not check this section; both implementations test it themselves.
+
 ## 6. Conformance
 
 The conformance suite checks, against a running backend, that:
