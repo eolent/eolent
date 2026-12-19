@@ -92,7 +92,34 @@ For each person the application asks one question per mapping row (at once, not 
 
 ## 7. Moving from one issuer to another
 
-The identity module binds a person by the pair (issuer, subject). If you replace one issuer with another, for example your own proxy with an identity provider that issues JWTs itself, keep the issuer string the same. Otherwise nobody can sign in: a person whose token has the same verified address as a bound user is refused, and one without a verified address is refused or, with auto-provisioning, becomes a new user without roles. An implementation can move people at their first sign-in with a former issuer ([token contract](../spec/tokens.md) section 5b), and an administrator can reset one person's sign-in; until your implementation offers this, keep the issuer string.
+The identity module binds a person by the pair (issuer, subject). If you replace one issuer with another, for example your own proxy with an identity provider that issues JWTs itself, the new tokens carry other pairs, and nobody can sign in: a person whose token has the same verified address as a bound user is refused, and one without a verified address is refused or, with auto-provisioning, becomes a new user without roles. Administrators are refused as well.
+
+Both implementations (from `0.2.0-alpha.13`) can move people at their first sign-in at the new issuer, by the verified address they had before, and an administrator can reset one person's sign-in. The rule is described in the [token contract](../spec/tokens.md) section 5b and decided in [ADR 0037](adr/0037-former-issuer-and-sign-in-reset.md); this section is the procedure. If you can, **keeping the issuer string** is still the simplest move: for a proxy that is replaced and keeps its subjects nothing changes and nothing needs to be done.
+
+**What the rule does.** A person bound to the former issuer is moved to the new issuer and subject when all five conditions hold: no user of the tenant is bound to the token's issuer and subject yet; the token's address is verified and is this user's; the user is active and bound to exactly the former issuer; the time is before the end date; and, if the user holds the tenant administrator role, the address is on the list of administrators you give. The id, the roles and the name stay. The rule is configuration only, the end date is at most 90 days ahead, and host operators are not moved.
+
+| | `.NET` | Kotlin |
+| --- | --- | --- |
+| Former issuer, exactly the `iss` string people are bound to | `Identity:FormerIssuer:Issuer` | `eolent.identity.sign-in.former-issuer.issuer` |
+| End date | `Identity:FormerIssuer:Until` | `eolent.identity.sign-in.former-issuer.until` |
+| Addresses of the administrators who may move | `Identity:FormerIssuer:Administrators` | `eolent.identity.sign-in.former-issuer.administrators[n]` |
+
+**The steps.**
+
+1. Go through **all** active users and disable everybody who has left, not only those somebody remembers; the last sign-in time (`lastSeenAt`, a column of the users list) helps to find them. The rule cannot know that a person has left, and their address may belong to somebody else now.
+2. Check on a test deployment that the new issuer's tokens carry a verified address (`email_verified`). A provider that does not say so cannot be used with this rule; every person would need a reset with a new address (below).
+3. In a `multi` deployment, create the new host operators first (they are not moved), and check that the new issuer writes `tenant_id`.
+4. Change issuer, audience, the web project's sign-in settings, the group mapping and the former issuer (with its end date and the administrators) together, and restart.
+5. A listed administrator signs in first and looks at the users. The users list shows who is still _awaiting a move_ (`awaitingMove`, also as the filter `filter[awaitingMove]=true`) while the rule is on.
+6. Reset those who cannot move, for example because their address differs at the new issuer. Remove the setting when nobody **active** is waiting. A disabled user who has left stays waiting for as long as the setting is on, and that is expected; the marker and the filter exist only while the rule is on, so take the list of disabled users before you remove the setting if you want one. Afterwards they stay bound to the former issuer, which no longer signs in, and one who is enabled later needs a reset.
+
+**When somebody is refused.** The answer is a plain `401` that says nothing about the reason. The host logs one line for each refused sign-in with a reason code (for example that the user is disabled, that the address is not verified, or which condition of the former-issuer rule failed), with the issuer, the tenant and the user id where there is one, and no address, subject or name. The reasons are listed for operators in the .NET repository (`docs/sign-in-problems.md`) and in the Kotlin repository (`docs/configuration.md`, "Why a sign-in was refused"); the codes are close but not identical on the two stacks.
+
+**The reset of one person** (`POST /api/v1/users/{userId}/actions/reset-sign-in`, permission `Identity.Users.ResetSignIn`, the _Reset sign-in_ button on the users screen). It takes the person's issuer and subject away and invites them again; the person keeps the id and the roles they already hold (the invitation names none), and accepts by a verified address as anybody does. Only a tenant administrator may give a new address, and **whoever controls that address can then sign in as that person**, so give an address only to the person it belongs to. A reset is refused for oneself, for a disabled user (enable them first), for the last active administrator and for an address another user has (all `409`), and for a caller who does not hold the permissions of the person's roles (`403`).
+
+**Going back.** Set the old issuer again and name the new one as the former. Who has not moved signs in as before; who has moved, moves back by the same rule. A person who was reset is the exception: a reset is not undone by a token of the old issuer, so an administrator resets them once more.
+
+**Not covered here.** Two issuers accepted at the same time, linking several accounts to one user, importing a list of old and new subjects, and moving people between tenants. A provider that does not send a verified address needs a reset for every person. Entra is not confirmed to send a verified-address claim yet; check that first (step 2) before you plan a move to or from it.
 
 ## 8. Services that call the application, and why not a shared key (F)
 
