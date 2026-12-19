@@ -97,7 +97,7 @@ While the rule is on, the user representation has `awaitingMove: true` for a use
 3. In a `multi` deployment, create the new host operators (section 5), and check that the new issuer writes `tenant_id`.
 4. Change issuer, audience, the web project's sign-in settings, the group mapping and the former issuer together, and restart.
 5. A listed administrator signs in first and looks at the users.
-6. Reset those who cannot move. Remove the setting when nobody active is waiting; a disabled user who has left stays waiting for as long as the setting is on, and that is expected.
+6. Reset those who cannot move. Remove the setting when nobody active is waiting; a disabled user who has left stays waiting for as long as the setting is on, and that is expected. The marker and the filter exist only while the rule is on, so take the list of disabled users now if you want one; after the setting is gone they stay bound to the former issuer, which no longer signs in, so they stay out, and one who is enabled later needs the reset (section 3).
 
 **Going back.** Set the old issuer again and name the new one as the former. Who has not moved signs in as before; who has moved, moves back by the same rule. A person who was reset is the exception: a reset is not undone by a token of the old issuer, so an administrator resets them once more.
 
