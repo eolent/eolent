@@ -92,7 +92,7 @@ For each person the application asks one question per mapping row (at once, not 
 
 ## 7. Moving from one issuer to another
 
-The identity module binds a person by the pair (issuer, subject). If you replace one issuer with another, for example your own proxy with an identity provider that issues JWTs itself, keep the issuer string the same, or rebind the users to the new issuer once. Otherwise every person signs in as somebody new.
+The identity module binds a person by the pair (issuer, subject). If you replace one issuer with another, for example your own proxy with an identity provider that issues JWTs itself, keep the issuer string the same. Otherwise nobody can sign in: a person whose token has the same verified address as a bound user is refused, and one without a verified address is refused or, with auto-provisioning, becomes a new user without roles. An implementation can move people at their first sign-in with a former issuer ([token contract](../spec/tokens.md) section 5b), and an administrator can reset one person's sign-in; until your implementation offers this, keep the issuer string.
 
 ## 8. Services that call the application, and why not a shared key (F)
 
