@@ -35,10 +35,10 @@
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
           "name": { "type": "string", "minLength": 1 },
           "module": { "description": "The module the add-on extends (in the catalog or in plannedModules), or null when it belongs to the platform.", "type": ["string", "null"] },
-          "package": { "description": "The add-on's package name when it has one, such as crm-pro, otherwise null.", "type": ["string", "null"] },
+          "package": { "description": "The add-on's package name when it has one, such as crm-pro, otherwise null. An add-on with a package extends a module.", "type": ["string", "null"], "pattern": "^[a-z][a-z0-9-]*-pro$" },
           "status": { "const": "planned" },
-          "covers": { "description": "What the add-on covers. Inline Markdown; links relative to docs/.", "type": "string", "minLength": 1 },
-          "staysFree": { "description": "What stays free next to it. Inline Markdown; links relative to docs/.", "type": "string", "minLength": 1 }
+          "covers": { "description": "What the add-on covers. Inline Markdown. Links are absolute (https://github.com/eolent/eolent/blob/main/docs/...), so that a site that renders the text gets working links; the generated table on docs/free-and-commercial.md turns them into relative ones.", "type": "string", "minLength": 1 },
+          "staysFree": { "description": "What stays free next to it. Inline Markdown. Links are absolute (https://github.com/eolent/eolent/blob/main/docs/...), so that a site that renders the text gets working links; the generated table on docs/free-and-commercial.md turns them into relative ones.", "type": "string", "minLength": 1 }
         }
       }
     }
