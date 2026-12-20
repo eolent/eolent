@@ -24,7 +24,7 @@ This changes ADR 0037 decision 6 ("only a tenant administrator may give a new ad
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | A flag on the access response, or a new permission? | **A new permission** (this plan). The flag, its name and its values for host principals and agents are dropped |
-| 2 | The name | `Identity.Users.ResetSignIn.NewAddress` (proposal, not yet confirmed) |
+| 2 | The name | `Identity.Users.ResetSignIn.NewAddress` (confirmed 2026-12-20; the shorter `...ResetSignIn.Address` was considered and not chosen, the long name says what it is for) |
 
 ## 4. Steps
 
@@ -39,7 +39,6 @@ N5 (hub, after N2 and N3 are merged): the conformance cases listed in N1 are add
 
 ## 5. Open
 
-- The name above. A shorter `Identity.Users.ResetSignIn.Address` is possible; the long one says what it is for.
 - Whether to also show a warning in the roles screen when somebody grants the permission to a role. Not proposed here.
 
 ## 6. Out of scope
