@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eolent/eolent/docs/commercial-add-ons.schema.json",
+  "title": "Planned commercial add-ons",
+  "description": "The planned commercial add-ons listed on docs/free-and-commercial.md, and the modules that are planned but not yet in modules/catalog.json. One source for that page's table and for sites that show it.",
+  "type": "object",
+  "required": ["version", "plannedModules", "addOns"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "note": { "type": "string" },
+    "version": { "const": "1" },
+    "plannedModules": {
+      "description": "Modules that are planned and have a requirements document but no release, so they are not in modules/catalog.json. A module leaves this list when it joins the catalog.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "displayName", "summary", "prd"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "displayName": { "type": "string", "minLength": 1 },
+          "summary": { "type": "string", "minLength": 1 },
+          "prd": { "description": "Path of the requirements document, relative to the hub root.", "type": "string" }
+        }
+      }
+    },
+    "addOns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "module", "package", "status", "covers", "staysFree"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "name": { "type": "string", "minLength": 1 },
+          "module": { "description": "The module the add-on extends (in the catalog or in plannedModules), or null when it belongs to the platform.", "type": ["string", "null"] },
+          "package": { "description": "The add-on's package name when it has one, such as crm-pro, otherwise null. An add-on with a package extends a module.", "type": ["string", "null"], "pattern": "^[a-z][a-z0-9-]*-pro$" },
+          "status": { "const": "planned" },
+          "covers": { "description": "What the add-on covers. Inline Markdown. Links are absolute (https://github.com/eolent/eolent/blob/main/docs/...), so that a site that renders the text gets working links; the generated table on docs/free-and-commercial.md turns them into relative ones.", "type": "string", "minLength": 1 },
+          "staysFree": { "description": "What stays free next to it. Inline Markdown. Links are absolute (https://github.com/eolent/eolent/blob/main/docs/...), so that a site that renders the text gets working links; the generated table on docs/free-and-commercial.md turns them into relative ones.", "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}
