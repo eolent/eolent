@@ -127,6 +127,7 @@ Implementations that support several databases run the suite once per supported 
 
 ## Not yet covered
 
+- **Reset: the new address permission.** The cases for `Identity.Users.ResetSignIn.NewAddress` are written in the [plan](../../docs/plans/reset-new-address-permission.md) (section 4) and join the suite in its step N5, after the implementations that declare the permission are released.
 - **Events.** Published events cannot be observed from outside a backend. A conformance event sink, defined with the kernel (D12), is planned; until then the checks in the event specification cannot be run. The audit category does not need it: audit entries are read through the audit log API.
 - The `agent actions` category (H18), the permission hierarchy (exact match is tested only indirectly), the localization of UI labels, and the manifest consistency checks against a running backend (D11).
 - **Keys inside cursors.** The imported-entities category finds the table's key in a cursor only in plain forms (a bare number, base64url of one, or the key column's name); a key that is encoded otherwise or encrypted is not detected.
