@@ -196,22 +196,19 @@ Per repository: put the live checkouts back (the `repository:` and `token:` line
 
 | # | Question | Answer |
 | --- | --- | --- |
-| 1 | How do the three repositories consume each other? | By a pinned commit in a file of the repository (the way eolent-kotlin does); proposed, parity with Kotlin |
+| 1 | How do the three repositories consume each other? | **Decided 2026-12-20:** by a pinned commit in a file of the repository (the way eolent-kotlin does) |
 | 2 | What do the pins point to? | **Decided 2026-12-20:** the sibling's `main` head; the bump pull requests follow `main`, not releases only. **Resting state versus coupled change:** a pin rests on a `main` head. During a coupled change (sections 3.2, 4.1 and 4.4) a pull request's pin may name the sibling pull request's head commit, for as long as that branch exists; that is the one permitted exception. Once the sibling has merged, the bump workflow (or a follow-up commit in the pull request) moves the pin back to a `main` head, which is also the answer when a squash merge leaves the pinned commit off `main` (section 10) |
 | 3 | The bump token | **Decided 2026-12-20:** a GitHub App with contents and pull-request write on the repositories it bumps; the user creates it (section 6) |
 | 4 | The read tokens `EOLENT_DOTNET_READ_TOKEN` and `EOLENT_REACT_READ_TOKEN` and the skip-when-empty steps | **Decided 2026-12-20:** removed; all four repositories are public, so the cross-repository checks run as gates, also for fork pull requests (section 3.1) |
 | 5 | A change that needs both sides at once | **Decided 2026-12-20:** the manual split of section 4.4: an additive first pull request (merge commit), a second that bumps its pin and adapts, an optional third that removes the old form. Branch-name matching is rejected (section 7) |
-| 6 | Who moves a pin | A bump pull request from a scheduled workflow, reviewed and merged by a person (proposed) |
-| 7 | Merge style of a pull request whose head is pinned | Merge commit (proposed) |
-| 8 | Docker pulls | `pull_image`: 3 attempts, 10 s and 30 s before the second and third (proposed) |
-| 9 | A change to a platform operation's description | **Proposal, awaiting the user's confirmation (open question 1):** a pending list in eolent-dotnet's description comparison, section 4.4 |
+| 6 | Who moves a pin | **Decided 2026-12-20:** a bump pull request from a scheduled workflow, reviewed and merged by a person |
+| 7 | Merge style of a pull request whose head is pinned | **Decided 2026-12-20:** merge commit |
+| 8 | Docker pulls | **Decided 2026-12-20:** `pull_image`: 3 attempts, 10 s and 30 s before the second and third |
+| 9 | A change to a platform operation's description | **Decided 2026-12-20 ("go with the defaults"):** a pending list in eolent-dotnet's description comparison (section 4.4 way d), and a first merge with a red check is not acceptable |
 
 ## 13. Open questions
 
-1. **Description changes (proposal, section 3.2 and 4.4).** Every change to a platform operation's description is mutual (eolent-dotnet's `web-template` diffs the host against the kit's `platform.v1.json`; eolent-react's `e2e` diffs its copies against eolent-dotnet's golden files), so the manual split of decision 5 cannot be additive for it. The proposal is a pending list, `build/platform-pending.txt`, read by `build/check-web-template.sh` as eolent-kotlin reads `tools/platform-openapi/pending.txt`: the pull request that changes the description lists the operation ids and is green; eolent-react pins it and refreshes; a third eolent-dotnet pull request bumps `build/react-ref.txt` and removes the ids; a release-gate check requires the list to be empty. Is that acceptable for description-only changes? And for a mutual change that is neither a description change nor splittable additively: is a first merge with a red check acceptable? Default: no. (An alternative, that eolent-react consumes a released sample backend and CLI, would need a published image of `samples/minimal`, which I did not find eolent-dotnet publishing, and would not remove the comparison in eolent-dotnet.)
-2. Names and places of the new ref files: `dotnet-ref.txt` at the root of eolent-react and `build/react-ref.txt` in eolent-dotnet?
-3. Cadence of the bump workflow: daily on weekdays (proposed), or also triggered by a push to the sibling's `main` (the App would need access to the sibling to start it)? Auto-merge of green bumps is not proposed.
-4. The `services: postgres` containers of a job (`postgres:17-alpine`, eolent-dotnet line 500, eolent-react lines 209 and 324) are pulled by the runner before our scripts run, so a wrapper cannot retry them: accept a job re-run, or replace them by a step that pulls with `pull_image` and starts the container?
+None. All four were decided on 2026-12-20 with the answer "go with the defaults": (1) the pending list is accepted for description-only changes, and a first merge with a red check is not acceptable for any change; (2) the ref files are `dotnet-ref.txt` at the root of eolent-react and `build/react-ref.txt` in eolent-dotnet; (3) the bump workflow runs on weekdays and on manual dispatch, with no auto-merge and no push trigger from the sibling; (4) the `services: postgres` containers are not changed: a pull failure is answered by a job re-run.
 
 ## 14. Out of scope
 
