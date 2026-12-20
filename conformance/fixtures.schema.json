@@ -187,7 +187,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -311,6 +311,25 @@
             "outsider": { "$ref": "#/$defs/recordAccessPrincipal" },
             "reader": { "$ref": "#/$defs/recordAccessPrincipal" },
             "auditor": { "$ref": "#/$defs/recordAccessPrincipal" }
+          }
+        }
+      }
+    },
+    "signInReset": {
+      "description": "Required when the deployment claims the capability signInReset (spec/permissions.md section 2, the reset of one person's sign-in; ADR 0037). Two principals of tenant A. The tests make roles, give the delegate roles and take them away at the end, and invite the people they reset.",
+      "type": "object",
+      "required": ["principals"],
+      "additionalProperties": false,
+      "properties": {
+        "emailDomain": { "description": "The domain of the addresses the tests invite and move people to, default conformance.example. An address that the deployment cannot invite is a failure of the run.", "type": "string" },
+        "principals": {
+          "description": "admin is a user of tenant A who holds the tenant administrator role (every tenant permission, from the role: the tests store no grant of one for them). delegate is a user of tenant A with no role at the start; the tests give them roles through the administrator and take them away. Neither is an agent.",
+          "type": "object",
+          "required": ["admin", "delegate"],
+          "additionalProperties": false,
+          "properties": {
+            "admin": { "$ref": "#/$defs/recordAccessPrincipal" },
+            "delegate": { "$ref": "#/$defs/recordAccessPrincipal" }
           }
         }
       }

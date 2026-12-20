@@ -530,5 +530,43 @@
       "a caller who holds readAll sees the record and needs writeAll to change one that is not theirs",
       "a change or a removal of a record the caller cannot see is not found"
     ]
+  },
+  "signInResetFaults": {
+    "nrAdminLacks": [
+      "the tenant administrator resets a person with a new address",
+      "the new address refusal comes before the conflicts of oneself, a disabled person and a taken address"
+    ],
+    "nrRoleGrantIgnored": [
+      "a role that was given the new address permission passes with a new address"
+    ],
+    "nrNotRequired": [
+      "a caller whose role holds only Identity.Users.ResetSignIn is refused a new address at /email and resets without one",
+      "granting the group Identity.Users does not give the new address permission",
+      "the new address refusal comes before the conflicts of oneself, a disabled person and a taken address"
+    ],
+    "nrNoItem": [
+      "a caller whose role holds only Identity.Users.ResetSignIn is refused a new address at /email and resets without one",
+      "granting the group Identity.Users does not give the new address permission",
+      "the new address refusal comes before the conflicts of oneself, a disabled person and a taken address"
+    ],
+    "nrStandsInForOperation": [
+      "a caller without Identity.Users.ResetSignIn is forbidden whatever the body holds, also with the new address permission"
+    ],
+    "nrGroupGives": [
+      "granting the group Identity.Users does not give the new address permission"
+    ],
+    "nrBefore404": [
+      "an unknown person is 404 before the new address refusal",
+      "a permission of the person's roles that the caller lacks is refused before the new address refusal"
+    ],
+    "nrBeforeRoles": [
+      "a permission of the person's roles that the caller lacks is refused before the new address refusal"
+    ],
+    "nrAfterConflicts": [
+      "the new address refusal comes before the conflicts of oneself, a disabled person and a taken address"
+    ],
+    "nrNoSelfCheck": [
+      "the new address refusal comes before the conflicts of oneself, a disabled person and a taken address"
+    ]
   }
 }

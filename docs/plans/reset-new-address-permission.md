@@ -1,6 +1,6 @@
 # A permission for giving a new address when resetting a sign-in
 
-Status: Proposed (decided by David, 2026-12-19: a permission, not a flag). N1 (hub) is in review on 2026-12-20; N2 to N5 are open.
+Status: Proposed (decided by David, 2026-12-19: a permission, not a flag). N1 (hub, #204 and #207), N2 (eolent-dotnet#367), N3 (eolent-kotlin#193) and N4 (eolent-react#232) are merged on 2026-12-20. N5 (the conformance cases in the hub suite) is built and in review; the backends' change of their hub reference is the last step.
 
 ## 1. Why
 
@@ -39,7 +39,7 @@ N5 (hub, after N2 and N3 are merged): the conformance cases listed in N1 are add
 
 ### Conformance cases written in N1, added in N5
 
-These are not in the suite yet, so that it never fails against a released implementation without the permission. Until N5, each implementation carries them as its own tests (N2, N3). The reset is called by a caller with `Identity.Users.ResetSignIn`; the target is a user whose roles the caller holds in full, unless the case says otherwise.
+N5 added them to the suite as the category "sign-in reset" ([`sign-in-reset.test.mjs`](../../conformance/tests/sign-in-reset.test.mjs); see [the suite README](../../spec/conformance/README.md), "Sign-in reset"). The category runs only for a deployment that claims the capability `signInReset`, so the suite never fails against a released implementation without the permission, and a backend runs it when it changes its hub reference. Case 4 (the agent) is in the suite as a skipped test with its reason: the suite has no agent to act as, so each implementation keeps that case in its own tests (N2, N3). The same holds for the administrator without a stored grant after an upgrade, and for the `409` of the last administrator, which the suite cannot reach (see the README). Until now each implementation carried them all as its own tests (N2, N3), and still does. The reset is called by a caller with `Identity.Users.ResetSignIn`; the target is a user whose roles the caller holds in full, unless the case says otherwise.
 
 1. The tenant administrator resets a user with `email` and gets success, also when the administrator was created before an upgrade that added the permission and has no stored grant.
 2. A caller whose role holds only `Identity.Users.ResetSignIn` sends `email` and gets `403 Eolent.PermissionNotHeld` with an item at `/email` naming `Identity.Users.ResetSignIn.NewAddress`; the same caller resets without `email` and succeeds.

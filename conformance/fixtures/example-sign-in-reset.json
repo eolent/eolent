@@ -1,0 +1,44 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "fixturesVersion": "0.1",
+  "tenants": {
+    "a": {
+      "id": "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10"
+    }
+  },
+  "principals": {
+    "tenantA": {
+      "tokenEnv": "EOLENT_TOKEN_TENANT_A"
+    }
+  },
+  "resource": {
+    "collectionPath": "/api/v1/registers",
+    "createBody": {
+      "title": "conformance register"
+    },
+    "updateBody": {
+      "title": "conformance register, changed"
+    },
+    "permission": "Registers.Registers.Create",
+    "sortProperty": "title"
+  },
+  "signInReset": {
+    "emailDomain": "conformance.example",
+    "principals": {
+      "admin": {
+        "tokenEnv": "EOLENT_TOKEN_SR_ADMIN",
+        "userId": "00000000-0000-4000-8000-000000000a01"
+      },
+      "delegate": {
+        "tokenEnv": "EOLENT_TOKEN_SR_DELEGATE",
+        "userId": "00000000-0000-4000-8000-000000000a02"
+      }
+    }
+  },
+  "deployment": {
+    "tenancy": "single",
+    "capabilities": [
+      "signInReset"
+    ]
+  }
+}

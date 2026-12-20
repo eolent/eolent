@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { createStub } from "./stub/server.mjs";
 import { createRecordAccessStub } from "./stub/record-access.mjs";
+import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
 import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
 import { createMailCatcher } from "./mail-catcher/server.mjs";
@@ -183,6 +184,52 @@ for (const [fault, expected] of Object.entries(expectations.recordAccessFaults))
   if (r.code === 0) failures.push(`record access fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`record access fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: record access fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 5. The category "sign-in reset" has a stub of its own (stub/sign-in-reset.mjs) and fixtures of its own, like own
+// records. The correct stub passes it, with one test skipped: the case of an agent cannot be expressed over HTTP.
+function runSignInReset(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-sign-in-reset.json"),
+      EOLENT_TOKEN_TENANT_A: "token-sr-admin",
+      EOLENT_TOKEN_SR_ADMIN: "token-sr-admin",
+      EOLENT_TOKEN_SR_DELEGATE: "token-sr-delegate",
+      EOLENT_GRANTS_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "sign-in-reset.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withSignInReset(fault, fn) {
+  const server = createSignInResetStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const srGood = await withSignInReset(undefined, runSignInReset);
+const srCounts = counts(srGood.out);
+if (srGood.code !== 0 || srCounts.fail !== 0 || srCounts.skipped !== 1) {
+  failures.push(`the correct sign-in reset stub should pass with one test skipped (the agent case), got ${JSON.stringify(srCounts)}:\n${srGood.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct sign-in reset stub passes: ${srCounts.pass} tests, ${srCounts.skipped} skipped`);
+}
+const srGoodNames = new Set([...srGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.signInResetFaults)) {
+  for (const title of expected) if (!srGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withSignInReset(fault, runSignInReset);
+  const failed = failedTests(r.out).filter((n) => n !== "sign-in reset" && n !== "the order of the refusals");
+  if (r.code === 0) failures.push(`sign-in reset fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`sign-in reset fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: sign-in reset fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {
