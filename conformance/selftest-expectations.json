@@ -567,6 +567,10 @@
     ],
     "nrNoSelfCheck": [
       "the new address refusal comes before the conflicts of oneself, a disabled person and a taken address"
+    ],
+    "nrAddressNotStored": [
+      "the tenant administrator resets a person with a new address",
+      "a role that was given the new address permission passes with a new address"
     ]
   }
 }

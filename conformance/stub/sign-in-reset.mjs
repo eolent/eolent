@@ -10,7 +10,7 @@
 //
 // Faults (each breaks one rule; selftest-expectations.json says which tests must fail):
 //   nrAdminLacks, nrRoleGrantIgnored, nrNotRequired, nrNoItem, nrStandsInForOperation, nrGroupGives,
-//   nrBefore404, nrBeforeRoles, nrAfterConflicts, nrNoSelfCheck
+//   nrBefore404, nrBeforeRoles, nrAfterConflicts, nrNoSelfCheck, nrAddressNotStored
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes } from "node:crypto";
@@ -201,8 +201,8 @@ export function createSignInResetStub({ fault } = {}) {
         user.issuer = null;
         user.subject = null;
         user.status = "invited";
-        if (target !== undefined) user.email = target;
-        return json(200, view(user));
+        if (target !== undefined && fault !== "nrAddressNotStored") user.email = target;
+        return json(200, fault === "nrAddressNotStored" && target !== undefined ? { ...view(user), email: target } : view(user));
       }
     });
   });

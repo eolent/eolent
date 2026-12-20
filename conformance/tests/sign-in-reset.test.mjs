@@ -83,10 +83,14 @@ function assertNewAddressRefused(res) {
   assert.ok(String(item.detail).includes(NEW_ADDRESS), `the item does not name ${NEW_ADDRESS}: ${JSON.stringify(item)}`);
 }
 
+// The reset answers 200 for the same person, and the person read back by the administrator has the new address (the
+// answer is not trusted: a reset that answers 200 and stores nothing must fail).
 async function assertMoved(res, person, address) {
   const user = await ok(res, 200, "the reset");
   assert.equal(user.id, person.id, "the same person");
-  if (user.email !== undefined) assert.equal(user.email.toLowerCase(), address.toLowerCase());
+  const stored = await ok(await admin("GET", `/api/v1/users/${person.id}`), 200, "reading the person back");
+  assert.equal(stored.id, person.id);
+  assert.equal(String(stored.email).toLowerCase(), address.toLowerCase(), "the stored address is the new one");
 }
 
 describe("sign-in reset", { skip: needs(cfg, "cap:signInReset") }, () => {
