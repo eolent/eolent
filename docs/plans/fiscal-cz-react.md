@@ -1,0 +1,51 @@
+# Plan: the fiscal-cz screens for React
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decides:** what `eolent-fiscal-cz-react` (`@eolent/fiscal-cz`) contains, how it is built, what the sidecar must give it first, and in which order the pull requests come. The requirements are those of the [fiscal-cz PRD](../prd/fiscal-cz.md) (A1 to A4, C1 to C4, permissions of section 6); this plan adds none.
+
+## Where it lives and how it is built
+
+- A public repository, `eolent/eolent-fiscal-cz-react`, with one package `packages/fiscal-cz` (`@eolent/fiscal-cz`). Its layout is that of the other add-on screen repositories (`eolent-party-checks-react`, `eolent-rates-react`): pnpm workspace, vitest with jsdom, generated API types, a README whose `## API` section lists every export (checked by `tests/readme-coverage.test.ts`), a CHANGELOG with an `Unreleased` section, DCO, CI, `.reviewbot.yaml` and the release workflow with the trademark gate.
+- It is released with the sidecar at the same version ([ADR 0024](../adr/0024-one-version-for-all-of-eolent.md)). The kit packages (`@eolent/api-client`, `core`, `shell`, `ui`) are peer dependencies of one minor.
+- The screens draw only with the `@eolent/ui` contract and the shell's `ListPage`, `DataGrid`, `RecordSection`, `ProblemAlert` and `useChange`. No runtime dependency is added.
+- The package exports `fiscalCzModule()` (routes and menu, with the permissions of the sidecar manifest), `createFiscalCzClient`, `FiscalCzClientProvider`, `useClient`, `MissingClientError`, `fiscalCzMessages` (English and Czech, every key starting `fiscal-cz.`), the pages and the response types.
+- A test of a PRD requirement names it in its title, so the hub's requirements check covers the screens.
+
+## What the sidecar must give first
+
+The React types are generated from a golden OpenAPI description, `openapi/fiscal-cz.v1.json`, kept in the .NET repository. The sidecar has none yet, so the first change is there:
+
+1. A test host that serves the module's description, a golden file CI keeps equal to it, and, where the description is thin, `Accepts<T>` and `Produces<T>` on the endpoints so the generated types are real. The webhook route stays out of the description.
+2. Non-secret properties the screens need, if the API lacks them: the certificate's expiry and whether its common name matches the taxpayer's EIČ (C1, C4); the `late` and overdue marks and the attempts on the sale (A1). The certificate file and its password are never among them (C3).
+
+## Screens
+
+| Route | Menu | Permission | Content |
+|---|---|---|---|
+| `/fiscal-cz/sales` | to be set when the module is registered in an application | `FiscalCz.Sales.Read` | Grid of sales: number, time, amounts, taxpayer, state, the `late` and overdue marks, POK. Filters in the address: taxpayer, state, date range. Load more by cursor (A1). |
+| `/fiscal-cz/sales/:id` | none | `FiscalCz.Sales.Read` | A `RecordSection`: the six values, POK, environment, warnings, error code and text, and the attempts as a related part (time, uuid, outcome, warnings). _Resend_ is offered only for a `rejected` sale to a caller with `FiscalCz.Sales.Resend`, sends one request however often it is pressed, and explains a refusal (A2). |
+| `/fiscal-cz/sales/new` | create menu | `FiscalCz.Sales.Register` | A form for a direct registration. One `Idempotency-Key` per intention, kept for a retry and renewed after a success. It shows the POK when the answer carries it and "accepted, being sent" otherwise (A3). |
+| `/fiscal-cz/taxpayers`, `/fiscal-cz/taxpayers/:id` | administration | `FiscalCz.Settings.Manage` | Taxpayers and their detail: EIČ, environment, enabled flag, authorising taxpayer, response-time limit. Units and points of sale are related parts; a unit number that breaks the authority's soft rule shows its warning and is never refused. Enabling is refused until a connection test has passed, and the screen says why (C1, C2, A4). |
+| certificate part of the taxpayer | | `FiscalCz.Settings.Manage` | **Write-only** (C3): it shows whether a certificate is installed, until when it is valid and whether its common name matches, never the file or the password. The upload dialog has a password field (`autocomplete="new-password"`) that starts empty each time and lives only in the open dialog; _Remove_ asks first. The tests type a marker and check that no text, attribute, field value, address or storage holds it after the save, as the kit's settings screens do. |
+| test button of the taxpayer | | `FiscalCz.Settings.Manage` | Calls `POST /taxpayers/{id}/test` and shows "works" or the reason. The label says that nothing is registered (A4). |
+
+A control or route whose permission the caller does not hold is not shown.
+
+## Not in this plan
+
+- A POK badge on payment and invoice screens: it needs an extension slot in the kit (open point of the PRD, section 13).
+- Printing the POK on a receipt (out of scope in the PRD).
+- A status banner for sales stuck unsent or a certificate near expiry: today they are events only. A banner needs an operation that reports them, which is a separate PRD change.
+- A browser test against a running host: it needs a host application with the Jobs module, a persistent key ring and migrations. Until then the screens are tested with a fake client.
+
+## Order of the pull requests
+
+1. `eolent-fiscal-cz-dotnet`: the golden description and any missing non-secret properties.
+2. `eolent-fiscal-cz-react`: the repository from the party-checks layout: client, provider, messages, module, empty pages, CI green.
+3. Sales list and detail with _Resend_.
+4. Taxpayers, units, points of sale, the certificate part and the test button.
+5. The direct registration form.
+6. When released, the catalog entry of the package.
+
+Each is a small pull request, merged when CI is green and ReviewBot has no finding.
