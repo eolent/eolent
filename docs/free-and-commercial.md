@@ -27,7 +27,9 @@ Eolentis Labs may offer the following separately:
 
 ### Planned commercial add-ons
 
-All of these are planned; none is offered yet. This list is complete: a feature that is not on it is not reserved.
+All of these are planned; none is offered yet. This list is complete: a feature that is not on it is not reserved. The table is generated from [commercial-add-ons.json](commercial-add-ons.json), which sites that show the list read too.
+
+<!-- commercial-add-ons:start (generated from commercial-add-ons.json; do not edit by hand) -->
 
 | Planned add-on | What it covers | What stays free next to it |
 |---|---|---|
@@ -46,6 +48,8 @@ All of these are planned; none is offered yet. This list is complete: a feature 
 | **Helpdesk AI support responder (`helpdesk-pro`)** | Answers grounded in the knowledge base and linked records, an allow-list of actions per tenant, budgets, kept transcripts, handover to a person with a summary | Article suggestions by text match, and the extension point `ITicketResponder`, behind which anyone may put their own responder |
 | **Advanced agent governance and usage metering** | Governance and metering of agents beyond the basic agent runtime | The basic agent runtime listed above |
 | **Oracle Database support** | Oracle as a database, planned for 2027 | The databases supported today: PostgreSQL, SQL Server and MySQL; which one on which backend is in [architecture](architecture.md) |
+
+<!-- commercial-add-ons:end -->
 
 ## Contributing a feature on this list
 
