@@ -13,6 +13,8 @@ The problem this removes: a change that must land in two repositories fails the 
 
 ## 2. What the workflows do today
 
+The file and line numbers below were checked on 2026-12-20 against `origin/main` of eolent-dotnet at `60cfec64`, eolent-react at `0151050` and eolent-kotlin at `5a4ff1bb`; a later commit can move them.
+
 Read from `origin/main` of each repository on 2026-12-20.
 
 ### 2.1 eolent-dotnet and eolent-react: live checkouts of the other's default branch
@@ -21,8 +23,8 @@ Read from `origin/main` of each repository on 2026-12-20.
 | --- | --- | --- | --- | --- |
 | eolent-dotnet | `web-template` (319) | `eolent/eolent-react` into `eolent-react` | none, so the default branch | `EOLENT_REACT_READ_TOKEN` |
 | eolent-react | `web` (97) | `eolent/eolent-dotnet` into `eolent-dotnet` | none | `EOLENT_DOTNET_READ_TOKEN` |
-| eolent-react | `e2e` (238) | `eolent/eolent-dotnet` | none | `EOLENT_DOTNET_READ_TOKEN` |
-| eolent-react | `screenshots` (351) | `eolent/eolent-dotnet` | none | `EOLENT_DOTNET_READ_TOKEN` |
+| eolent-react | `e2e` (240) | `eolent/eolent-dotnet` | none | `EOLENT_DOTNET_READ_TOKEN` |
+| eolent-react | `screenshots` (355) | `eolent/eolent-dotnet` | none | `EOLENT_DOTNET_READ_TOKEN` |
 
 Each of these jobs first checks that the secret is set and runs every later step only then; without it (a fork, or no secret) the job passes without running and warns that it is not a gate. `gh repo view` reports all four repositories as public on 2026-12-20, so the tokens and the skip are not needed (decision 4).
 
@@ -30,13 +32,13 @@ What each direction takes from the other:
 
 - **eolent-react reads from eolent-dotnet** (a source tree that is built and run):
   - `web`: builds eolent-dotnet (`dotnet build`, so its CLI and templates), starts its reference identity provider (`deploy/reference-idp/up.sh`, `bootstrap.sh`), runs `build/check-web-template.sh` and `build/check-compose.sh` against the kit packed from this repository.
-  - `e2e` and `screenshots`: build and **run** the sample backend `samples/minimal/Eolent.Samples.Minimal` on PostgreSQL and drive it from Playwright. `e2e` also diffs `packages/api-client/openapi/v1.json` and `apps/sample/openapi/bench.v1.json` of this repository against eolent-dotnet's golden files `samples/minimal/openapi.v1.json` and `openapi.bench.v1.json` (lines 285 and 286). `platform.v1.json` is not compared here; it is generated from the description by `pnpm api:generate`.
+  - `e2e` and `screenshots`: build and **run** the sample backend `samples/minimal/Eolent.Samples.Minimal` on PostgreSQL and drive it from Playwright. `e2e` also diffs `packages/api-client/openapi/v1.json` and `apps/sample/openapi/bench.v1.json` of this repository against eolent-dotnet's golden files `samples/minimal/openapi.v1.json` and `openapi.bench.v1.json` (lines 289 and 290). `platform.v1.json` is not compared here; it is generated from the description by `pnpm api:generate`.
 - **eolent-dotnet reads from eolent-react** (the kit as packages): `web-template` runs `pnpm check:packages` in eolent-react, which packs the `@eolent/*` tarballs, and `build/check-web-template.sh` generates an application whose web project is type-checked, tested and built against them. **It also compares descriptions:** the script (lines 106 to 129) extracts `package/openapi/platform.v1.json` from the packed `api-client` tarball (the kit's description of the platform operations), takes the platform operations of the generated host's `web/openapi/v1.json` (paths of the identity, tenants and audit modules and the `Problem` schema), sorts both with `jq -S` and runs `diff -u kit host`; any difference fails the job ("the platform operations of the host are not the ones the kit's screens were written for"). So **a change to the text or shape of a platform operation in eolent-dotnet fails `web-template` until eolent-react's committed `platform.v1.json` has the same change**, and eolent-react's `e2e` fails until its copies equal eolent-dotnet's golden files: each side compares against a copy that lives in the other (this was the cause on eolent-dotnet#367, where the removed lines were the old text of `identityUsersResetSignIn` and the added lines the host's new text).
 
 ### 2.2 eolent-kotlin: pinned commits
 
 - `react-ref.txt`, `dotnet-ref.txt`, `hub-ref.txt` at the root: one 40-character commit each (a trailing newline). Every use first strips whitespace and refuses anything that is not 40 hexadecimal characters.
-- The fetch is `git init -q react; git -C react fetch -q --depth 1 https://github.com/eolent/eolent-react.git "$ref"; git -C react checkout -q FETCH_HEAD` (`ci.yml` lines 395 and 684 for react, 753 and 790 for dotnet): by commit, over https, with no token.
+- The fetch is `git init -q react; git -C react fetch -q --depth 1 https://github.com/eolent/eolent-react.git "$ref"; git -C react checkout -q FETCH_HEAD` (the `git fetch` lines of `ci.yml`: 400 and 689 for react, 758 and 795 for dotnet): by commit, over https, with no token.
 - What is read: eolent-react's packed kit and sources for the web project jobs, its own browser tests for the `web sample` job, `packages/api-client/openapi/platform.v1.json` (by `curl` from `raw.githubusercontent.com` at the commit, line 927) for `tools/platform-openapi/compare.mjs`, and eolent-dotnet's `deploy/reference-idp` for the reference identity provider jobs.
 - The pins move by hand in a pull request, mostly to release commits (`git log` of `react-ref.txt`: "Pin eolent-react at the alpha.13 release commit") or to a fix that Kotlin needs (the commit that fixes the generated owned-record test).
 - eolent-dotnet pins only the hub: `build/hub-ref.txt` and `HUB_REF` at line 496 of its `ci.yml`.
@@ -105,6 +107,16 @@ Unchanged: `react-ref.txt` to the head commit of the react pull request (for exa
 
 **Any other mutual change:** split it so that the first pull request, in the repository whose code the other needs, is additive (the old form stays), is green with the other repository's current pin, and is merged with a merge commit; the second pull request bumps its pin to that merged commit and adapts; a third removes the old form after a further bump. A mutual change that cannot be split additively has no green path before merge under pins (section 3.2, open question 1).
 
+### 4.5 The release gate for the pending list
+
+The list must not ship non-empty. In eolent-dotnet (step C3):
+
+- **The script:** `build/check-platform-pending.sh` exits non-zero when `build/platform-pending.txt` holds any line other than blank lines and `#` comments, and prints the ids it found. It has a `--self-test` mode over a small table of cases, like `build/check-release-version.sh`.
+- **Where it runs on every pull request:** the `build` job of `.github/workflows/ci.yml` already has a step "The release gate refuses what it should, and the release workflow calls it" (line 36) that runs `build/check-release-version.sh --self-test` and checks, with `awk`, that `release.yml` calls the trademark gate in the `pack` job before the pack step and that the `pack` job has no `if:`, `continue-on-error:`, `defaults:`, `shell:` or `working-directory:`. C3 extends that step to run `build/check-platform-pending.sh --self-test` and to require, the same way, that `release.yml` calls `build/check-platform-pending.sh` in the `pack` job before `dotnet pack`.
+- **Where it blocks a release:** `release.yml`, job `pack` ("pack and check", runs on every `v*` tag and on `workflow_dispatch`): a new step "The pending list is empty" with `run: build/check-platform-pending.sh`, directly after "The trademark gate" and before `dotnet restore`. The publish job needs `pack`, so a non-empty list stops the packing and the publication. The check is not conditional and has no `continue-on-error:`.
+
+A pending list that is non-empty on `main` is allowed, because it is how a description change gets its green path; only a tag cannot be released from it.
+
 ## 5. Docker Hub pull retries
 
 A `docker pull` that exits non-zero is tried up to 3 times, with 10 s and 30 s before the second and third attempt, and each failed attempt is printed. The wrapper does not tell a 502 from a missing tag, so a pull that can never succeed costs about 40 s more before it fails, and then fails as before.
@@ -119,12 +131,13 @@ eolent-kotlin already has `tools/cli/retry.sh` (`retry <command>`, 3 attempts, `
 | eolent-dotnet | `build/check-deployment-image.sh` (68 build, 73 and 120 `docker run`); `build/check-reference-idp-e2e.sh` line 62; `build/check-security-probes.sh` line 73; `build/web-browser/run.sh` line 51; `build/check-compose.sh` line 127 and `build/check-backup-restore.sh` line 73 (`compose up -d --build`); the scripts of `deploy/reference-idp` (`lib.sh` line 142, `check.sh` line 98) |
 | eolent-react | `scripts/e2e-screenshots.sh` line 14 (`docker run` of the Playwright image) |
 
-**Not covered by a wrapper:** the `services:` containers of a job (`postgres:17-alpine` in eolent-dotnet at line 500 and in eolent-react at lines 207 and 320) are pulled by the Actions runner before the first step, where no script of ours runs. A failure there stays a failure of the job; re-running the job is the answer until it is decided otherwise (open question 4).
+**Not covered by a wrapper:** the `services:` containers of a job (`postgres:17-alpine` in eolent-dotnet at line 500 and in eolent-react at lines 209 and 324) are pulled by the Actions runner before the first step, where no script of ours runs. A failure there stays a failure of the job; re-running the job is the answer until it is decided otherwise (open question 4).
 
 ## 6. The bump workflow
 
 Proposal, per repository (`.github/workflows/bump-refs.yml`):
 
+- **Triggers (only these):** `schedule` and `workflow_dispatch`, and both run the workflow file of the **default branch**. The workflow has no `pull_request`, `pull_request_target`, `push` or any other event, and none that a fork can cause. A fork pull request therefore cannot start it, and it cannot read the App key: the key is a repository secret, repository secrets are not passed to workflows started by a fork pull request, and a scheduled or dispatched run is not controlled by a fork's code. The workflow runs no code from a pull request and the bump pull requests it opens are checked by the normal CI like any other.
 - **What it does:** for each sibling ref file of the repository (react: `dotnet-ref.txt`; dotnet: `build/react-ref.txt`; kotlin: `react-ref.txt` and `dotnet-ref.txt`), reads the sibling's default-branch head with `git ls-remote https://github.com/eolent/<sibling>.git refs/heads/main`. If it differs from the file, it commits the new commit to a branch `bump/<sibling>-ref` (a new commit on top when the branch exists, never a force push) and opens or updates one pull request titled "Bump the eolent-<sibling> pin to <short sha>", listing the sibling's commits since the old pin (`git log old..new` from a fetch of the sibling).
 - **Cadence:** on a schedule, once a weekday morning, and `workflow_dispatch`. A push-triggered bump from the sibling's `main` would need a token in the sibling that can call this repository (open question 3), so it is not in the first version.
 - **Token (decided):** a pull request made with the default `GITHUB_TOKEN` does not start the CI workflows, so the pull request would sit without checks. The workflow uses a **GitHub App** that the user creates. Permissions: **Contents: read and write** and **Pull requests: read and write** (Metadata: read, which is automatic), nothing else, installed only on the repositories that bump (eolent-react, eolent-dotnet, eolent-kotlin). Where it lives: each of those repositories holds an Actions **variable** `BUMP_APP_ID` and an Actions **secret** `BUMP_APP_PRIVATE_KEY`; the workflow's first step creates an installation token with the `actions/create-github-app-token` action and uses it to push the branch and open the pull request. No value appears in the repository, the plan or any log. The bump reads the sibling over public https and needs no token for that.
@@ -145,7 +158,7 @@ Each step is one small pull request.
 | --- | --- | --- |
 | C1 | hub | This plan (docs only) |
 | C2 | eolent-react | `dotnet-ref.txt` and the three checkouts of eolent-dotnet by commit (the token steps and the "not a gate" path go away); the pin starts at the current head of eolent-dotnet's `main`; the golden-file diff of `e2e` runs against that commit |
-| C3 | eolent-dotnet | `build/react-ref.txt` and the checkout in `web-template` by commit; `build/platform-pending.txt` read by `build/check-web-template.sh`, and a release-gate check that it is empty |
+| C3 | eolent-dotnet | `build/react-ref.txt` and the checkout in `web-template` by commit; `build/platform-pending.txt` read by `build/check-web-template.sh`, and the release gate that keeps it empty (section 4.5) |
 | C4 | eolent-react, eolent-dotnet, eolent-kotlin | `pin-on-main` job and `bump-refs.yml` (the App, its variable and secret first); one pull request per repository |
 | C5 | eolent-dotnet, eolent-react | `retry.sh` and `pull_image` in the scripts of section 5 (one pull request per repository) |
 | C6 | eolent-kotlin | `pull_image` in `tools/cli/retry.sh` and its callers |
@@ -195,7 +208,7 @@ Per repository: put the live checkouts back (the `repository:` and `token:` line
 1. **Description changes (proposal, section 3.2 and 4.4).** Every change to a platform operation's description is mutual (eolent-dotnet's `web-template` diffs the host against the kit's `platform.v1.json`; eolent-react's `e2e` diffs its copies against eolent-dotnet's golden files), so the manual split of decision 5 cannot be additive for it. The proposal is a pending list, `build/platform-pending.txt`, read by `build/check-web-template.sh` as eolent-kotlin reads `tools/platform-openapi/pending.txt`: the pull request that changes the description lists the operation ids and is green; eolent-react pins it and refreshes; a third eolent-dotnet pull request bumps `build/react-ref.txt` and removes the ids; a release-gate check requires the list to be empty. Is that acceptable for description-only changes? And for a mutual change that is neither a description change nor splittable additively: is a first merge with a red check acceptable? Default: no. (An alternative, that eolent-react consumes a released sample backend and CLI, would need a published image of `samples/minimal`, which I did not find eolent-dotnet publishing, and would not remove the comparison in eolent-dotnet.)
 2. Names and places of the new ref files: `dotnet-ref.txt` at the root of eolent-react and `build/react-ref.txt` in eolent-dotnet?
 3. Cadence of the bump workflow: daily on weekdays (proposed), or also triggered by a push to the sibling's `main` (the App would need access to the sibling to start it)? Auto-merge of green bumps is not proposed.
-4. The `services: postgres` containers of a job (`postgres:17-alpine`, eolent-dotnet line 500, eolent-react lines 207 and 320) are pulled by the runner before our scripts run, so a wrapper cannot retry them: accept a job re-run, or replace them by a step that pulls with `pull_image` and starts the container?
+4. The `services: postgres` containers of a job (`postgres:17-alpine`, eolent-dotnet line 500, eolent-react lines 209 and 324) are pulled by the runner before our scripts run, so a wrapper cannot retry them: accept a job re-run, or replace them by a step that pulls with `pull_image` and starts the container?
 
 ## 14. Out of scope
 
