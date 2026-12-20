@@ -60,7 +60,7 @@ Otherwise the result is the one of today. In particular a disabled user stays di
 
 Their address is different at the new issuer, or they never had a verified one, or they are an administrator who was not listed. For them, one operation per person:
 
-`POST /api/v1/users/{userId}/actions/reset-sign-in`, with an optional new `email` (only a tenant administrator may give one, see below).
+`POST /api/v1/users/{userId}/actions/reset-sign-in`, with an optional new `email` (giving one needs the permission `Identity.Users.ResetSignIn.NewAddress`, held by the tenant administrator by default, see below).
 
 The user loses issuer and subject, gets the new address if one is given, and is `invited` again with the same id and roles. The person accepts it by verified address, as any invitation. It is also the answer to a lost or replaced account without a change of issuer.
 
@@ -68,13 +68,13 @@ It can give somebody else's access away, so it is guarded like a grant:
 
 - a permission of its own, `Identity.Users.ResetSignIn`;
 - the caller holds every permission the user's roles give (ADR 0011), or the answer is `403 Eolent.PermissionNotHeld`; without this, whoever manages users could take over an administrator by writing their own address;
-- **a new address hands over the person**, not only their permissions: whoever controls it signs in with that person's id and history. So only a tenant administrator may give one, the audit entry holds who did it with the old and the new address, and the event says that the address changed, so that an application can tell the old address;
+- **a new address hands over the person**, not only their permissions: whoever controls it signs in with that person's id and history. So giving one needs a permission of its own, `Identity.Users.ResetSignIn.NewAddress`, which the tenant administrator holds by default and which can be granted to another role on purpose (amended 2026-12-20, [plan](reset-new-address-permission.md), [ADR 0037](../adr/0037-former-issuer-and-sign-in-reset.md)); the audit entry holds who did it with the old and the new address, and the event says that the address changed, so that an application can tell the old address;
 - not for oneself, and not for the last active administrator (`409`);
 - not for a disabled user (`409`): enable it first;
 - an address that another user has is refused (`409`), as when inviting;
 - audited, with the event `identity.user.sign-in-reset`.
 
-The event payload is `{userId, emailChanged}`; `identity.user.moved` carries `{userId}`. Event names are lowercase kebab-case, as the [module schema](../../spec/module.schema.json) requires. The refusals are `409` with the codes `Identity.Users.ResetSelf` (oneself) and `Identity.Users.ResetDisabled` (a disabled user), and the codes the two implementations' identity modules already declare for the last active administrator (`Identity.Roles.LastAdministrator`) and a taken address (`Identity.Users.EmailTaken`). `ResetSelf` and `ResetDisabled` are new, and each implementation declares them in its own identity manifest, as it does its other codes (the hub's example manifest is only an illustration and is not changed); a caller who is no administrator and gives a new address gets `403 Eolent.PermissionNotHeld`.
+The event payload is `{userId, emailChanged}`; `identity.user.moved` carries `{userId}`. Event names are lowercase kebab-case, as the [module schema](../../spec/module.schema.json) requires. The refusals are `409` with the codes `Identity.Users.ResetSelf` (oneself) and `Identity.Users.ResetDisabled` (a disabled user), and the codes the two implementations' identity modules already declare for the last active administrator (`Identity.Roles.LastAdministrator`) and a taken address (`Identity.Users.EmailTaken`). `ResetSelf` and `ResetDisabled` are new, and each implementation declares them in its own identity manifest, as it does its other codes (the hub's example manifest is only an illustration and is not changed); a caller who gives a new address without `Identity.Users.ResetSignIn.NewAddress` gets `403 Eolent.PermissionNotHeld` naming `/email`.
 
 Where roles are managed externally the operation stays available, because it changes no role; the caller still needs every permission the user holds there.
 
@@ -147,7 +147,7 @@ In both implementations, on their real databases where a race or an index is inv
 - going back: a moved and an unmoved user both sign in; a reset person is let in by the old issuer's token only if it carries the verified address the reset left (they accept the invitation like anybody), and otherwise refused;
 - each start-up check;
 - nobody gets in because no administrator is listed: listing one and restarting is enough; a bootstrap administrator can reset the old one;
-- the reset: a caller who is no administrator and gives a new address, a caller without one permission of the user, oneself, the last active administrator, a taken address, a disabled user; then the person accepts by the new address and has the old roles; the token they had before no longer gets in, unless it carries the verified address the reset left.
+- the reset: a caller without `Identity.Users.ResetSignIn.NewAddress` who gives a new address, a caller without one permission of the user, oneself, the last active administrator, a taken address, a disabled user; then the person accepts by the new address and has the old roles; the token they had before no longer gets in, unless it carries the verified address the reset left.
 
 The conformance suite runs against one issuer, so it does not cover this. A category for it can follow when the suite's token category exists.
 

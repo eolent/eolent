@@ -1,6 +1,6 @@
 # A permission for giving a new address when resetting a sign-in
 
-Status: Proposed (decided by David, 2026-12-19: a permission, not a flag)
+Status: Proposed (decided by David, 2026-12-19: a permission, not a flag). N1 (hub) is in review on 2026-12-20; N2 to N5 are open.
 
 ## 1. Why
 
@@ -36,6 +36,18 @@ This changes ADR 0037 decision 6 ("only a tenant administrator may give a new ad
 | N4 | eolent-react | The new-address field is shown with `Identity.Users.ResetSignIn.NewAddress`; the stand-in on the two role permissions goes; the roles screens list the new permission (screenshots may change) |
 
 N5 (hub, after N2 and N3 are merged): the conformance cases listed in N1 are added to the suite, so that the suite never fails against a released implementation that does not have the permission yet; until then the implementations carry the same cases as their own tests. N1 merges first and N2 and N3 follow at once and are released together, so that no release has the spec saying one thing and the code another. N2 and N3 run in parallel after N1. N4 needs the description of N2. An upgrade adds a permission, so the upgrade notes of both backends say that the administrator role has it and no other role does.
+
+### Conformance cases written in N1, added in N5
+
+These are not in the suite yet, so that it never fails against a released implementation without the permission. Until N5, each implementation carries them as its own tests (N2, N3). The reset is called by a caller with `Identity.Users.ResetSignIn`; the target is a user whose roles the caller holds in full, unless the case says otherwise.
+
+1. The tenant administrator resets a user with `email` and gets success, also when the administrator was created before an upgrade that added the permission and has no stored grant.
+2. A caller whose role holds only `Identity.Users.ResetSignIn` sends `email` and gets `403 Eolent.PermissionNotHeld` with an item at `/email` naming `Identity.Users.ResetSignIn.NewAddress`; the same caller resets without `email` and succeeds.
+3. A role that was given `Identity.Users.ResetSignIn.NewAddress` (by a caller who holds it) passes with `email`.
+4. An agent acting for the administrator is explicitly granted `Identity.Users.ResetSignIn` (so the operation check passes) but not the new permission: it sends `email` and gets `403 Eolent.PermissionNotHeld` with an item at `/email`; once it is also explicitly granted the new permission, it passes. An agent granted neither gets `403 Eolent.Forbidden`, from the operation check, whatever the body holds.
+5. A caller without `Identity.Users.ResetSignIn` gets `403 Eolent.Forbidden` whatever the body holds (the operation permission is checked first).
+6. Granting the group `Identity.Users` to a role does not give it `Identity.Users.ResetSignIn.NewAddress`.
+7. Refusal order: unknown user `404` before the new-address `403`; a permission of the user's roles that the caller lacks (`403`) before the new-address `403`; the new-address `403` before the `409` cases (oneself, disabled user, last administrator, taken address).
 
 ## 5. Open
 
