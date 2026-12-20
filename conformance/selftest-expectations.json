@@ -571,6 +571,9 @@
     "nrAddressNotStored": [
       "the tenant administrator resets a person with a new address",
       "a role that was given the new address permission passes with a new address"
+    ],
+    "nrBodyBeforePermission": [
+      "a malformed body from a caller without Identity.Users.ResetSignIn is 403 Forbidden, not a validation error"
     ]
   }
 }

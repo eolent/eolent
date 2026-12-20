@@ -10,7 +10,7 @@
 //
 // Faults (each breaks one rule; selftest-expectations.json says which tests must fail):
 //   nrAdminLacks, nrRoleGrantIgnored, nrNotRequired, nrNoItem, nrStandsInForOperation, nrGroupGives,
-//   nrBefore404, nrBeforeRoles, nrAfterConflicts, nrNoSelfCheck, nrAddressNotStored
+//   nrBefore404, nrBeforeRoles, nrAfterConflicts, nrNoSelfCheck, nrAddressNotStored, nrBodyBeforePermission
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes } from "node:crypto";
@@ -82,11 +82,14 @@ export function createSignInResetStub({ fault } = {}) {
       const caller = users.get(SR_TOKENS[token]);
       if (!caller) return problem(401, "Eolent.Unauthenticated", "Authentication required");
       let body;
+      let malformed = false;
       if (chunks.length > 0) {
         try {
           body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
         } catch {
-          return validation([{ code: "Eolent.Validation.Malformed", detail: "The body is not JSON." }]);
+          // The operation's own permission comes before its body: the reset reports this itself, after that check.
+          if (!/\/actions\/reset-sign-in$/.test(path)) return validation([{ code: "Eolent.Validation.Malformed", detail: "The body is not JSON." }]);
+          malformed = true;
         }
       }
       const mine = held(caller);
@@ -134,6 +137,15 @@ export function createSignInResetStub({ fault } = {}) {
         return json(201, view(user));
       }
 
+      m = /^\/api\/v1\/roles\/([^/]+)$/.exec(path);
+      if (m && req.method === "DELETE") {
+        if (!need("Identity.Roles.Create")) return forbidden();
+        if (!roles.has(m[1])) return notFound();
+        if ([...users.values()].some((u) => u.roleIds.has(m[1]))) return problem(409, "Identity.Roles.InUse", "The role is assigned");
+        roles.delete(m[1]);
+        return res.writeHead(204).end();
+      }
+
       m = /^\/api\/v1\/users\/([^/]+)(?:\/(roles\/([^/]+)|actions\/(disable|reset-sign-in)))?$/.exec(path);
       if (m) {
         const [, userId, , roleId, action] = m;
@@ -168,7 +180,10 @@ export function createSignInResetStub({ fault } = {}) {
       return problem(404, "Eolent.NotFound", "Not found");
 
       function reset(userId) {
+        const malformedAnswer = () => validation([{ code: "Eolent.Validation.Malformed", detail: "The body is not JSON." }]);
+        if (fault === "nrBodyBeforePermission" && malformed) return malformedAnswer();
         if (!(need(RESET) || (fault === "nrStandsInForOperation" && need(NEW_ADDRESS)))) return forbidden();
+        if (malformed) return malformedAnswer();
         const email = body?.email;
         if (email !== undefined && (typeof email !== "string" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))) return validation([{ code: "Eolent.Validation.Invalid", pointer: "/email" }]);
         const user = users.get(userId);
