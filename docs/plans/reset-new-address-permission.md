@@ -44,7 +44,7 @@ These are not in the suite yet, so that it never fails against a released implem
 1. The tenant administrator resets a user with `email` and gets success, also when the administrator was created before an upgrade that added the permission and has no stored grant.
 2. A caller whose role holds only `Identity.Users.ResetSignIn` sends `email` and gets `403 Eolent.PermissionNotHeld` with an item at `/email` naming `Identity.Users.ResetSignIn.NewAddress`; the same caller resets without `email` and succeeds.
 3. A role that was given `Identity.Users.ResetSignIn.NewAddress` (by a caller who holds it) passes with `email`.
-4. An agent acting for the administrator, without an explicit grant of the permission, sends `email` and gets `403`; with the grant it passes.
+4. An agent acting for the administrator is explicitly granted `Identity.Users.ResetSignIn` (so the operation check passes) but not the new permission: it sends `email` and gets `403 Eolent.PermissionNotHeld` with an item at `/email`; once it is also explicitly granted the new permission, it passes. An agent granted neither gets `403 Eolent.Forbidden`, from the operation check, whatever the body holds.
 5. A caller without `Identity.Users.ResetSignIn` gets `403 Eolent.Forbidden` whatever the body holds (the operation permission is checked first).
 6. Granting the group `Identity.Users` to a role does not give it `Identity.Users.ResetSignIn.NewAddress`.
 7. Refusal order: unknown user `404` before the new-address `403`; a permission of the user's roles that the caller lacks (`403`) before the new-address `403`; the new-address `403` before the `409` cases (oneself, disabled user, last administrator, taken address).
