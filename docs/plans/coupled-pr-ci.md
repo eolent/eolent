@@ -31,7 +31,7 @@ What each direction takes from the other:
 - **eolent-react reads from eolent-dotnet** (a source tree that is built and run):
   - `web`: builds eolent-dotnet (`dotnet build`, so its CLI and templates), starts its reference identity provider (`deploy/reference-idp/up.sh`, `bootstrap.sh`), runs `build/check-web-template.sh` and `build/check-compose.sh` against the kit packed from this repository.
   - `e2e` and `screenshots`: build and **run** the sample backend `samples/minimal/Eolent.Samples.Minimal` on PostgreSQL and drive it from Playwright. `e2e` also diffs `packages/api-client/openapi/v1.json` and `apps/sample/openapi/bench.v1.json` of this repository against eolent-dotnet's golden files `samples/minimal/openapi.v1.json` and `openapi.bench.v1.json` (lines 285 and 286). `platform.v1.json` is not compared here; it is generated from the description by `pnpm api:generate`.
-- **eolent-dotnet reads from eolent-react** (the kit as packages): `web-template` runs `pnpm check:packages` in eolent-react, which packs the `@eolent/*` tarballs, and `build/check-web-template.sh` generates an application whose web project is type-checked, tested and built against them. It reads no description of eolent-react's.
+- **eolent-dotnet reads from eolent-react** (the kit as packages): `web-template` runs `pnpm check:packages` in eolent-react, which packs the `@eolent/*` tarballs, and `build/check-web-template.sh` generates an application whose web project is type-checked, tested and built against them. **It also compares descriptions:** the script (lines 106 to 129) extracts `package/openapi/platform.v1.json` from the packed `api-client` tarball (the kit's description of the platform operations), takes the platform operations of the generated host's `web/openapi/v1.json` (paths of the identity, tenants and audit modules and the `Problem` schema), sorts both with `jq -S` and runs `diff -u kit host`; any difference fails the job ("the platform operations of the host are not the ones the kit's screens were written for"). So **a change to the text or shape of a platform operation in eolent-dotnet fails `web-template` until eolent-react's committed `platform.v1.json` has the same change**, and eolent-react's `e2e` fails until its copies equal eolent-dotnet's golden files: each side compares against a copy that lives in the other (this was the cause on eolent-dotnet#367, where the removed lines were the old text of `identityUsersResetSignIn` and the added lines the host's new text).
 
 ### 2.2 eolent-kotlin: pinned commits
 
@@ -58,7 +58,7 @@ What each direction takes from the other:
 
 eolent-dotnet and eolent-react each consume the other. For a change in which **each pull request needs the other's new code to be green**, eolent-dotnet's `build/react-ref.txt` would have to name eolent-react's head commit and eolent-react's `dotnet-ref.txt` would have to name eolent-dotnet's head commit. Each head commit contains the other's pin, so the two hashes would have to depend on each other: that cannot be written down. Pins settle a change in which one side needs the other (the normal case, section 4.1) and cannot settle a mutual one.
 
-How often a mutual change exists is not shown by the workflows. The direction eolent-react to eolent-dotnet needs a lot (section 2.1: the sample backend built and run, the CLI and templates, the reference identity provider, the golden files). The direction eolent-dotnet to eolent-react needs only the packed kit for one check, `web-template`. The pair eolent-react#229 and eolent-dotnet#364 was described as needing each other; from the workflows, eolent-dotnet reads no description of eolent-react's, so why #364's own check needed the pin is not clear to me and is worth checking before the first coupled change under the new rules.
+**This is not a rare case.** Every change to a platform operation's description (a new text, a response, a parameter) is mutual in exactly this way: eolent-dotnet's `web-template` needs eolent-react's refreshed `platform.v1.json`, and eolent-react's refresh (`pnpm api:generate` from the golden file) and its `e2e` diff need eolent-dotnet's new golden file. That is why eolent-react#229/#230 and #232 needed the pin dance. The plan therefore has to give such a change a green path, not only name it a limitation.
 
 Ways out that stay inside pinned commits:
 
@@ -66,18 +66,19 @@ Ways out that stay inside pinned commits:
 | --- | --- | --- | --- |
 | a | **One direction consumes a released artifact or a committed copy instead of an in-flight commit** | The golden files already exist as committed copies in eolent-react (`v1.json`, `bench.v1.json`), so a description-only dependence could be a diff of the copy against the file at the pin. But eolent-react's `e2e`, `screenshots` and `web` jobs **build and run** eolent-dotnet's sample backend, CLI, templates and reference identity provider. The release workflow of eolent-dotnet publishes the NuGet packages (and the CLI tool, per its job names); I found no step that publishes a sample backend image. A release is by definition not the in-flight change, so for a coupled change it is the same as pinning the last release | Does not settle an in-flight change, and costs eolent-react the test of eolent-dotnet's unreleased code (open question 1) |
 | b | **A fixed order with a pin bump after each merge** (section 4.1 and 4.4) | Nothing new; every step is a normal pull request | Settles every change in which **one side needs the other**, and a mutual change that can be split |
+| d | **A pending list in eolent-dotnet's description comparison**, as eolent-kotlin has (`tools/platform-openapi/pending.txt`, read by `compare.mjs`: operations listed there are not compared, and each pull request that builds one removes it) | `build/check-web-template.sh` reads a file (for example `build/platform-pending.txt`) of operation ids and leaves those operations out of the `diff` (both sides). eolent-dotnet pull request D adds the operation id and is green with the old kit pin; eolent-react pull request R pins D's head and refreshes its copies; a later eolent-dotnet pull request D2 bumps `build/react-ref.txt` to R's merged commit and removes the id, and the full comparison is back. The list must be empty on a release (a check in the release gate) so that nothing ships with a skipped comparison | Settles the description case with pins only, three pull requests, each green alone; the price is one entry in a file that the next pull request removes, and a window in which one operation is not compared |
 | c | A bump workflow that proposes the pins (section 6) | Already part of the plan | Keeps the pins fresh; does not make a mutual change green |
 
-**What cannot be done (stated plainly).** A change in which the eolent-dotnet pull request needs eolent-react's new code **and** the eolent-react pull request needs eolent-dotnet's new code, so that neither check can be green before the other side's code is somewhere the pin can name, **cannot be made green on both pull requests before either is merged** with pinned commits: the pins would have to name each other's head commit (the hash cycle above). The plan does not reintroduce branch-name matching for this (section 7). The manual procedure for such a change is section 4.4. Whether that procedure is acceptable, or whether eolent-react should consume a released sample backend (way a), is open question 1.
+**Recommendation (proposal): d plus b.** Description changes use the pending list (way d, procedure in section 4.4); other mutual changes are split additively (way b). **What still cannot be done:** a change that is mutual and neither description-only nor splittable additively (for example a kit change that breaks every generated application until the CLI templates change, and the templates cannot work with the old kit) cannot be green on both pull requests before either merges with pinned commits, because the pins would have to name each other's head commit. The plan does not reintroduce branch-name matching for it (section 7); for that case someone merges the first pull request with its check red, which the plan does not provide for (open question 1).
 
 ## 4. How a coupled change flows
 
 ### 4.1 One side needs the other (the normal case)
 
-Example: a change in eolent-dotnet that changes a golden description, and the refresh in eolent-react (what #229/#364 did).
+Example: a behaviour change in eolent-dotnet's sample backend that eolent-react's browser tests exercise, with the new test in eolent-react. A change to a platform operation's description (what #229/#364 did) is mutual and follows section 4.4.
 
 1. eolent-dotnet pull request **D**: green alone (it consumes eolent-react at its own `build/react-ref.txt`).
-2. eolent-react pull request **R**: changes `dotnet-ref.txt` to D's **head commit** and refreshes its copies. The pin is fetchable by commit while D's branch exists (and after D merges with a merge commit). R is green alone.
+2. eolent-react pull request **R**: changes `dotnet-ref.txt` to D's **head commit** and adds its tests. The pin is fetchable by commit while D's branch exists (and after D merges with a merge commit). R is green alone.
 3. Merge D first, then R. A job `pin-on-main` in R (proposal, section 6) fails while the pinned commit is not an ancestor of eolent-dotnet's `main`, so "D is not merged yet" is visible on R; it is not a required check, a person decides.
 4. After D merged with a merge commit, R's pin is a commit on `main`'s history and nothing has to be reverted. The bump workflow (section 6) later moves the pin to the merged commit or beyond with its own pull request. If D was **squash-merged**, the pin to D's head is no longer on `main`: R must change the pin to the merged commit before merging (a second commit in R; the `pin-on-main` job says so).
 
@@ -94,15 +95,15 @@ Unchanged: `react-ref.txt` to the head commit of the react pull request (for exa
 - A pull request no longer sees a sibling's `main` for free: when the sibling moves, this repository does not know until a bump. The bump workflow and its pull requests are the price. Between bumps the check tests against the older sibling, which is also what makes `main` stable.
 - A change that must be proved against the sibling's latest `main` now fails in the bump pull request, not in an unrelated pull request.
 
-### 4.4 Manual procedure for a mutual change
+### 4.4 Procedure for a mutual change
 
-Use it when neither pull request can be green before the other's code is on a commit the pin can name:
+**A change to a platform operation's description** (the common case), with the pending list of way d (step C3 builds it):
 
-1. Split the change so that the **first** pull request, in the repository whose code the other needs, is additive: it adds the new thing and keeps the old one, so it is green with the other repository's current pin. Merge it with a merge commit.
-2. In the second repository, one pull request bumps the pin to the merged commit of the first (a commit on `main`'s history) and adapts to the new thing; it is green alone and is merged.
-3. If the first repository then needs the second's new code, a third pull request bumps its pin to the merged commit of the second and removes the old form.
+1. eolent-dotnet pull request D makes the change and adds the operation ids it changes to `build/platform-pending.txt`. Its `web-template` check skips those operations and is green with the current `build/react-ref.txt`. Its golden files change. Merge with a merge commit.
+2. eolent-react pull request R sets `dotnet-ref.txt` to D's head (or merged) commit and refreshes `packages/api-client/openapi/*` and the generated types from the golden file (`pnpm api:generate`). Its `e2e` diff against the pinned golden files is green. Merge.
+3. eolent-dotnet pull request D2 bumps `build/react-ref.txt` to R's merged commit and removes the ids from the pending list. The full comparison runs and is green. Merge. (The bump workflow can open the bump; removing the ids is by hand.)
 
-Each step is an ordinary pull request with its own green check; the cost is up to three pull requests instead of two. A change that cannot be split additively (a breaking change with no old form) has no green path before merge under pins; it needs a person to merge the first pull request with its check red, which this plan does not provide for (open question 1).
+**Any other mutual change:** split it so that the first pull request, in the repository whose code the other needs, is additive (the old form stays), is green with the other repository's current pin, and is merged with a merge commit; the second pull request bumps its pin to that merged commit and adapts; a third removes the old form after a further bump. A mutual change that cannot be split additively has no green path before merge under pins (section 3.2, open question 1).
 
 ## 5. Docker Hub pull retries
 
@@ -144,7 +145,7 @@ Each step is one small pull request.
 | --- | --- | --- |
 | C1 | hub | This plan (docs only) |
 | C2 | eolent-react | `dotnet-ref.txt` and the three checkouts of eolent-dotnet by commit (the token steps and the "not a gate" path go away); the pin starts at the current head of eolent-dotnet's `main`; the golden-file diff of `e2e` runs against that commit |
-| C3 | eolent-dotnet | `build/react-ref.txt` and the checkout in `web-template` by commit |
+| C3 | eolent-dotnet | `build/react-ref.txt` and the checkout in `web-template` by commit; `build/platform-pending.txt` read by `build/check-web-template.sh`, and a release-gate check that it is empty |
 | C4 | eolent-react, eolent-dotnet, eolent-kotlin | `pin-on-main` job and `bump-refs.yml` (the secret `BUMP_TOKEN` first); one pull request per repository |
 | C5 | eolent-dotnet, eolent-react | `retry.sh` and `pull_image` in the scripts of section 5 (one pull request per repository) |
 | C6 | eolent-kotlin | `pull_image` in `tools/cli/retry.sh` and its callers |
@@ -179,21 +180,20 @@ Per repository: put the live checkouts back (the `repository:` and `token:` line
 | # | Question | Proposed answer |
 | --- | --- | --- |
 | 1 | How do the three repositories consume each other? | By a pinned commit in a file of the repository (the way eolent-kotlin does) |
-| 2 | The mutual change | Split it additively, section 4.4; branch-name matching is rejected (section 7) |
+| 2 | The mutual change | A description change uses a pending list in eolent-dotnet's comparison; anything else is split additively (section 4.4); branch-name matching is rejected (section 7) |
 | 3 | Who moves a pin | A bump pull request from a scheduled workflow, reviewed and merged by a person |
 | 4 | Merge style of a pull request whose head is pinned | Merge commit |
 | 5 | Docker pulls | `pull_image`: 3 attempts, 10 s and 30 s before the second and third |
 
 ## 13. Open questions
 
-1. The cycle between eolent-dotnet and eolent-react (section 3.2): is the manual procedure of section 4.4 acceptable for a change that needs both sides, or should eolent-react consume a **released** sample backend (a published image of `samples/minimal` plus the released CLI and packages) so that the direction eolent-react to eolent-dotnet is not an in-flight commit? The second costs eolent-react the test of unreleased eolent-dotnet code and needs eolent-dotnet to publish such an image, which I did not find it doing. Can the sample backend be consumed as a released image?
+1. The cycle between eolent-dotnet and eolent-react (section 3.2): is the pending list in `build/check-web-template.sh` (way d, three pull requests for a description change) acceptable, or should eolent-react consume a **released** sample backend and CLI (a published image of `samples/minimal`) so that its direction is not an in-flight commit? The second costs eolent-react the test of unreleased eolent-dotnet code and needs eolent-dotnet to publish such an image, which I did not find it doing; it would also not remove eolent-dotnet's comparison against the kit's description. For a mutual change that is neither a description change nor splittable, is merging the first pull request with a red check acceptable, or is it to be avoided by design?
 2. Do you want the pin to a release commit only (as Kotlin mostly does) or to the sibling's `main` head (what the bump workflow proposes)?
 3. Names and places of the new ref files: `dotnet-ref.txt` at the root of eolent-react and `build/react-ref.txt` in eolent-dotnet?
 4. The token for the bump pull requests: a fine-grained token or a GitHub App, and who creates it?
 5. Cadence: daily on weekdays (proposed), or also triggered by a push to the sibling's `main` (needs a token in the sibling)? Auto-merge of green bumps: not proposed.
 6. All four repositories are public, yet both workflows describe the sibling as private. If they stay public the tokens `EOLENT_DOTNET_READ_TOKEN` and `EOLENT_REACT_READ_TOKEN` can go and the checks become gates for fork pull requests too; is that wanted?
 7. The `services: postgres` containers of a job (`postgres:17-alpine`, eolent-dotnet line 500, eolent-react lines 207 and 320) are pulled by the runner before our scripts run, so a wrapper cannot retry them; accept a job re-run, or replace them by a step that pulls with `pull_image` and starts the container?
-8. Why #364 needed react's pin (section 3.2) is not shown by the workflows; if you know, say so.
 
 ## 14. Out of scope
 
