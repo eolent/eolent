@@ -24,7 +24,7 @@ Read from `origin/main` of each repository on 2026-12-20.
 | eolent-react | `e2e` (238) | `eolent/eolent-dotnet` | none | `EOLENT_DOTNET_READ_TOKEN` |
 | eolent-react | `screenshots` (351) | `eolent/eolent-dotnet` | none | `EOLENT_DOTNET_READ_TOKEN` |
 
-Each of these jobs first checks that the secret is set and runs every later step only then; without it (a fork, or no secret) the job passes without running and warns that it is not a gate. `gh repo view` reports all four repositories as public on 2026-12-20, although the comments of both workflows still say the sibling is private; with public repositories the tokens are not needed for reading (open question 6).
+Each of these jobs first checks that the secret is set and runs every later step only then; without it (a fork, or no secret) the job passes without running and warns that it is not a gate. `gh repo view` reports all four repositories as public on 2026-12-20, so the tokens and the skip are not needed (decision 4).
 
 What each direction takes from the other:
 
@@ -49,8 +49,8 @@ What each direction takes from the other:
 
 ### 3.1 The ref files
 
-- eolent-react gets `dotnet-ref.txt` at its root; eolent-dotnet gets `build/react-ref.txt` next to its `build/hub-ref.txt` (the names follow each repository's existing layout; open question 3). Same format as Kotlin's: one 40-character commit.
-- Every checkout of a sibling in section 2.1 becomes Kotlin's step: read the file, check the 40 hexadecimal characters, `git fetch --depth 1 https://github.com/eolent/<sibling>.git "$ref"`, `checkout FETCH_HEAD`, into the same `path:` as today, so the later steps do not change. The token steps ("is the read token available?") go away, which also removes the "passes without being a gate" path: the check always runs, also for fork pull requests (open question 6 says what has to hold for that).
+- eolent-react gets `dotnet-ref.txt` at its root; eolent-dotnet gets `build/react-ref.txt` next to its `build/hub-ref.txt` (the names follow each repository's existing layout; open question 2). Same format as Kotlin's: one 40-character commit.
+- Every checkout of a sibling in section 2.1 becomes Kotlin's step: read the file, check the 40 hexadecimal characters, `git fetch --depth 1 https://github.com/eolent/<sibling>.git "$ref"`, `checkout FETCH_HEAD`, into the same `path:` as today, so the later steps do not change. The token steps ("is the read token available?") go away, the secrets `EOLENT_DOTNET_READ_TOKEN` and `EOLENT_REACT_READ_TOKEN` are deleted from the repositories, and so is the "passes without being a gate" path (decision 4). **For fork pull requests:** until now a fork pull request got no secrets, so these jobs skipped and passed without testing anything; now they check out the public sibling by commit with no credentials (`git fetch` over https needs no token for a public repository) and run as real gates. The pull request's own code is what runs, as in every other job; no secret is read, and the workflow's `permissions:` stay read-only.
 - The step is a copy of 5 lines per job, as in Kotlin; there is no shared action (one fewer cross-repository dependency).
 - Release workflows keep their own pinning and are not touched.
 
@@ -119,17 +119,17 @@ eolent-kotlin already has `tools/cli/retry.sh` (`retry <command>`, 3 attempts, `
 | eolent-dotnet | `build/check-deployment-image.sh` (68 build, 73 and 120 `docker run`); `build/check-reference-idp-e2e.sh` line 62; `build/check-security-probes.sh` line 73; `build/web-browser/run.sh` line 51; `build/check-compose.sh` line 127 and `build/check-backup-restore.sh` line 73 (`compose up -d --build`); the scripts of `deploy/reference-idp` (`lib.sh` line 142, `check.sh` line 98) |
 | eolent-react | `scripts/e2e-screenshots.sh` line 14 (`docker run` of the Playwright image) |
 
-**Not covered by a wrapper:** the `services:` containers of a job (`postgres:17-alpine` in eolent-dotnet at line 500 and in eolent-react at lines 207 and 320) are pulled by the Actions runner before the first step, where no script of ours runs. A failure there stays a failure of the job; re-running the job is the answer until it is decided otherwise (open question 7).
+**Not covered by a wrapper:** the `services:` containers of a job (`postgres:17-alpine` in eolent-dotnet at line 500 and in eolent-react at lines 207 and 320) are pulled by the Actions runner before the first step, where no script of ours runs. A failure there stays a failure of the job; re-running the job is the answer until it is decided otherwise (open question 4).
 
 ## 6. The bump workflow
 
 Proposal, per repository (`.github/workflows/bump-refs.yml`):
 
 - **What it does:** for each sibling ref file of the repository (react: `dotnet-ref.txt`; dotnet: `build/react-ref.txt`; kotlin: `react-ref.txt` and `dotnet-ref.txt`), reads the sibling's default-branch head with `git ls-remote https://github.com/eolent/<sibling>.git refs/heads/main`. If it differs from the file, it commits the new commit to a branch `bump/<sibling>-ref` (a new commit on top when the branch exists, never a force push) and opens or updates one pull request titled "Bump the eolent-<sibling> pin to <short sha>", listing the sibling's commits since the old pin (`git log old..new` from a fetch of the sibling).
-- **Cadence:** on a schedule, once a weekday morning, and `workflow_dispatch`. A push-triggered bump from the sibling's `main` would need a token in the sibling that can call this repository (open question 5), so it is not in the first version.
-- **Token:** a pull request made with the default `GITHUB_TOKEN` does not start the CI workflows, so the pull request would sit without checks. The workflow needs a token that can push a branch and open a pull request in this repository only (a fine-grained token or a GitHub App installation token: contents and pull requests write on this repository), kept as a repository secret (`BUMP_TOKEN`). It reads the sibling over public https and needs no token for that. Creating this secret and the choice between token and App are the user's (open question 4).
+- **Cadence:** on a schedule, once a weekday morning, and `workflow_dispatch`. A push-triggered bump from the sibling's `main` would need a token in the sibling that can call this repository (open question 3), so it is not in the first version.
+- **Token (decided):** a pull request made with the default `GITHUB_TOKEN` does not start the CI workflows, so the pull request would sit without checks. The workflow uses a **GitHub App** that the user creates. Permissions: **Contents: read and write** and **Pull requests: read and write** (Metadata: read, which is automatic), nothing else, installed only on the repositories that bump (eolent-react, eolent-dotnet, eolent-kotlin). Where it lives: each of those repositories holds an Actions **variable** `BUMP_APP_ID` and an Actions **secret** `BUMP_APP_PRIVATE_KEY`; the workflow's first step creates an installation token with the `actions/create-github-app-token` action and uses it to push the branch and open the pull request. No value appears in the repository, the plan or any log. The bump reads the sibling over public https and needs no token for that.
 - **What CI runs on a bump pull request:** the normal CI, unchanged; the only change in the pull request is the ref file, so a green run is the proof that this repository works with the new sibling commit. The `pin-on-main` job passes trivially (the commit is on `main`).
-- **Who reviews:** the same review as any pull request (ReviewBot's normal run; the owner merges). No automatic merge in the first version (open question 5): a pin that moves without a person looking would make the pins as live as the checkout they replace.
+- **Who reviews:** the same review as any pull request (ReviewBot's normal run; the owner merges). No automatic merge in the first version (open question 3): a pin that moves without a person looking would make the pins as live as the checkout they replace.
 - **If a bump fails:** the pull request stays open and red. That is the signal that the sibling's `main` broke something here (or that this repository has to adapt to it). The fix is a pull request that changes this repository, and the bump pull request is merged after it (or is updated by the workflow, which adds a newer pin on top). If the sibling's change is wrong, the fix is in the sibling and the next scheduled run bumps to it. The workflow never closes or force-pushes a bump pull request by itself.
 - **The `pin-on-main` job (all three repositories, in ci.yml):** for each ref file changed by a pull request, checks that the pinned commit is an ancestor of the sibling's default branch (`git fetch` of the sibling's `main` without depth, `git merge-base --is-ancestor`). Not a required check; its red means "the pinned sibling pull request is not merged yet" or "was squashed away".
 
@@ -146,7 +146,7 @@ Each step is one small pull request.
 | C1 | hub | This plan (docs only) |
 | C2 | eolent-react | `dotnet-ref.txt` and the three checkouts of eolent-dotnet by commit (the token steps and the "not a gate" path go away); the pin starts at the current head of eolent-dotnet's `main`; the golden-file diff of `e2e` runs against that commit |
 | C3 | eolent-dotnet | `build/react-ref.txt` and the checkout in `web-template` by commit; `build/platform-pending.txt` read by `build/check-web-template.sh`, and a release-gate check that it is empty |
-| C4 | eolent-react, eolent-dotnet, eolent-kotlin | `pin-on-main` job and `bump-refs.yml` (the secret `BUMP_TOKEN` first); one pull request per repository |
+| C4 | eolent-react, eolent-dotnet, eolent-kotlin | `pin-on-main` job and `bump-refs.yml` (the App, its variable and secret first); one pull request per repository |
 | C5 | eolent-dotnet, eolent-react | `retry.sh` and `pull_image` in the scripts of section 5 (one pull request per repository) |
 | C6 | eolent-kotlin | `pull_image` in `tools/cli/retry.sh` and its callers |
 | C7 | all | A section in each repository's `CONTRIBUTING.md` or `AGENTS.md`: how a coupled change flows (section 4), the merge order, merge commit rather than squash for a pull request whose head is pinned |
@@ -166,34 +166,35 @@ Order: C1 first. C2, C3, C5 and C6 are independent of each other. C4 follows C2 
 | A pin to a pull request's head, and the pull request is squash- or rebase-merged | The pinned commit is off `main` | `pin-on-main` is red before merge; move the pin to the merged commit; merge commits for such pull requests (section 4.1) |
 | A pin to a commit that was force-pushed away | Fetch of the commit fails | A clear error from the fetch step; the pin is changed in the pull request; no force pushes on the sibling's branch while it is pinned |
 | A pin that is stale for a long time | This repository tests against an old sibling | The scheduled bump pull request is the reminder; its age is visible |
-| The bump token has too wide a scope | A leaked token pushes to a repository | Scope to this repository and to contents and pull requests only; the user creates it |
+| The App key leaks | Someone can push branches and open pull requests | Contents and pull-request write only, installed on three repositories; rotated by the user; branch protection and review still gate `main` |
 | A mutual change | Pins cannot name both heads (section 3.2) | Split it (additive first), section 4.4; a change that cannot be split has no green path before merge (open question 1) |
 | The bump pull requests become noise | Daily pull requests | One open pull request per ref file, updated in place; weekly cadence if it is too much |
-| The checks run for fork pull requests now | Builds run without a token | They read only public repositories; no secret is used (open question 6) |
+| The checks run for fork pull requests now | Builds run without a token | They read only public repositories; no secret is used (decision 4) |
 
 ## 11. Rollback
 
 Per repository: put the live checkouts back (the `repository:` and `token:` lines of today, without `ref:`), delete the ref files, `bump-refs.yml` and `pin-on-main`. Nothing else is stored. The retries are removed by deleting the `pull_image` calls.
 
-## 12. Decisions (to confirm)
+## 12. Decisions
 
-| # | Question | Proposed answer |
+| # | Question | Answer |
 | --- | --- | --- |
-| 1 | How do the three repositories consume each other? | By a pinned commit in a file of the repository (the way eolent-kotlin does) |
-| 2 | The mutual change | A description change uses a pending list in eolent-dotnet's comparison; anything else is split additively (section 4.4); branch-name matching is rejected (section 7) |
-| 3 | Who moves a pin | A bump pull request from a scheduled workflow, reviewed and merged by a person |
-| 4 | Merge style of a pull request whose head is pinned | Merge commit |
-| 5 | Docker pulls | `pull_image`: 3 attempts, 10 s and 30 s before the second and third |
+| 1 | How do the three repositories consume each other? | By a pinned commit in a file of the repository (the way eolent-kotlin does); proposed, parity with Kotlin |
+| 2 | What do the pins point to? | **Decided 2026-12-20:** the sibling's `main` head; the bump pull requests follow `main`, not releases only |
+| 3 | The bump token | **Decided 2026-12-20:** a GitHub App with contents and pull-request write on the repositories it bumps; the user creates it (section 6) |
+| 4 | The read tokens `EOLENT_DOTNET_READ_TOKEN` and `EOLENT_REACT_READ_TOKEN` and the skip-when-empty steps | **Decided 2026-12-20:** removed; all four repositories are public, so the cross-repository checks run as gates, also for fork pull requests (section 3.1) |
+| 5 | A change that needs both sides at once | **Decided 2026-12-20:** the manual split of section 4.4: an additive first pull request (merge commit), a second that bumps its pin and adapts, an optional third that removes the old form. Branch-name matching is rejected (section 7) |
+| 6 | Who moves a pin | A bump pull request from a scheduled workflow, reviewed and merged by a person (proposed) |
+| 7 | Merge style of a pull request whose head is pinned | Merge commit (proposed) |
+| 8 | Docker pulls | `pull_image`: 3 attempts, 10 s and 30 s before the second and third (proposed) |
+| 9 | A change to a platform operation's description | **Proposal, awaiting the user's confirmation (open question 1):** a pending list in eolent-dotnet's description comparison, section 4.4 |
 
 ## 13. Open questions
 
-1. The cycle between eolent-dotnet and eolent-react (section 3.2): is the pending list in `build/check-web-template.sh` (way d, three pull requests for a description change) acceptable, or should eolent-react consume a **released** sample backend and CLI (a published image of `samples/minimal`) so that its direction is not an in-flight commit? The second costs eolent-react the test of unreleased eolent-dotnet code and needs eolent-dotnet to publish such an image, which I did not find it doing; it would also not remove eolent-dotnet's comparison against the kit's description. For a mutual change that is neither a description change nor splittable, is merging the first pull request with a red check acceptable, or is it to be avoided by design?
-2. Do you want the pin to a release commit only (as Kotlin mostly does) or to the sibling's `main` head (what the bump workflow proposes)?
-3. Names and places of the new ref files: `dotnet-ref.txt` at the root of eolent-react and `build/react-ref.txt` in eolent-dotnet?
-4. The token for the bump pull requests: a fine-grained token or a GitHub App, and who creates it?
-5. Cadence: daily on weekdays (proposed), or also triggered by a push to the sibling's `main` (needs a token in the sibling)? Auto-merge of green bumps: not proposed.
-6. All four repositories are public, yet both workflows describe the sibling as private. If they stay public the tokens `EOLENT_DOTNET_READ_TOKEN` and `EOLENT_REACT_READ_TOKEN` can go and the checks become gates for fork pull requests too; is that wanted?
-7. The `services: postgres` containers of a job (`postgres:17-alpine`, eolent-dotnet line 500, eolent-react lines 207 and 320) are pulled by the runner before our scripts run, so a wrapper cannot retry them; accept a job re-run, or replace them by a step that pulls with `pull_image` and starts the container?
+1. **Description changes (proposal, section 3.2 and 4.4).** Every change to a platform operation's description is mutual (eolent-dotnet's `web-template` diffs the host against the kit's `platform.v1.json`; eolent-react's `e2e` diffs its copies against eolent-dotnet's golden files), so the manual split of decision 5 cannot be additive for it. The proposal is a pending list, `build/platform-pending.txt`, read by `build/check-web-template.sh` as eolent-kotlin reads `tools/platform-openapi/pending.txt`: the pull request that changes the description lists the operation ids and is green; eolent-react pins it and refreshes; a third eolent-dotnet pull request bumps `build/react-ref.txt` and removes the ids; a release-gate check requires the list to be empty. Is that acceptable for description-only changes? And for a mutual change that is neither a description change nor splittable additively: is a first merge with a red check acceptable? Default: no. (An alternative, that eolent-react consumes a released sample backend and CLI, would need a published image of `samples/minimal`, which I did not find eolent-dotnet publishing, and would not remove the comparison in eolent-dotnet.)
+2. Names and places of the new ref files: `dotnet-ref.txt` at the root of eolent-react and `build/react-ref.txt` in eolent-dotnet?
+3. Cadence of the bump workflow: daily on weekdays (proposed), or also triggered by a push to the sibling's `main` (the App would need access to the sibling to start it)? Auto-merge of green bumps is not proposed.
+4. The `services: postgres` containers of a job (`postgres:17-alpine`, eolent-dotnet line 500, eolent-react lines 207 and 320) are pulled by the runner before our scripts run, so a wrapper cannot retry them: accept a job re-run, or replace them by a step that pulls with `pull_image` and starts the container?
 
 ## 14. Out of scope
 
