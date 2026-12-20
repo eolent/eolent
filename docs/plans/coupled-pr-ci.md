@@ -1,88 +1,108 @@
 # Plan: coupled pull requests in CI
 
-- **Status:** Proposed
+- **Status:** Proposed (reworked 2026-12-20 after the user chose pinned commits as the main design)
 - **Date:** 2026-12-20
-- **Decides:** how a change that has to land in two sibling repositories (eolent-dotnet and eolent-react, and eolent-kotlin against eolent-react) gets a green check on both pull requests before either is merged, without a temporary pin commit and a revert pull request; and how CI survives a short Docker Hub outage.
+- **Decides:** how eolent-dotnet, eolent-react and eolent-kotlin consume each other in CI, so that a change that has to land in two of them gets a green check on both pull requests without a temporary pin commit and a revert pull request; and how CI survives a short Docker Hub outage.
 - **Builds on:** the cross-repository checks of the three CI workflows as they are on `main` on 2026-12-20 (section 2).
 
 ## 1. Why
 
-A change that needs both repositories fails the cross-repository check of each pull request until the other side is on `main`, because each repository's CI checks out the other repository's default branch. The way out so far was a temporary commit that pins the sibling's branch, and a revert pull request after the merge. That was done for eolent-react#229 and #230, and again for the permission change (eolent-react#232 with eolent-dotnet#367 and eolent-kotlin#193). Separately, a transient Docker Hub 502 failed one Kotlin CI job on an image pull that nothing retries.
+**The goal is parity.** eolent-kotlin consumes its siblings by pinned commit (`react-ref.txt`, `dotnet-ref.txt`, `hub-ref.txt`); eolent-dotnet and eolent-react consume each other by a live checkout of the other's default branch. The three repositories should work the same way: every cross-repository input of a CI run is a commit named in a file of this repository, changed in a pull request, and moved forward by an automated bump pull request when the sibling's `main` moves.
+
+The problem this removes: a change that must land in two repositories fails the cross-repository check of each pull request until the other side is on `main`. The way out so far was a temporary commit that pins the sibling's branch, and a revert pull request afterwards, done for eolent-react#229 and #230 and again for the permission change (eolent-react#232 with eolent-dotnet#367 and eolent-kotlin#193). Separately, a transient Docker Hub 502 failed one Kotlin CI job on an image pull that nothing retries.
 
 ## 2. What the workflows do today
 
-Read from `.github/workflows/ci.yml` of each repository at `origin/main` on 2026-12-20.
+Read from `origin/main` of each repository on 2026-12-20.
 
-**Checkouts of a sibling by branch (the problem):**
+### 2.1 eolent-dotnet and eolent-react: live checkouts of the other's default branch
 
 | Repository | Job (line of `ci.yml`) | Checks out | Ref | Token |
 | --- | --- | --- | --- | --- |
 | eolent-dotnet | `web-template` (319) | `eolent/eolent-react` into `eolent-react` | none, so the default branch | `EOLENT_REACT_READ_TOKEN` |
-| eolent-react | `web` (97) | `eolent/eolent-dotnet` into `eolent-dotnet` | none, so the default branch | `EOLENT_DOTNET_READ_TOKEN` |
-| eolent-react | `e2e` (238) | `eolent/eolent-dotnet` into `eolent-dotnet` | none, so the default branch | `EOLENT_DOTNET_READ_TOKEN` |
-| eolent-react | `screenshots` (351) | `eolent/eolent-dotnet` into `eolent-dotnet` | none, so the default branch | `EOLENT_DOTNET_READ_TOKEN` |
+| eolent-react | `web` (97) | `eolent/eolent-dotnet` into `eolent-dotnet` | none | `EOLENT_DOTNET_READ_TOKEN` |
+| eolent-react | `e2e` (238) | `eolent/eolent-dotnet` | none | `EOLENT_DOTNET_READ_TOKEN` |
+| eolent-react | `screenshots` (351) | `eolent/eolent-dotnet` | none | `EOLENT_DOTNET_READ_TOKEN` |
 
-Each of these jobs first has a step "is the read token available?" and runs every later step only when it is, so on a run without the secret (a fork, or a missing secret) the job passes without running and warns that it is not a gate. The two directions use two different secrets; there is no single token for both.
+Each of these jobs first checks that the secret is set and runs every later step only then; without it (a fork, or no secret) the job passes without running and warns that it is not a gate. `gh repo view` reports all four repositories as public on 2026-12-20, although the comments of both workflows still say the sibling is private; with public repositories the tokens are not needed for reading (open question 6).
 
-**Siblings by pinned commit (not the problem, but relevant):**
+What each direction takes from the other:
 
-- eolent-kotlin holds `react-ref.txt` and `dotnet-ref.txt`, each one 40-character commit. It fetches that commit with `git fetch --depth 1 https://github.com/eolent/eolent-react.git "$ref"` (jobs at lines 395, 684, 753, 790) and, for the comparison of the platform operations, `curl`s `platform.v1.json` from `raw.githubusercontent.com/eolent/eolent-react/$ref/...` (line 927). It uses no token in these steps. Kotlin therefore never follows a branch: a coupled change there is a deliberate edit of `react-ref.txt`.
-- All three repositories pin the hub the same way (`hub-ref.txt` in kotlin; `build/hub-ref.txt` and `HUB_REF` at line 496 in dotnet). Pinning the hub stays as it is.
+- **eolent-react reads from eolent-dotnet** (a source tree that is built and run):
+  - `web`: builds eolent-dotnet (`dotnet build`, so its CLI and templates), starts its reference identity provider (`deploy/reference-idp/up.sh`, `bootstrap.sh`), runs `build/check-web-template.sh` and `build/check-compose.sh` against the kit packed from this repository.
+  - `e2e` and `screenshots`: build and **run** the sample backend `samples/minimal/Eolent.Samples.Minimal` on PostgreSQL and drive it from Playwright. `e2e` also diffs `packages/api-client/openapi/v1.json` and `apps/sample/openapi/bench.v1.json` of this repository against eolent-dotnet's golden files `samples/minimal/openapi.v1.json` and `openapi.bench.v1.json` (lines 285 and 286). `platform.v1.json` is not compared here; it is generated from the description by `pnpm api:generate`.
+- **eolent-dotnet reads from eolent-react** (the kit as packages): `web-template` runs `pnpm check:packages` in eolent-react, which packs the `@eolent/*` tarballs, and `build/check-web-template.sh` generates an application whose web project is type-checked, tested and built against them. It reads no description of eolent-react's.
 
-**Docker pulls (section 5):** only eolent-kotlin has a retry helper, `tools/cli/retry.sh`, used for the web image build (`ci.yml` line 519) and the deployment kit check (`tools/cli/check-deployment-kit.sh` line 80).
+### 2.2 eolent-kotlin: pinned commits
 
-## 3. The change: same branch name wins
+- `react-ref.txt`, `dotnet-ref.txt`, `hub-ref.txt` at the root: one 40-character commit each (a trailing newline). Every use first strips whitespace and refuses anything that is not 40 hexadecimal characters.
+- The fetch is `git init -q react; git -C react fetch -q --depth 1 https://github.com/eolent/eolent-react.git "$ref"; git -C react checkout -q FETCH_HEAD` (`ci.yml` lines 395 and 684 for react, 753 and 790 for dotnet): by commit, over https, with no token.
+- What is read: eolent-react's packed kit and sources for the web project jobs, its own browser tests for the `web sample` job, `packages/api-client/openapi/platform.v1.json` (by `curl` from `raw.githubusercontent.com` at the commit, line 927) for `tools/platform-openapi/compare.mjs`, and eolent-dotnet's `deploy/reference-idp` for the reference identity provider jobs.
+- The pins move by hand in a pull request, mostly to release commits (`git log` of `react-ref.txt`: "Pin eolent-react at the alpha.13 release commit") or to a fix that Kotlin needs (the commit that fixes the generated owned-record test).
+- eolent-dotnet pins only the hub: `build/hub-ref.txt` and `HUB_REF` at line 496 of its `ci.yml`.
 
-### 3.1 The rule
+### 2.3 Merge settings
 
-A step resolves, for the sibling repository, the ref the job checks out:
+`gh repo view` on 2026-12-20, all four repositories (eolent, eolent-dotnet, eolent-react, eolent-kotlin): merge commit, squash and rebase are all allowed, and **delete branch on merge is on**. The latest merged pull requests of every repository (for example eolent-dotnet #361 to #366, eolent-react #226 to #231, eolent-kotlin #187 to #192) have a merge commit whose id differs from the head commit, and the first-parent history of eolent-dotnet and eolent-react shows "Merge pull request" commits; the older history of eolent-dotnet also has commits that look squashed (for example #293 and #280). What this means for a pinned commit: after a **merge commit** the pull request's head commit is an ancestor of `main` and stays reachable when the branch is deleted; after a **squash or rebase merge** it is not on `main` any more (GitHub keeps `refs/pull/N/head` for a while, which is not something to rely on). So a pin to a pull request's head is only good if that pull request is merged with a merge commit; otherwise the pin has to move to the merged commit (section 4).
 
-1. If the event is a `pull_request`, **and** the head repository is this repository (`github.event.pull_request.head.repo.full_name == github.repository`), **and** `github.head_ref` matches `^coupled/[A-Za-z0-9._/-]+$`, ask the sibling for a branch of exactly that name (`git ls-remote --heads <url> refs/heads/<name>`).
-2. If it exists, check out the **commit** the lookup returned (not the branch name), so that the jobs of one run all see the same sibling commit even if the sibling branch moves during the run.
-3. Otherwise check out the default branch, as today. A `push` to `main`, a `workflow_dispatch` and a `schedule` never match (they have no head ref), so they always use the default branch.
+## 3. The change: pinned commits everywhere
 
-The name goes into the script through an `env:` variable, never into the script text, and is checked against the pattern before it is used.
+### 3.1 The ref files
 
-The prefix `coupled/` is the author's explicit opt-in: an ordinary branch name that happens to exist in both repositories (for example `docs/update-readme`) never changes what CI tests.
+- eolent-react gets `dotnet-ref.txt` at its root; eolent-dotnet gets `build/react-ref.txt` next to its `build/hub-ref.txt` (the names follow each repository's existing layout; open question 3). Same format as Kotlin's: one 40-character commit.
+- Every checkout of a sibling in section 2.1 becomes Kotlin's step: read the file, check the 40 hexadecimal characters, `git fetch --depth 1 https://github.com/eolent/<sibling>.git "$ref"`, `checkout FETCH_HEAD`, into the same `path:` as today, so the later steps do not change. The token steps ("is the read token available?") go away, which also removes the "passes without being a gate" path: the check always runs, also for fork pull requests (open question 6 says what has to hold for that).
+- The step is a copy of 5 lines per job, as in Kotlin; there is no shared action (one fewer cross-repository dependency).
+- Release workflows keep their own pinning and are not touched.
 
-The step writes a line to the job summary: `eolent-dotnet: branch coupled/x at <sha>` or `eolent-dotnet: main at <sha>`, so a reviewer can see which sibling a green check ran against.
+### 3.2 The cycle, and why pins alone cannot settle a mutual change
 
-### 3.2 Forks and fork pull requests
+eolent-dotnet and eolent-react each consume the other. For a change in which **each pull request needs the other's new code to be green**, eolent-dotnet's `build/react-ref.txt` would have to name eolent-react's head commit and eolent-react's `dotnet-ref.txt` would have to name eolent-dotnet's head commit. Each head commit contains the other's pin, so the two hashes would have to depend on each other: that cannot be written down. Pins settle a change in which one side needs the other (the normal case, section 4.1) and cannot settle a mutual one.
 
-A pull request from a fork gets no secrets, so the "is the read token available?" step of every affected job already says `available=false` and skips the job. The new step runs after that check and only when the token is available, so nothing changes for forks: they stay on the skip-and-warn path, and nobody can make a fork's branch name steer which sibling commit a token-holding job reads. The head-repository condition in 3.1 repeats this as a second guard: a branch `coupled/x` in a fork never matches a sibling branch of the same name.
+How often a mutual change exists is not shown by the workflows. The direction eolent-react to eolent-dotnet needs a lot (section 2.1: the sample backend built and run, the CLI and templates, the reference identity provider, the golden files). The direction eolent-dotnet to eolent-react needs only the packed kit for one check, `web-template`. The pair eolent-react#229 and eolent-dotnet#364 was described as needing each other; from the workflows, eolent-dotnet reads no description of eolent-react's, so why #364's own check needed the pin is not clear to me and is worth checking before the first coupled change under the new rules.
 
-### 3.3 Where the step lives
+Ways out that stay inside pinned commits:
 
-| Option | For | Against |
-| --- | --- | --- |
-| **A. One copy per repository** (a script `.github/scripts/sibling-ref.sh`, about 25 lines, called from the jobs) | No cross-repository dependency in CI; each workflow reads the same way as the rest of it; a repository can change its copy at once | Two copies to keep equal (dotnet and react; kotlin needs none, section 4); a fix lands twice |
-| **B. One composite action in the hub** (`eolent/eolent/.github/actions/sibling-ref`) | One place to fix | Every CI run in a sibling would depend on the hub at some ref: pinning it to a commit means a bump in two repositories per change anyway (the same cost as copies), following `main` means a hub change can break the CI of both siblings at once; the hub is public, but the lookup needs each repository's own token, which the action would only receive as an input |
+| | Way | What it takes | Verdict |
+| --- | --- | --- | --- |
+| a | **One direction consumes a released artifact or a committed copy instead of an in-flight commit** | The golden files already exist as committed copies in eolent-react (`v1.json`, `bench.v1.json`), so a description-only dependence could be a diff of the copy against the file at the pin. But eolent-react's `e2e`, `screenshots` and `web` jobs **build and run** eolent-dotnet's sample backend, CLI, templates and reference identity provider. The release workflow of eolent-dotnet publishes the NuGet packages (and the CLI tool, per its job names); I found no step that publishes a sample backend image. A release is by definition not the in-flight change, so for a coupled change it is the same as pinning the last release | Does not settle an in-flight change, and costs eolent-react the test of eolent-dotnet's unreleased code (open question 1) |
+| b | **A fixed order with a pin bump after each merge** (section 4.1 and 4.4) | Nothing new; every step is a normal pull request | Settles every change in which **one side needs the other**, and a mutual change that can be split |
+| c | A bump workflow that proposes the pins (section 6) | Already part of the plan | Keeps the pins fresh; does not make a mutual change green |
 
-Recommendation: **A**. There are two users, the script is short, and the repositories already keep deliberate copies of hub files with a check that they stay equal (`hub-copies` in eolent-dotnet). If the plan later grows a third user, move it to the hub then. See open question 1.
+**What cannot be done (stated plainly).** A change in which the eolent-dotnet pull request needs eolent-react's new code **and** the eolent-react pull request needs eolent-dotnet's new code, so that neither check can be green before the other side's code is somewhere the pin can name, **cannot be made green on both pull requests before either is merged** with pinned commits: the pins would have to name each other's head commit (the hash cycle above). The plan does not reintroduce branch-name matching for this (section 7). The manual procedure for such a change is section 4.4. Whether that procedure is acceptable, or whether eolent-react should consume a released sample backend (way a), is open question 1.
 
-### 3.4 Tokens
+## 4. How a coupled change flows
 
-The lookup uses the token the job's own sibling checkout already uses (`EOLENT_REACT_READ_TOKEN` in eolent-dotnet, `EOLENT_DOTNET_READ_TOKEN` in eolent-react), passed as `https://x-access-token:$TOKEN@github.com/<repository>.git` to `git ls-remote` in the same step that has the token in its environment. The token must read the contents of the sibling; `ls-remote` needs nothing more than the checkout does. The token is not printed (the step does not `set -x`) and the checkout keeps `persist-credentials: false` as today. No new secret is introduced.
+### 4.1 One side needs the other (the normal case)
 
-### 3.5 Resolve once per run
+Example: a change in eolent-dotnet that changes a golden description, and the refresh in eolent-react (what #229/#364 did).
 
-Several jobs of one run check out the same sibling (three in eolent-react). To keep them on one commit, and to do the lookup once instead of four times, a small first job `siblings` resolves the ref and publishes it as a job output (`needs: siblings`); the jobs that check out the sibling use `ref: ${{ needs.siblings.outputs.dotnet-sha }}`. The job is skipped without the token like the others (its output is then empty and the dependent jobs skip on the same condition they have today). If this makes the diff too large for one pull request, step C2 below is split per job.
+1. eolent-dotnet pull request **D**: green alone (it consumes eolent-react at its own `build/react-ref.txt`).
+2. eolent-react pull request **R**: changes `dotnet-ref.txt` to D's **head commit** and refreshes its copies. The pin is fetchable by commit while D's branch exists (and after D merges with a merge commit). R is green alone.
+3. Merge D first, then R. A job `pin-on-main` in R (proposal, section 6) fails while the pinned commit is not an ancestor of eolent-dotnet's `main`, so "D is not merged yet" is visible on R; it is not a required check, a person decides.
+4. After D merged with a merge commit, R's pin is a commit on `main`'s history and nothing has to be reverted. The bump workflow (section 6) later moves the pin to the merged commit or beyond with its own pull request. If D was **squash-merged**, the pin to D's head is no longer on `main`: R must change the pin to the merged commit before merging (a second commit in R; the `pin-on-main` job says so).
 
-## 4. Merge order and what the first merge does
+`main` CI of the first merged pull request: D's `main` run uses eolent-react's pin, which is unchanged, so it is green whatever the merge order. R's `main` run uses the pin it carries, which exists, so it is green. **The window of a red `main` that the live checkout had is gone.** What remains is a pin that is behind a sibling's `main`, which the bump workflow closes.
 
-With both pull requests on branches of the same `coupled/` name, each pull request's check passes on its own: dotnet's check builds react's branch, react's check builds dotnet's branch.
+ReviewBot's "skipped because CI failed" does not occur, since each pull request's CI is green alone.
 
-**The first merged pull request, and its `main` CI.** A push to `main` has no head ref, so it uses the sibling's **default branch**. If the sibling's change is not merged yet, that run is a run of the new code against the old sibling, and it can fail. The window is from the first merge to the second. It does not block the second pull request, but a red `main` is what this plan should not leave behind, so:
+### 4.2 eolent-kotlin
 
-- the pair is merged **in the order that keeps the first side compatible with the old sibling where that is possible** (a change that only adds is safe in either order; a change that removes or renames something the other side uses needs the user of it to go first); the order is stated in the description of both pull requests;
-- both are merged within minutes (the plan assumes one person merges both in one sitting);
-- if the first `main` run still fails, it is re-run after the second merge (a re-run of the failed jobs; no new commit).
+Unchanged: `react-ref.txt` to the head commit of the react pull request (for example the permission change: eolent-kotlin#193 against eolent-react#232), then the merged or release commit with the next bump.
 
-**The second merged pull request.** Its sibling branch was deleted when the first pull request merged (auto-delete of head branches is on), so a re-run of its CI falls back to the sibling's `main`, which has the change: green. A run that was already going when the branch was deleted keeps its pinned commit (section 3.5). If the sibling branch was not deleted, a re-run still follows it and is also green.
+### 4.3 What is lost
 
-**ReviewBot.** ReviewBot's "skipped because CI failed" happens when a pull request's CI check fails. With the sibling branch followed, the pull request's check is green, so the skip is avoided. This is about the pull request's check only; a red `main` run after the first merge does not skip a review of the second.
+- A pull request no longer sees a sibling's `main` for free: when the sibling moves, this repository does not know until a bump. The bump workflow and its pull requests are the price. Between bumps the check tests against the older sibling, which is also what makes `main` stable.
+- A change that must be proved against the sibling's latest `main` now fails in the bump pull request, not in an unrelated pull request.
 
-**eolent-kotlin** does not follow branches, and this plan does not change that. A Kotlin change that needs a react change bumps `react-ref.txt` to the commit of react's pull request head. That commit stays fetchable after react's merge only if it is in react's history, which holds for a merge commit and not for a squash; to be checked for each repository before relying on it (open question 3). When the bump is a deliberate step forward, no revert is needed: the pin stays at the new commit until the next change.
+### 4.4 Manual procedure for a mutual change
+
+Use it when neither pull request can be green before the other's code is on a commit the pin can name:
+
+1. Split the change so that the **first** pull request, in the repository whose code the other needs, is additive: it adds the new thing and keeps the old one, so it is green with the other repository's current pin. Merge it with a merge commit.
+2. In the second repository, one pull request bumps the pin to the merged commit of the first (a commit on `main`'s history) and adapts to the new thing; it is green alone and is merged.
+3. If the first repository then needs the second's new code, a third pull request bumps its pin to the merged commit of the second and removes the old form.
+
+Each step is an ordinary pull request with its own green check; the cost is up to three pull requests instead of two. A change that cannot be split additively (a breaking change with no old form) has no green path before merge under pins; it needs a person to merge the first pull request with its check red, which this plan does not provide for (open question 1).
 
 ## 5. Docker Hub pull retries
 
@@ -98,63 +118,83 @@ eolent-kotlin already has `tools/cli/retry.sh` (`retry <command>`, 3 attempts, `
 | eolent-dotnet | `build/check-deployment-image.sh` (68 build, 73 and 120 `docker run`); `build/check-reference-idp-e2e.sh` line 62; `build/check-security-probes.sh` line 73; `build/web-browser/run.sh` line 51; `build/check-compose.sh` line 127 and `build/check-backup-restore.sh` line 73 (`compose up -d --build`); the scripts of `deploy/reference-idp` (`lib.sh` line 142, `check.sh` line 98) |
 | eolent-react | `scripts/e2e-screenshots.sh` line 14 (`docker run` of the Playwright image) |
 
-**Not covered by a wrapper:** the `services:` containers of a job (`postgres:17-alpine` in eolent-dotnet at line 500 and in eolent-react at lines 207 and 320) are pulled by the Actions runner before the first step, where no script of ours runs. A failure there stays a failure of the job; re-running the job is the answer until it is decided otherwise (open question 4).
+**Not covered by a wrapper:** the `services:` containers of a job (`postgres:17-alpine` in eolent-dotnet at line 500 and in eolent-react at lines 207 and 320) are pulled by the Actions runner before the first step, where no script of ours runs. A failure there stays a failure of the job; re-running the job is the answer until it is decided otherwise (open question 7).
 
-## 6. Decisions
+## 6. The bump workflow
 
-| # | Question | Proposed answer |
-| --- | --- | --- |
-| 1 | What marks a coupled pair? | A branch of exactly the same name in both repositories, starting with `coupled/` |
-| 2 | Is it the sibling's branch or commit that is checked out? | The commit the lookup returned, resolved once per run |
-| 3 | Forks | No change: no token, the jobs skip; a fork's branch never matches |
-| 4 | Where does the step live? | One copy in each of dotnet and react (A in 3.3), pending open question 1 |
-| 5 | Kotlin | No branch lookup; `react-ref.txt` stays the way to say "this react commit" |
-| 6 | Docker pulls | `pull_image` with 3 attempts, 10 s and 30 s backoff, in the scripts listed in section 5 |
+Proposal, per repository (`.github/workflows/bump-refs.yml`):
 
-## 7. Steps
+- **What it does:** for each sibling ref file of the repository (react: `dotnet-ref.txt`; dotnet: `build/react-ref.txt`; kotlin: `react-ref.txt` and `dotnet-ref.txt`), reads the sibling's default-branch head with `git ls-remote https://github.com/eolent/<sibling>.git refs/heads/main`. If it differs from the file, it commits the new commit to a branch `bump/<sibling>-ref` (a new commit on top when the branch exists, never a force push) and opens or updates one pull request titled "Bump the eolent-<sibling> pin to <short sha>", listing the sibling's commits since the old pin (`git log old..new` from a fetch of the sibling).
+- **Cadence:** on a schedule, once a weekday morning, and `workflow_dispatch`. A push-triggered bump from the sibling's `main` would need a token in the sibling that can call this repository (open question 5), so it is not in the first version.
+- **Token:** a pull request made with the default `GITHUB_TOKEN` does not start the CI workflows, so the pull request would sit without checks. The workflow needs a token that can push a branch and open a pull request in this repository only (a fine-grained token or a GitHub App installation token: contents and pull requests write on this repository), kept as a repository secret (`BUMP_TOKEN`). It reads the sibling over public https and needs no token for that. Creating this secret and the choice between token and App are the user's (open question 4).
+- **What CI runs on a bump pull request:** the normal CI, unchanged; the only change in the pull request is the ref file, so a green run is the proof that this repository works with the new sibling commit. The `pin-on-main` job passes trivially (the commit is on `main`).
+- **Who reviews:** the same review as any pull request (ReviewBot's normal run; the owner merges). No automatic merge in the first version (open question 5): a pin that moves without a person looking would make the pins as live as the checkout they replace.
+- **If a bump fails:** the pull request stays open and red. That is the signal that the sibling's `main` broke something here (or that this repository has to adapt to it). The fix is a pull request that changes this repository, and the bump pull request is merged after it (or is updated by the workflow, which adds a newer pin on top). If the sibling's change is wrong, the fix is in the sibling and the next scheduled run bumps to it. The workflow never closes or force-pushes a bump pull request by itself.
+- **The `pin-on-main` job (all three repositories, in ci.yml):** for each ref file changed by a pull request, checks that the pinned commit is an ancestor of the sibling's default branch (`git fetch` of the sibling's `main` without depth, `git merge-base --is-ancestor`). Not a required check; its red means "the pinned sibling pull request is not merged yet" or "was squashed away".
+
+## 7. Considered and rejected: same branch name wins
+
+A step would resolve a sibling's ref to a branch of the same name (prefix `coupled/`) in the sibling. Rejected on 2026-12-20: the user chose pinned commits for parity with eolent-kotlin, which cannot follow branch names, and a second way of naming the sibling would leave two rules where one is wanted.
+
+## 8. Steps
 
 Each step is one small pull request.
 
 | Step | Where | Content |
 | --- | --- | --- |
 | C1 | hub | This plan (docs only) |
-| C2 | eolent-dotnet | `.github/scripts/sibling-ref.sh` and its use in `web-template` (needs eolent-react's branch lookup); a test of the script (a bash test with a stub `git`, run in CI) for: a `coupled/` name found, not found, a name without the prefix, a name with characters outside the pattern, a fork head repository |
-| C3 | eolent-react | The same script and the `siblings` job for `web`, `e2e` and `screenshots`; the same test |
-| C4 | eolent-dotnet, eolent-react | `retry.sh` and `pull_image` in the scripts of section 5 (one pull request per repository) |
-| C5 | eolent-kotlin | `pull_image` in `tools/cli/retry.sh` and its callers; a line in `CONTRIBUTING.md` on pinning `react-ref.txt` to a commit of a coupled pull request |
-| C6 | all | A line in each repository's `CONTRIBUTING.md` (or `AGENTS.md`) saying how to name the branches of a coupled pair and in which order to merge them |
+| C2 | eolent-react | `dotnet-ref.txt` and the three checkouts of eolent-dotnet by commit (the token steps and the "not a gate" path go away); the pin starts at the current head of eolent-dotnet's `main`; the golden-file diff of `e2e` runs against that commit |
+| C3 | eolent-dotnet | `build/react-ref.txt` and the checkout in `web-template` by commit |
+| C4 | eolent-react, eolent-dotnet, eolent-kotlin | `pin-on-main` job and `bump-refs.yml` (the secret `BUMP_TOKEN` first); one pull request per repository |
+| C5 | eolent-dotnet, eolent-react | `retry.sh` and `pull_image` in the scripts of section 5 (one pull request per repository) |
+| C6 | eolent-kotlin | `pull_image` in `tools/cli/retry.sh` and its callers |
+| C7 | all | A section in each repository's `CONTRIBUTING.md` or `AGENTS.md`: how a coupled change flows (section 4), the merge order, merge commit rather than squash for a pull request whose head is pinned |
 
-Order: C1 first. C2 and C3 are independent of each other, and each works alone (a repository with the step and a sibling without it simply follows the sibling's `main`); the first coupled pair that uses the mechanism needs both merged. C4 and C5 are independent of C2 and C3 and of each other, and can run in parallel with them. C6 last.
+Order: C1 first. C2, C3, C5 and C6 are independent of each other. C4 follows C2 and C3 (a repository needs its ref files before it can bump them; Kotlin's can go any time). C7 last.
 
-## 8. Test of the mechanism
+## 9. Test of the mechanism
 
-1. **Script test (C2, C3):** the bash test above, with a stub for `git ls-remote`, runs in the repository's CI for every change of the script.
-2. **A throwaway pair of pull requests, before the first real use.** Two draft pull requests from branches named `coupled/ci-check` in eolent-dotnet and eolent-react, each with a change that makes the other side's check depend on the other: for example a change of a sample file in react that dotnet's `web-template` check reads, plus a deliberate break on `main` that only the paired branch fixes. Expected: both checks green with the pair; the job summary shows `branch coupled/ci-check`; renaming one branch makes that side's check red (it falls back to `main`). Then close both pull requests unmerged and delete the branches.
-3. **A negative case:** a pull request from a branch named `x/ci-check` with a same-named sibling branch uses `main` (the prefix is required).
+- **C2 and C3:** the pull request that introduces the ref file is itself the test: its checks run against the pinned commit. Before merging, a deliberate wrong pin (a commit that does not exist, a value that is not 40 hexadecimal characters) is pushed once to see the failure message, then removed.
+- **A coupled change under the new rules:** the first real one is followed through section 4.1 and the result recorded in the learning log. A throwaway pair is not needed, since a pin to a pull request's head is the same step as any pin.
+- **The bump workflow:** a `workflow_dispatch` run on a repository whose pin is one commit behind produces one pull request whose CI runs; a second run with nothing new makes no change.
 
-## 9. Risks
+## 10. Risks
 
 | Risk | What happens | Answer |
 | --- | --- | --- |
-| A stale branch with the same `coupled/` name | A new pull request follows an old sibling branch | The name is chosen by the author for the pair; the summary line shows which branch and commit was used; branches are auto-deleted on merge, and a stale one is deleted by hand |
-| The sibling branch is deleted between runs (after the sibling merged) | The re-run falls back to the sibling's `main` | Correct when the sibling merged; if it was deleted unmerged the check goes red and says so in the summary |
-| The sibling branch is force-pushed or moves during a run | A run could mix two commits | One lookup per run, commit pinned (section 3.5); a later push starts a new run that supersedes this one (`cancel-in-progress`) |
-| The window after the first merge (section 4) | The first `main` run can fail | Stated merge order, both within minutes, re-run after the second merge |
-| The two sides disagree on what the shared change is | Both green, merged, still incompatible | Not solved by this plan; the pair's checks test each side against the other's branch, which is what they test today against `main` |
-| A branch name with shell characters | Injection into the script | Name passed through `env:`, checked against the pattern, never interpolated into the script text |
+| A pin to a pull request's head, and the pull request is squash- or rebase-merged | The pinned commit is off `main` | `pin-on-main` is red before merge; move the pin to the merged commit; merge commits for such pull requests (section 4.1) |
+| A pin to a commit that was force-pushed away | Fetch of the commit fails | A clear error from the fetch step; the pin is changed in the pull request; no force pushes on the sibling's branch while it is pinned |
+| A pin that is stale for a long time | This repository tests against an old sibling | The scheduled bump pull request is the reminder; its age is visible |
+| The bump token has too wide a scope | A leaked token pushes to a repository | Scope to this repository and to contents and pull requests only; the user creates it |
+| A mutual change | Pins cannot name both heads (section 3.2) | Split it (additive first), section 4.4; a change that cannot be split has no green path before merge (open question 1) |
+| The bump pull requests become noise | Daily pull requests | One open pull request per ref file, updated in place; weekly cadence if it is too much |
+| The checks run for fork pull requests now | Builds run without a token | They read only public repositories; no secret is used (open question 6) |
 
-## 10. Rollback
+## 11. Rollback
 
-Remove the lookup step and the `siblings` job and give the checkouts back their lack of a `ref:`: every job is then back on the sibling's default branch, which is today's behaviour. Nothing is stored anywhere else, so nothing else has to be undone. The retries are removed by deleting the `pull_image` calls; a script that no longer calls them is unchanged otherwise.
+Per repository: put the live checkouts back (the `repository:` and `token:` lines of today, without `ref:`), delete the ref files, `bump-refs.yml` and `pin-on-main`. Nothing else is stored. The retries are removed by deleting the `pull_image` calls.
 
-## 11. Open questions
+## 12. Decisions (to confirm)
 
-1. Copies in dotnet and react (this plan's recommendation) or one composite action in the hub?
-2. Is `coupled/` the prefix you want, and may the step also accept a `coupled-` form?
-3. Do eolent-react and eolent-dotnet merge with a merge commit (so that a pinned head commit stays reachable)? The plan assumes so for eolent-kotlin's pin and has not checked each repository's merge settings.
-4. Should the `services:` postgres containers be replaced by a step that pulls with `pull_image` and starts the container (losing the Actions health check and port handling), or is a re-run of the job enough?
-5. Do eolent-kotlin's `git fetch` and `curl` of the siblings work without a token only because those repositories are readable, or should they use a token like the other two? The workflows of eolent-dotnet and eolent-react still describe eolent-dotnet and eolent-react as private.
+| # | Question | Proposed answer |
+| --- | --- | --- |
+| 1 | How do the three repositories consume each other? | By a pinned commit in a file of the repository (the way eolent-kotlin does) |
+| 2 | The mutual change | Split it additively, section 4.4; branch-name matching is rejected (section 7) |
+| 3 | Who moves a pin | A bump pull request from a scheduled workflow, reviewed and merged by a person |
+| 4 | Merge style of a pull request whose head is pinned | Merge commit |
+| 5 | Docker pulls | `pull_image`: 3 attempts, 10 s and 30 s before the second and third |
 
-## 12. Out of scope
+## 13. Open questions
 
-ReviewBot configuration; the release workflows (they pin the hub commit on purpose); anything that changes what is released; the contents of the conformance suite.
+1. The cycle between eolent-dotnet and eolent-react (section 3.2): is the manual procedure of section 4.4 acceptable for a change that needs both sides, or should eolent-react consume a **released** sample backend (a published image of `samples/minimal` plus the released CLI and packages) so that the direction eolent-react to eolent-dotnet is not an in-flight commit? The second costs eolent-react the test of unreleased eolent-dotnet code and needs eolent-dotnet to publish such an image, which I did not find it doing. Can the sample backend be consumed as a released image?
+2. Do you want the pin to a release commit only (as Kotlin mostly does) or to the sibling's `main` head (what the bump workflow proposes)?
+3. Names and places of the new ref files: `dotnet-ref.txt` at the root of eolent-react and `build/react-ref.txt` in eolent-dotnet?
+4. The token for the bump pull requests: a fine-grained token or a GitHub App, and who creates it?
+5. Cadence: daily on weekdays (proposed), or also triggered by a push to the sibling's `main` (needs a token in the sibling)? Auto-merge of green bumps: not proposed.
+6. All four repositories are public, yet both workflows describe the sibling as private. If they stay public the tokens `EOLENT_DOTNET_READ_TOKEN` and `EOLENT_REACT_READ_TOKEN` can go and the checks become gates for fork pull requests too; is that wanted?
+7. The `services: postgres` containers of a job (`postgres:17-alpine`, eolent-dotnet line 500, eolent-react lines 207 and 320) are pulled by the runner before our scripts run, so a wrapper cannot retry them; accept a job re-run, or replace them by a step that pulls with `pull_image` and starts the container?
+8. Why #364 needed react's pin (section 3.2) is not shown by the workflows; if you know, say so.
+
+## 14. Out of scope
+
+ReviewBot configuration; the release workflows (they pin the hub commit on purpose); anything that changes what is released; the contents of the conformance suite; the hub pin (`hub-ref.txt`), which the bump workflow does not touch in its first version.
