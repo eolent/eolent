@@ -40,6 +40,7 @@ For a resource `users` in module `identity`:
 | Replace | `PUT /api/v1/users/{userId}` | `200` | Optional |
 | Delete | `DELETE /api/v1/users/{userId}` | `204` | For entities with `softDelete: true`, the resource is soft-deleted and hidden from all other operations. Otherwise it is removed |
 | Custom action | `POST /api/v1/users/{userId}/actions/deactivate` (one literal path per action) | `200` or `202` | Each action is its own path with its own `operationId`, `x-eolent-permission` and responses. Action names are lowercase, hyphen-separated verbs. Use `202` when the work continues asynchronously |
+| Custom action on a collection | `POST /api/v1/products/actions/sync` (one literal path per action) | `200` or `202` | The same rules as a custom action on a row: its own `operationId` (`<module><Resource><Verb>`), `x-eolent-permission` and responses. It answers a record that the action declares, never the list. The path cannot clash with a row's (`/<plural>/{id}` has two segments after the version, a collection action three, a row action four); the literal segment `actions` is reserved, so no id and no nested resource is called `actions` (a collection action `/roles/actions/permissions` and a child collection `/roles/{roleId}/permissions` never meet: `actions` is never a `roleId`, and a literal segment wins over the `{id}` template). The tools write `200`; a `202` is written by hand. It belongs to a top-level entity: a child's collection (`/<parent>/{parentId}/<children>`) has none. One verb is a row action or a collection action of an entity, never both |
 
 Nested resources are used only when the child cannot exist without its parent: `/api/v1/roles/{roleId}/permissions`.
 
@@ -143,7 +144,7 @@ The conformance suite checks, against a running backend, that:
 
 - the description is served at `/openapi/v1.json` and is valid OpenAPI 3.1
 - `operationId` values are unique and follow the naming rules, including the module conversion above
-- every custom action is a literal path with its own unique `operationId`; templated verb paths are rejected
+- every custom action, on a row or on a collection, is a literal path with its own unique `operationId`; templated verb paths are rejected, and so is a collection action whose verb is also a row action of the same entity
 - `x-eolent-tenancy` is present on every operation and has a value of `tenantScoped` or `none`
 - list operations accept `limit`, `cursor`, `sort` and `includeTotal`, return the envelope, and include `totalCount` only when `includeTotal=true`
 - `filter` parameters are accepted exactly for the properties in `x-eolent-filterable`, `sort` for those in `x-eolent-sortable`, and `q` only where `x-eolent-searchable` is `true`; anything else returns a validation error
