@@ -50,7 +50,7 @@ What each direction takes from the other:
 ### 3.1 The ref files
 
 - eolent-react gets `dotnet-ref.txt` at its root; eolent-dotnet gets `build/react-ref.txt` next to its `build/hub-ref.txt` (the names follow each repository's existing layout; open question 2). Same format as Kotlin's: one 40-character commit.
-- Every checkout of a sibling in section 2.1 becomes Kotlin's step: read the file, check the 40 hexadecimal characters, `git fetch --depth 1 https://github.com/eolent/<sibling>.git "$ref"`, `checkout FETCH_HEAD`, into the same `path:` as today, so the later steps do not change. The token steps ("is the read token available?") go away, the secrets `EOLENT_DOTNET_READ_TOKEN` and `EOLENT_REACT_READ_TOKEN` are deleted from the repositories, and so is the "passes without being a gate" path (decision 4). **For fork pull requests:** until now a fork pull request got no secrets, so these jobs skipped and passed without testing anything; now they check out the public sibling by commit with no credentials (`git fetch` over https needs no token for a public repository) and run as real gates. The pull request's own code is what runs, as in every other job; no secret is read, and the workflow's `permissions:` stay read-only.
+- Every checkout of a sibling in section 2.1 becomes Kotlin's step: read the file, check the 40 hexadecimal characters, `git fetch --depth 1 https://github.com/eolent/<sibling>.git "$ref"`, `checkout FETCH_HEAD`, into the same `path:` as today, so the later steps do not change. The token steps ("is the read token available?") go away, the "passes without being a gate" path goes with them (decision 4). The secrets `EOLENT_DOTNET_READ_TOKEN` and `EOLENT_REACT_READ_TOKEN` are **not** deleted in the same pull requests: the maintainer deletes them as a separate, last step (C8), only after the new checkouts have been green on `main` of each repository for at least two weeks, because a deleted repository secret cannot be recovered. **For fork pull requests:** until now a fork pull request got no secrets, so these jobs skipped and passed without testing anything; now they check out the public sibling by commit with no credentials (`git fetch` over https needs no token for a public repository) and run as real gates. The pull request's own code is what runs, as in every other job; no secret is read, and the workflow's `permissions:` stay read-only.
 - The step is a copy of 5 lines per job, as in Kotlin; there is no shared action (one fewer cross-repository dependency).
 - Release workflows keep their own pinning and are not touched.
 
@@ -150,6 +150,7 @@ Each step is one small pull request.
 | C5 | eolent-dotnet, eolent-react | `retry.sh` and `pull_image` in the scripts of section 5 (one pull request per repository) |
 | C6 | eolent-kotlin | `pull_image` in `tools/cli/retry.sh` and its callers |
 | C7 | all | A section in each repository's `CONTRIBUTING.md` or `AGENTS.md`: how a coupled change flows (section 4), the merge order, merge commit rather than squash for a pull request whose head is pinned |
+| C8 | eolent-react, eolent-dotnet (settings, not code) | The maintainer deletes the repository secrets `EOLENT_DOTNET_READ_TOKEN` (eolent-react) and `EOLENT_REACT_READ_TOKEN` (eolent-dotnet), only after C2 and C3 have been green on `main` for two weeks. Nothing is deleted by a pull request. Rollback after this step is in section 11. |
 
 Order: C1 first. C2, C3, C5 and C6 are independent of each other. C4 follows C2 and C3 (a repository needs its ref files before it can bump them; Kotlin's can go any time). C7 last.
 
@@ -173,7 +174,7 @@ Order: C1 first. C2, C3, C5 and C6 are independent of each other. C4 follows C2 
 
 ## 11. Rollback
 
-Per repository: put the live checkouts back (the `repository:` and `token:` lines of today, without `ref:`), delete the ref files, `bump-refs.yml` and `pin-on-main`. Nothing else is stored. The retries are removed by deleting the `pull_image` calls.
+Per repository: put the live checkouts back (the `repository:` and `token:` lines of today, without `ref:`), delete the ref files, `bump-refs.yml` and `pin-on-main`. While the two read secrets still exist (they are deleted only in the last step C8, after two weeks green), that is all a rollback needs. **After C8** a rollback also needs a new fine-grained read token for each sibling repository and the two secrets recreated, which the maintainer does; so C8 is not done until the plan has been in use for two weeks without a rollback. The retries are removed by deleting the `pull_image` calls.
 
 ## 12. Decisions
 
