@@ -99,19 +99,14 @@ function assertNewAddressRefused(res) {
 
 // The reset answers 200 for the same person, and the person read back by the administrator has the new address (the
 // answer is not trusted: a reset that answers 200 and stores nothing must fail).
-// The read-back is a named optional step: where the users read returns no `email` (the contract that fixes it is the
-// identity module's, which this repository does not define), the step is skipped with a visible message.
-async function assertMoved(res, person, address, t) {
+// The read-back is required: the category needs the identity module's users read to return `email` (a deployment whose
+// read omits it cannot show that a reset stored the address, so it fails here instead of passing unchecked).
+async function assertMoved(res, person, address) {
   const user = await ok(res, 200, "the reset");
   assert.equal(user.id, person.id, "the same person");
   const stored = await ok(await admin("GET", `/api/v1/users/${person.id}`), 200, "reading the person back");
   assert.equal(stored.id, person.id);
-  if (stored.email === undefined) {
-    const message = "the users read returns no email: the read-back of the stored address is skipped";
-    console.warn(`WARNING sign-in reset: ${message}`);
-    t.diagnostic(message);
-    return;
-  }
+  assert.ok(stored.email !== undefined, "the users read must return email, so that the stored address can be checked");
   assert.equal(String(stored.email).toLowerCase(), address.toLowerCase(), "the stored address is the new one");
 }
 
@@ -146,7 +141,7 @@ describe("sign-in reset", { skip: needs(cfg, "cap:signInReset") }, () => {
     assert.ok((await request(cfg, { path: "/api/v1/me/access", principal: who("admin") })).json.permissions.includes(NEW_ADDRESS), "the access endpoint lists the new address permission for the administrator");
     const p = await person();
     const address = unique();
-    await assertMoved(await reset("admin", p.id, { email: address }), p, address, t);
+    await assertMoved(await reset("admin", p.id, { email: address }), p, address);
   });
 
   // Case 2.
@@ -163,7 +158,7 @@ describe("sign-in reset", { skip: needs(cfg, "cap:signInReset") }, () => {
     await delegateHolds([RESET, NEW_ADDRESS]);
     const p = await person();
     const address = unique();
-    await assertMoved(await reset("delegate", p.id, { email: address }), p, address, t);
+    await assertMoved(await reset("delegate", p.id, { email: address }), p, address);
   });
 
   // Case 4 needs a caller that is an agent.
