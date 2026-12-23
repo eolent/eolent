@@ -30,19 +30,19 @@ A lookup that returns **only an id and a display name**, searchable by name, for
 
 ## 3. Decisions to take
 
-| # | Question | Recommendation |
+| # | Question | Answer |
 | --- | --- | --- |
 | 1 | Who may use the lookup by default? | **Decided (David, 2026-12-23): every active user, through a built-in Everyone role** (not only administrators, which was the recommendation). The role is its own plan, [everyone-role.md](everyone-role.md), because other lists will want it |
-| 2 | May the query also match the e-mail address? | No. It would let any holder test whether an address is a user of the tenant. For the same reason a display name that contains `@` is never matched | **Decided: as recommended (2026-12-23).**
-| 3 | Is a user with no display name offered? | Only in the empty-query list, with a null name, so that an organisation that never set names can still pick; the picker shows "(no name)" and the id's start. Revisit if that proves confusing | **Decided: as recommended (2026-12-23).**
-| 4 | Both backends? | Yes: the .NET and the Kotlin backend, with conformance cases, as for the other identity operations | **Decided: as recommended (2026-12-23).**
+| 2 | May the query also match the e-mail address? | **Decided: no (as recommended, 2026-12-23).** It would let any holder test whether an address is a user of the tenant. For the same reason a display name that contains `@` is never matched |
+| 3 | Is a user with no display name offered? | **Decided: only in the empty-query list (as recommended, 2026-12-23),** with a null name, so that an organisation that never set names can still pick; the picker shows "(no name)" and the id's start. Revisit if that proves confusing |
+| 4 | Both backends? | **Decided: yes (as recommended, 2026-12-23):** the .NET and the Kotlin backend, with conformance cases, as for the other identity operations |
 
 ## 4. Steps
 
 | Step | Where | Content |
 | --- | --- | --- |
 | P0 | hub, eolent-dotnet, eolent-kotlin, eolent-react | The Everyone role ([everyone-role.md](everyone-role.md)); this plan's P2 and P3 start when its steps E2 and E3 are merged |
-| P1 | hub | `spec/permissions.md` (the permission), the identity operation in the spec and description files, this plan's conformance cases written (added to the suite only in P5), a short ADR if decision 1 is (b) |
+| P1 | hub | `spec/permissions.md` (the permission), the identity operation in the spec and description files, this plan's conformance cases written (added to the suite only in P5) |
 | P2 | eolent-dotnet | `SearchAsync`, the operation, the permission (with the group test), tests on PostgreSQL and SQL Server, `src/Eolent.Identity/AGENTS.md`, changelog, committed manifest and description files |
 | P3 | eolent-kotlin | The same, with the same group test |
 | P4 | eolent-react | `PersonPicker`, the roles screens list the permission |
