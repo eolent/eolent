@@ -1,6 +1,6 @@
 # A built-in Everyone role for permissions every member of a tenant holds
 
-Status: Proposed (2026-12-23). Asked by David on 2026-12-23 while deciding the [people picker](people-picker.md): the list of the people of a tenant must be open to every user, and "we might later want to have it for other lists as well". Nothing is built.
+Status: Proposed (2026-12-23). Asked by David on 2026-12-23 while deciding the people picker (`docs/plans/people-picker.md`, eolent#215): the list of the people of a tenant must be open to every user, and "we might later want to have it for other lists as well". Nothing is built.
 
 ## 1. Why
 
