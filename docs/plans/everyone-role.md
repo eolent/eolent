@@ -30,7 +30,7 @@ A built-in system role, **Everyone**, with the same shape as the tenant administ
 
 | Step | Where | Content |
 | --- | --- | --- |
-| E1 | hub | ADR 0038; `spec/permissions.md` (the role, the property, the list of permissions that carry it, the rule on what may carry it); the manifest and description schema (`heldByEveryone` on a permission declaration); conformance cases written (added to the suite only in E5) |
+| E1 | hub | ADR 0038; `spec/permissions.md` (the role, the property, the list of permissions that carry it, the rule on what may carry it; and the sentences that call the administrator role the one exception, in sections 1 and 2 ("the administrator role below is the one stated exception", "the only exception to nothing changes until it is granted"), which now name both built-in roles); the manifest and description schema (`heldByEveryone` on a permission declaration); conformance cases written (added to the suite only in E5) |
 | E2 | eolent-dotnet | The role evaluated at check time; the property on the declaration; the access endpoint and the roles list; tests on PostgreSQL and SQL Server; changelog, committed manifest and description files |
 | E3 | eolent-kotlin | The same |
 | E4 | eolent-react | The roles screen shows Everyone read-only; permission checks need no change |
