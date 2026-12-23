@@ -18,8 +18,9 @@ The CRM's React screens therefore ask for a guid (eolent-crm-react, `docs/using.
 
 A lookup that returns **only an id and a display name**, searchable by name, for **active** users of the current tenant, behind a permission of its own.
 
-- **Contract.** `IPrincipalLookup` gets `SearchAsync(string? query, int limit, CancellationToken)`, returning `PrincipalSummary` (id and display name, nothing else). `limit` is at most 50; the order is display name, then id. The query matches the **display name only**, never an e-mail address, so the lookup cannot be used to find out whether an address belongs to a user. Only active users are returned: an invited or disabled user is not offered. A user with no display name is returned, with a null name, only when the query is empty and is never matched by a query.
-- **Operation.** `GET /api/v1/people` (`identityPeopleList`), tenant scoped, query parameters `q` and `limit`; the response is a list of `{ id, displayName }`. It is a typeahead: it does not page, so a caller that needs every user uses `GET /api/v1/users`.
+- **Contract.** `IPrincipalLookup` gets `SearchAsync(string? query, string? cursor, int limit, CancellationToken)`, returning a page of `PrincipalSummary` (id and display name, nothing else) and the next cursor; `limit` is 1 to 200 (default 50), as for every list ([API conventions](../../spec/api-conventions.md) section 5). The order is display name, then id. The query matches the **display name only**, never an e-mail address.
+- **A display name that looks like an address is not matched.** A display name is free text that an administrator or an invitation may set; the kernel never fills it from the address (it is null unless somebody gave one), but nothing stops somebody typing an address into it. For matching, a display name that contains `@` counts as no name: the user is not found by a query, and is returned like an unnamed user. This is what makes it true that the lookup cannot be used to find out whether an address belongs to a user. Only active users are returned: an invited or disabled user is not offered. A user with no display name is returned, with a null name, only when the query is empty and is never matched by a query.
+- **Operation.** `GET /api/v1/people` (`identityPeopleList`), tenant scoped, a **list operation under section 5 of the API conventions**: `limit`, `cursor`, `sort` (only `displayName`, which is also the default), `includeTotal`, `q` declared with `x-eolent-searchable: true`, no `filter` properties, and the `items` / `nextCursor` envelope with items `{ id, displayName }`. A picker asks for a small page (`limit=20`) on each keystroke; the default stays the convention's 50. A caller that needs the users with their addresses and roles still uses `GET /api/v1/users`.
 - **Permission.** `Identity.People.Read`, tenant scope, described as "see the display names of the active people of this tenant, to pick one". It is declared **with no `parent`**, for the reason the plan for `Identity.Users.ResetSignIn.NewAddress` gives: granting the group `Identity.Users` must not hand it out ([permission contract](../../spec/permissions.md) section 1).
 - **Who holds it by default.** The tenant administrator, as for every tenant permission. **No other role holds it until somebody grants it** (decision 1 below).
 - **Grants, agents, host principals.** Unchanged: a role gets it only from a caller who holds it ([ADR 0011](../adr/0011-grants-within-the-callers-permissions.md)); an agent holds the intersection of its user's permissions and what was granted to it; no host role contains it.
@@ -32,7 +33,7 @@ A lookup that returns **only an id and a display name**, searchable by name, for
 | # | Question | Recommendation |
 | --- | --- | --- |
 | 1 | Who may use the lookup by default? (a) only administrators, and every module's guide says "grant `Identity.People.Read` to the roles that assign work"; (b) every active user of the tenant, without a grant | (a). It follows ADR 0011 and least privilege and costs one grant per role. (b) needs a built-in role for everyone, which the kernel does not have; a change that adds one belongs in its own plan |
-| 2 | May the query also match the e-mail address? | No. It would let any holder test whether an address is a user of the tenant |
+| 2 | May the query also match the e-mail address? | No. It would let any holder test whether an address is a user of the tenant. For the same reason a display name that contains `@` is never matched |
 | 3 | Is a user with no display name offered? | Only in the empty-query list, with a null name, so that an organisation that never set names can still pick; the picker shows "(no name)" and the id's start. Revisit if that proves confusing |
 | 4 | Both backends? | Yes: the .NET and the Kotlin backend, with conformance cases, as for the other identity operations |
 
@@ -56,8 +57,9 @@ P1 merges first. P2 and P3 run in parallel and are released together, so that no
 3. `q` matches the display name without regard to case; it does not match an e-mail address.
 4. An invited or a disabled user is not returned.
 5. Another tenant's users are never returned.
-6. `limit` above 50 is `400 Eolent.Validation`; the order is display name, then id.
+6. `limit` above 200 is `400 Eolent.Validation`; the order is display name, then id; the page carries `nextCursor`, and `totalCount` only with `includeTotal=true`.
 7. An agent holds the permission only when it was granted explicitly.
+8. A user whose display name is an address (it contains `@`) is not found by a `q` that matches that text, and is returned with a null name like an unnamed user; an address typed as `q` finds nobody.
 
 ## 5. Out of scope
 
