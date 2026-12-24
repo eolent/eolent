@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { createStub } from "./stub/server.mjs";
 import { createRecordAccessStub } from "./stub/record-access.mjs";
 import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
+import { createSoftDeleteStub } from "./stub/soft-delete.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
 import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
 import { createMailCatcher } from "./mail-catcher/server.mjs";
@@ -230,6 +231,55 @@ for (const [fault, expected] of Object.entries(expectations.signInResetFaults)) 
   if (r.code === 0) failures.push(`sign-in reset fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`sign-in reset fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: sign-in reset fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 6. The category "soft delete" has a stub of its own (stub/soft-delete.mjs) and fixtures of its own. The correct stub
+// passes it, and each faulty stub fails on exactly the expected tests.
+function runSoftDelete(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-soft-delete.json"),
+      EOLENT_TOKEN_TENANT_A: "token-sd-admin",
+      EOLENT_TOKEN_TENANT_B: "token-sd-b",
+      EOLENT_TOKEN_SD_RESTORER: "token-sd-restorer",
+      EOLENT_TOKEN_SD_PURGER: "token-sd-purger",
+      EOLENT_TOKEN_SD_PLAIN: "token-sd-plain",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "soft-delete.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withSoftDelete(fault, fn) {
+  const server = createSoftDeleteStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const sdGood = await withSoftDelete(undefined, runSoftDelete);
+const sdCounts = counts(sdGood.out);
+if (sdGood.code !== 0 || sdCounts.fail !== 0 || sdCounts.skipped !== 0) {
+  failures.push(`the correct soft delete stub should pass, got ${JSON.stringify(sdCounts)}:\n${sdGood.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct soft delete stub passes: ${sdCounts.pass} tests`);
+}
+const sdGoodNames = new Set([...sdGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.softDeleteFaults)) {
+  for (const title of expected) if (!sdGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withSoftDelete(fault, runSoftDelete);
+  const failed = failedTests(r.out).filter((n) => n !== "soft delete");
+  if (r.code === 0) failures.push(`soft delete fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`soft delete fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: soft delete fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {
