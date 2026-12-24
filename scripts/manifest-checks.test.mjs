@@ -132,3 +132,21 @@ test("an entity with recordAccess needs tenant data and declared tenant permissi
   assert.match(problems((m) => { owned(m); m.entities[0].recordAccess.writeAll = m.entities[0].recordAccess.readAll; }).join("\n"), /for both readAll and writeAll/);
   assert.match(problems((m) => { owned(m); m.permissions[2].scope = "host"; }).join("\n"), /must be a tenant permission/);
 });
+
+test("a host permission cannot be held by everyone", () => {
+  const out = problems((m) => { m.permissions[1].heldByEveryone = true; });
+  assert.ok(out.some((x) => x.includes("held by everyone") && x.includes("host")));
+});
+
+test("a tenant read permission can be held by everyone", () => {
+  assert.deepEqual(problems((m) => { m.permissions.push({ name: "BillingCore.People.Read", heldByEveryone: true }); }), []);
+});
+
+test("a permission held by everyone cannot create a boundTenant entity", () => {
+  const out = problems((m) => {
+    m.permissions.push({ name: "BillingCore.Rates.Create", heldByEveryone: true });
+    m.entities.push({ name: "Rate", tenancy: "boundTenant" });
+    m.operations.push({ operationId: "billingCoreRatesCreate", method: "POST", path: "/api/v1/rates", permission: "BillingCore.Rates.Create", entity: "Rate" });
+  });
+  assert.ok(out.some((x) => x.includes("creates boundTenant entity") && x.includes("held by everyone")));
+});

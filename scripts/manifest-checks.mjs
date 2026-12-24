@@ -62,6 +62,8 @@ export function checkManifest(m) {
   }
 
   for (const p of m.permissions ?? []) {
+    // The Everyone role holds tenant permissions only (spec/permissions.md, section 2).
+    if (p.heldByEveryone === true && (p.scope ?? "tenant") !== "tenant") out.push(`permission "${p.name}" is held by everyone but has scope "${p.scope}"; only a tenant permission can be`);
     if (p.parent !== undefined && !perms.has(p.parent)) out.push(`permission "${p.name}" has undeclared parent "${p.parent}"`);
     const seenParents = new Set([p.name]);
     for (let a = p.parent; a !== undefined && perms.has(a); a = perms.get(a).parent) {
@@ -89,6 +91,8 @@ export function checkManifest(m) {
         // A boundTenant entity (ADR 0017) is tenant data without a tenant column: its operations are tenantScoped.
         const entityTenancy = ent.tenancy ?? "tenantScoped";
         const expected = entityTenancy === "boundTenant" ? "tenantScoped" : entityTenancy;
+        // A permission held by everyone cannot create a boundTenant entity (spec/permissions.md, section 2).
+        if (entityTenancy === "boundTenant" && o.method === "POST" && o.permission !== undefined && perms.get(o.permission)?.heldByEveryone === true) out.push(`operation "${o.operationId}" creates boundTenant entity "${o.entity}" but its permission "${o.permission}" is held by everyone`);
         if (expected !== (o.tenancy ?? "tenantScoped")) out.push(`operation "${o.operationId}" has tenancy "${o.tenancy ?? "tenantScoped"}" but its entity "${o.entity}" has "${entityTenancy}"`);
       }
     }
