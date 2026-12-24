@@ -4,12 +4,6 @@
   "note": "The planned commercial add-ons of docs/free-and-commercial.md. The table on that page is generated from this file (npm run commercial:generate); the eolent.com sales site reads the same file. All items are planned; none is offered yet. A feature that is not listed here is not reserved.",
   "plannedModules": [
     {
-      "name": "crm",
-      "displayName": "CRM",
-      "summary": "Leads, activities, pipelines and e-mail on top of Parties, so a sales or account team has one place that says who it works with, what has happened and what comes next.",
-      "prd": "docs/prd/crm.md"
-    },
-    {
       "name": "helpdesk",
       "displayName": "Helpdesk",
       "summary": "Tickets with public messages and internal notes, a shared inbox, due times in business hours, a portal for requesters and a knowledge base, on top of the CRM.",
