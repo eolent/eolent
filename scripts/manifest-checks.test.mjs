@@ -150,6 +150,8 @@ test("a permission held by everyone cannot create a boundTenant entity", () => {
     m.permissions.push({ name: "BillingCore.Rates.Create", heldByEveryone: true });
     m.entities.push({ name: "Rate", tenancy: "boundTenant" });
     m.operations.push({ operationId: "billingCoreRatesCreate", method: "POST", path: "/api/v1/rates", permission: "BillingCore.Rates.Create", entity: "Rate" });
+    m.operations.push({ operationId: "billingCoreRatesReplace", method: "PUT", path: "/api/v1/rates/{rateId}", permission: "BillingCore.Rates.Create", entity: "Rate" });
   });
-  assert.ok(out.some((x) => x.includes("creates boundTenant entity") && x.includes("held by everyone")));
+  assert.ok(out.some((x) => x.includes("billingCoreRatesCreate") && x.includes("writes boundTenant entity")));
+  assert.ok(out.some((x) => x.includes("billingCoreRatesReplace") && x.includes("writes boundTenant entity")));
 });

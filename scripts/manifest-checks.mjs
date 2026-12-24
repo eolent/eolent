@@ -95,8 +95,8 @@ export function checkManifest(m) {
         // A boundTenant entity (ADR 0017) is tenant data without a tenant column: its operations are tenantScoped.
         const entityTenancy = ent.tenancy ?? "tenantScoped";
         const expected = entityTenancy === "boundTenant" ? "tenantScoped" : entityTenancy;
-        // A permission held by everyone cannot create a boundTenant entity (spec/permissions.md, section 2).
-        if (entityTenancy === "boundTenant" && o.method === "POST" && o.permission !== undefined && perms.get(o.permission)?.heldByEveryone === true) out.push(`operation "${o.operationId}" creates boundTenant entity "${o.entity}" but its permission "${o.permission}" is held by everyone`);
+        // A permission held by everyone cannot write a boundTenant entity (spec/permissions.md, section 2).
+        if (entityTenancy === "boundTenant" && o.method !== "GET" && o.permission !== undefined && perms.get(o.permission)?.heldByEveryone === true) out.push(`operation "${o.operationId}" writes boundTenant entity "${o.entity}" but its permission "${o.permission}" is held by everyone`);
         if (expected !== (o.tenancy ?? "tenantScoped")) out.push(`operation "${o.operationId}" has tenancy "${o.tenancy ?? "tenantScoped"}" but its entity "${o.entity}" has "${entityTenancy}"`);
       }
     }
