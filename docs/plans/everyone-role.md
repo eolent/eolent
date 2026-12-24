@@ -34,7 +34,7 @@ A built-in system role, **Everyone**, with the same shape as the tenant administ
 | E2 | eolent-dotnet | The role evaluated at check time; the property on the declaration; the access endpoint and the roles list; tests on PostgreSQL and SQL Server; changelog, committed manifest and description files |
 | E3 | eolent-kotlin | The same |
 | E4 | eolent-react | The roles screen shows Everyone read-only; permission checks need no change |
-| E5 | hub | The conformance cases are added to the suite once E2 and E3 are merged |
+| E5 | hub | The conformance cases are added to the suite once E2 and E3 are merged. **Part 1 done (2026-12-24):** category *everyone role* (capability `everyoneRole`) with the roles API cases (the list and the role by id with the fixed id, paging, the six `409 Identity.Roles.SystemRole` refusals, the reserved name `409 Identity.Roles.NameTaken`), the stub's role and fourteen faults. **Part 2 follows with the people picker (P5):** cases 1, 2, 4 to 10 need a permission that carries `heldByEveryone`, which no module declares in production yet |
 
 E1 merges first; E2 and E3 follow in parallel and are released together. The people picker's steps P2 and P3 start when E2 and E3 are merged.
 

@@ -110,6 +110,10 @@ export function loadConfig(env = process.env) {
       tokens[`sr.${key}`] = token;
     }
   }
+  if (claims("everyoneRole")) {
+    if (!fixtures.everyoneRole?.userId) throw new Error('the deployment claims "everyoneRole" but the fixtures have no "everyoneRole.userId"');
+    if (claims("externalGrants")) throw new Error('the deployment claims "everyoneRole" and "externalGrants": a deployment that takes its grants from an external source has no roles to create or assign, so it cannot run this category');
+  }
   const incomingWebhookSecret = fixtures.incomingWebhooks ? env[fixtures.incomingWebhooks.secretEnv] : undefined;
   if (claims("incomingWebhooks")) {
     if (!fixtures.incomingWebhooks) throw new Error('the deployment claims "incomingWebhooks" but the fixtures have no "incomingWebhooks" section');

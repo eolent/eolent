@@ -187,7 +187,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -332,6 +332,15 @@
             "delegate": { "$ref": "#/$defs/recordAccessPrincipal" }
           }
         }
+      }
+    },
+    "everyoneRole": {
+      "description": "Required when the deployment claims the capability everyoneRole (spec/permissions.md section 2, the Everyone bullet, in the roles API; ADR 0038). tenantA must hold every permission of the roles operations (as the tenant administrator does). The tests make roles of their own and delete them at the end; the deployment keeps its roles itself, so a deployment that takes its grants from an external source (externalGrants) cannot claim it.",
+      "type": "object",
+      "required": ["userId"],
+      "additionalProperties": false,
+      "properties": {
+        "userId": { "description": "The id of a user of tenant A, on whom the tests try to give the Everyone role and from whom they try to take it. The user is not changed.", "type": "string", "format": "uuid" }
       }
     },
     "incomingWebhooks": {
