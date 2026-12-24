@@ -1,6 +1,6 @@
 # Picking a colleague: a names-only lookup for the people of a tenant
 
-Status: Proposed (2026-12-23). Asked by David on 2026-12-23 after the CRM's React screens (R3) had to leave the owner of a lead as a typed id. Decisions 1-4 answered by David on 2026-12-23 (section 3). Nothing is built.
+Status: Proposed (2026-12-23). Asked by David on 2026-12-23 after the CRM's React screens (R3) had to leave the owner of a lead as a typed id. Decisions 1-4 answered by David on 2026-12-23 (section 3). P0 (the Everyone role) is built and merged; P1 is in review.
 
 ## 1. Why
 
