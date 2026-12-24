@@ -43,6 +43,7 @@
 //   settings:     see settings.mjs (the settings module, with a secret setting)
 //   webhooks:     see webhooks.mjs (subscriptions, signed deliveries and an incoming endpoint)
 //   files:        see files.mjs (files on a widget)
+//   roles:        see roles.mjs (with --local-roles: the roles list and the built-in Everyone role)
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
@@ -51,6 +52,7 @@ import { createShop, shopRoute, shopAllowed, shopPermission, SHOP_PERMISSIONS } 
 import { createJobs, jobsRoute, jobsAllowed, jobsPermission, JOBS_TENANT_PERMISSIONS, JOBS_HOST_PERMISSIONS } from "./jobs.mjs";
 import { createSettings, settingsRoute, settingsAllowed, settingsPermission, SETTINGS_TENANT_PERMISSIONS, SETTINGS_HOST_PERMISSIONS } from "./settings.mjs";
 import { createMail } from "./mail.mjs";
+import { createRoles, rolesRoute, rolesAllowed } from "./roles.mjs";
 import { createFiles, filesRoute, filesAllowed, filesPermission } from "./files.mjs";
 import { createWebhooks, webhooksRoute, webhooksAllowed, webhooksPermission, incomingRoute, WEBHOOKS_TENANT_PERMISSIONS, WEBHOOKS_HOST_PERMISSIONS } from "./webhooks.mjs";
 
@@ -178,6 +180,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
   const shop = createShop({ fault, boundTenant: TENANT_A });
   const jobs = createJobs({ fault, record: (entry) => record(entry) });
   const settings = createSettings({ fault, record: (entry) => record(entry) });
+  const rolesStore = createRoles({ fault });
   const mail = createMail({ fault, smtp: mailSmtp });
   const files = createFiles({ fault, record: (entry) => record(entry) });
   const webhooks = createWebhooks({
@@ -228,7 +231,9 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       // A host operation: the report of the mapping of groups (and of external grants) to roles.
       const mappingReport = path === "/api/v1/group-mapping" && !single;
       const tenantItem = !single && /^\/api\/v1\/tenants\/([^/]+)$/.exec(path)?.[1];
-      const roles = path === "/api/v1/roles";
+      // With --local-roles the stub keeps its roles itself (roles.mjs); otherwise only the fake POST of external grants exists.
+      const rolesPath = localRoles ? rolesRoute(path) : undefined;
+      const roles = path === "/api/v1/roles" && !rolesPath;
       const users = path === "/api/v1/users";
 
       // The test token issuer's endpoint for tokens with a groups claim (lib/groups.mjs). Its iat only grows, so a
@@ -304,8 +309,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         });
       }
 
-      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !users && !shopPath && !jobsPath && !settingsPath && !webhooksPath && !mailPath && !filesPath) return problem(404, "Eolent.NotFound", "Not found");
-      const allowed = filesPath ? filesAllowed(filesPath) : mailPath ? ["POST"] : shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH", "DELETE"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
+      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !rolesPath && !users && !shopPath && !jobsPath && !settingsPath && !webhooksPath && !mailPath && !filesPath) return problem(404, "Eolent.NotFound", "Not found");
+      const allowed = rolesPath ? rolesAllowed(rolesPath) : filesPath ? filesAllowed(filesPath) : mailPath ? ["POST"] : shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH", "DELETE"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
       if (!allowed.includes(req.method)) {
         return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, fault === "no405Allow" ? {} : { allow: allowed.join(", ") });
       }
@@ -455,7 +460,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if (managedWrite && fault === "external409BeforeForbidden") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
 
       // Permissions
-      const need = access ? undefined : filesPath ? filesPermission(req.method) : jobsPath ? jobsPermission(jobsPath, req.method) : settingsPath ? settingsPermission(settingsPath, req.method) : webhooksPath ? webhooksPermission(webhooksPath) : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" || req.method === "DELETE" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
+      const need = access ? undefined : rolesPath ? "Identity.Roles.Manage" : filesPath ? filesPermission(req.method) : jobsPath ? jobsPermission(jobsPath, req.method) : settingsPath ? settingsPermission(settingsPath, req.method) : webhooksPath ? webhooksPermission(webhooksPath) : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" || req.method === "DELETE" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
       const refused = need && (!principal.permissions.includes(need) || (shopPath && shop.createRefused(shopPath, req.method, tenant)));
       if (refused && fault !== "noPermissionCheck") {
         if (fault !== "noDeniedAudit") {
@@ -463,6 +468,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         }
         return problem(403, "Eolent.Forbidden", "Forbidden");
       }
+
+      if (rolesPath) return rolesStore.handle({ route: rolesPath, req, url, tenant, body: parsedBody(), json, problem, validation });
 
       if (roles || users) {
         if (users && localRoles) {
