@@ -10,7 +10,8 @@
 - It is released with the sidecar at the same version ([ADR 0024](../adr/0024-one-version-for-all-of-eolent.md)). The kit packages (`@eolent/api-client`, `core`, `shell`, `ui`) are peer dependencies of one minor.
 - The screens draw only with the `@eolent/ui` contract and the shell's `ListPage`, `DataGrid`, `RecordSection`, `ProblemAlert` and `useChange`. No runtime dependency is added.
 - The package exports `fiscalCzModule()` (routes and menu, with the permissions of the sidecar manifest), `createFiscalCzClient`, `FiscalCzClientProvider`, `useClient`, `MissingClientError`, `fiscalCzMessages` (English and Czech, every key starting `fiscal-cz.`), the pages and the response types.
-- A test of a PRD requirement names it in its title, so the hub's requirements check covers the screens.
+- A test of a PRD requirement is tagged for the hub's requirements check (`scripts/requirements-check.mjs`), which recognises only a call with the two literals as arguments, such as `tag("requirement", "A1")` (its `findTags`); a requirement id in a test title is not a tag. The package therefore has a no-op `tag(name, value)` helper in its tests, and the first pull request of the repository runs the check against a sample test with `--module fiscal-cz` before any screen is written, so the form is proved, not assumed. The check runs in CI with `--fail-on-missing` once the screens it covers exist.
+- **The environment rule (PRD T9) holds on every screen that shows a POK.** A sale acknowledged by the playground carries a POK ending in `-ff` and is never shown as a valid code: its POK is not shown as a code at all, and the sale is marked _Playground_ (a badge in the grid and on the detail, a notice on the registration form's answer). A sale that production acknowledged is shown normally. The grid has an environment column or badge, and the detail's _environment_ row says which of the two it is. The tests of the list, the detail and the registration form each check a playground sale: no POK text, the marker present.
 
 ## What the sidecar must give first
 
@@ -42,7 +43,7 @@ A control or route whose permission the caller does not hold is not shown.
 ## Order of the pull requests
 
 1. `eolent-fiscal-cz-dotnet`: the golden description and any missing non-secret properties.
-2. `eolent-fiscal-cz-react`: the repository from the party-checks layout: client, provider, messages, module, empty pages, CI green.
+2. `eolent-fiscal-cz-react`: the repository from the party-checks layout: client, provider, messages, module, empty pages, the sample test that proves the tag form, CI green. It needs `openapi/fiscal-cz.v1.json` of step 1 to exist, because the API types are generated from it (`pnpm api:refresh`, then `pnpm api:generate`); without it the generated-types check of CI cannot pass, so step 1 is merged first.
 3. Sales list and detail with _Resend_.
 4. Taxpayers, units, points of sale, the certificate part and the test button.
 5. The direct registration form.
