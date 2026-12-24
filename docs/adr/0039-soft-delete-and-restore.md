@@ -38,7 +38,7 @@ The API conventions already say that an entity with `softDelete: true` is "soft-
 - Every query of a soft-deletable entity gets one more condition; the filter is below the services, so a new surface is covered, and rules ADR-0039-R1 and R2 and the conformance category keep the places that read the entity honest.
 - Deleted rows stay in every table and index until the purge, and the purge job is the first job a large tenant notices; it deletes in batches.
 - An existing entity changes behaviour only when its builder runs the command that makes it soft-deletable; it is never a silent upgrade.
-- A deleted record still holds its unique values, so a person may see "the number is taken" for a record they deleted; the message says a deleted record holds it for a caller who may restore, and a person with Purge can free it at once.
+- A deleted record still holds its unique values, so a person may see "the number is taken" for a record they deleted; the message may say so to a caller who holds Restore or Purge (the spec makes it optional, so the conformance suite does not test it), and a person with Purge can free it at once.
 - Privacy: a purge removes personal data from the application's tables and files, **not** from the audit log's earlier change sets. The deployment documentation says so; a request to remove those values from the log is outside this version.
 
 ## Alternatives considered
