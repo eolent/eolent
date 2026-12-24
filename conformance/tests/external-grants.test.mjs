@@ -94,6 +94,37 @@ describe("external grants", () => {
       assert.ok(Number.isFinite(Date.parse(row.lastAllowedAt)), "lastAllowedAt is a date-time");
     });
 
+    // The Everyone role (spec/permissions.md, section 2, the Everyone bullet, external grant source): a permission that every
+    // active user holds is answered locally, so a source that cannot answer does not block it, while a check that needs the
+    // source answers 503. The fixtures name a path whose permission the Everyone role holds (externalGrants.everyonePath).
+    test("a source that cannot answer still passes a check for an Everyone permission, while another check answers 503", { skip: sourceOff || (!x?.everyonePath && "the fixtures have no externalGrants.everyonePath") }, async () => {
+      const needsIt = () => request(cfg, { method: "POST", path: cfg.fixtures.resource.collectionPath, token: cfg.externalToken, body: fresh(cfg.fixtures.resource.createBody) });
+      await control("allow", question());
+      assert.ok(await waitFor(cfg, holds, { intervalMs: 500, waitMs: cfg.grantsWaitMs }), "a permission allowed at the source must be held");
+      await control("failing", { failing: true });
+      try {
+        // Once the source's answers are no longer cached the other check is 503; an Everyone check passes at that time too, and before.
+        const everyone = () => request(cfg, { path: x.everyonePath, token: cfg.externalToken });
+        let last;
+        const unavailable = await waitFor(
+          cfg,
+          async () => {
+            const passed = await everyone();
+            assert.equal(passed.status, 200, `a check for an Everyone permission must pass while the source is down, got ${passed.status}: ${passed.text.slice(0, 200)}`);
+            last = await needsIt();
+            assert.ok(last.status === 503 || last.status === 201, `expected 503 (or 201 from a cached answer), got ${last.status}: ${last.text.slice(0, 200)}`);
+            return last.status === 503;
+          },
+          { intervalMs: 1000, waitMs: cfg.grantsWaitMs }
+        );
+        assert.ok(unavailable, `a check that needs the source must give 503 once nothing fresh is cached, the last answer was ${last?.status}`);
+        assert.equal((await everyone()).status, 200, "a check for an Everyone permission still passes after the other answers 503");
+      } finally {
+        // The next test starts from a source that answers.
+        await control("failing", { failing: false });
+      }
+    });
+
     test("a source that cannot answer gives 503 Unavailable, never a pass", { skip: sourceOff }, async () => {
       // The request needs the permission; while a fresh answer is cached it may still pass, after that it must be 503:
       // neither a pass nor a 403, because the source has not said no.
