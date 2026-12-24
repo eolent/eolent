@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkManifest } from "./manifest-checks.mjs";
+import { checkManifest, EVERYONE_PERMISSIONS } from "./manifest-checks.mjs";
 
 const base = () => ({
   name: "billing-core",
@@ -138,8 +138,11 @@ test("a host permission cannot be held by everyone", () => {
   assert.ok(out.some((x) => x.includes("held by everyone") && x.includes("host")));
 });
 
-test("a tenant read permission can be held by everyone", () => {
-  assert.deepEqual(problems((m) => { m.permissions.push({ name: "BillingCore.People.Read", heldByEveryone: true }); }), []);
+test("a permission on the list can be held by everyone, one off the list cannot", () => {
+  assert.deepEqual([...EVERYONE_PERMISSIONS], ["Identity.People.Read"]);
+  assert.deepEqual(checkManifest({ name: "identity", permissions: [{ name: "Identity.People.Read", heldByEveryone: true }] }), []);
+  const out = problems((m) => { m.permissions.push({ name: "BillingCore.Invoices.Export", heldByEveryone: true }); });
+  assert.ok(out.some((x) => x.includes("not on the list")));
 });
 
 test("a permission held by everyone cannot create a boundTenant entity", () => {

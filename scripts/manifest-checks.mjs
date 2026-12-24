@@ -14,6 +14,9 @@ function camelModule(name) {
 // The built-in working-day calendars of spec/jobs.md, section 6.
 const BUILT_IN_CALENDARS = new Set(["workingDays", "workingDays:CZ", "workingDays:US"]);
 
+// The permissions that may set heldByEveryone: the list in spec/permissions.md, section 2 (the Everyone role). Keep the two equal.
+export const EVERYONE_PERMISSIONS = new Set(["Identity.People.Read"]);
+
 export function checkManifest(m) {
   const out = [];
   const prefix = pascalModule(m.name) + ".";
@@ -64,6 +67,7 @@ export function checkManifest(m) {
   for (const p of m.permissions ?? []) {
     // The Everyone role holds tenant permissions only (spec/permissions.md, section 2).
     if (p.heldByEveryone === true && (p.scope ?? "tenant") !== "tenant") out.push(`permission "${p.name}" is held by everyone but has scope "${p.scope}"; only a tenant permission can be`);
+    if (p.heldByEveryone === true && !EVERYONE_PERMISSIONS.has(p.name)) out.push(`permission "${p.name}" is held by everyone but is not on the list in spec/permissions.md section 2`);
     if (p.parent !== undefined && !perms.has(p.parent)) out.push(`permission "${p.name}" has undeclared parent "${p.parent}"`);
     const seenParents = new Set([p.name]);
     for (let a = p.parent; a !== undefined && perms.has(a); a = perms.get(a).parent) {
