@@ -255,12 +255,12 @@ describe("soft delete", { skip: needs(cfg, "cap:softDelete") }, () => {
   test("the retention job purges a record deleted longer than the period and keeps a newer one", { skip: sd.retention ? needs(cfg, "cap:audit") : "the fixtures have no retention operations" }, async () => {
     const old = await create();
     const recent = await create();
-    await deleted(old);
-    await deleted(recent);
-    const back = (id, daysAgo) => request(cfg, { method: "POST", path: sd.retention.backdatePath, principal: "tenantA", body: { id, daysAgo } });
-    assert.equal((await back(old.id, sd.retention.days + 1)).status, 204, "the test-only operation could not set deletedAt");
-    assert.equal((await back(recent.id, 1)).status, 204);
     try {
+      await deleted(old);
+      await deleted(recent);
+      const back = (id, daysAgo) => request(cfg, { method: "POST", path: sd.retention.backdatePath, principal: "tenantA", body: { id, daysAgo } });
+      assert.equal((await back(old.id, sd.retention.days + 1)).status, 204, "the test-only operation could not set deletedAt");
+      assert.equal((await back(recent.id, 1)).status, 204);
       const run = await request(cfg, { method: "POST", path: sd.retention.runPath, principal: "tenantA" });
       assert.equal(run.status, 204, `running the retention job: ${run.status} ${run.text.slice(0, 200)}`);
       const list = (await deletedList()).items;
@@ -270,7 +270,7 @@ describe("soft delete", { skip: needs(cfg, "cap:softDelete") }, () => {
       assert.ok(e, "the job wrote no entry of kind delete with action purge");
       assert.equal(e.actor?.type, "system", "the actor of the job is not the system");
     } finally {
-      await cleanup(recent);
+      await cleanup(old, recent);
     }
   });
 
