@@ -101,6 +101,15 @@ export function loadConfig(env = process.env) {
       tokens[`ra.${key}`] = token;
     }
   }
+  if (claims("signInReset")) {
+    if (!fixtures.signInReset) throw new Error('the deployment claims "signInReset" but the fixtures have no "signInReset" section');
+    // The principals of this category are named signInReset.principals; their tokens are kept as sr.<name>.
+    for (const [key, p] of Object.entries(fixtures.signInReset.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`signInReset principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`sr.${key}`] = token;
+    }
+  }
   const incomingWebhookSecret = fixtures.incomingWebhooks ? env[fixtures.incomingWebhooks.secretEnv] : undefined;
   if (claims("incomingWebhooks")) {
     if (!fixtures.incomingWebhooks) throw new Error('the deployment claims "incomingWebhooks" but the fixtures have no "incomingWebhooks" section');
