@@ -177,7 +177,7 @@
           "default": "tenantScoped"
         },
         "softDelete": {
-          "description": "A delete keeps the record, hidden by the data layer, and it can be restored or purged (spec/soft-delete.md, ADR 0039). The module declares the entity's Restore and Purge permissions.",
+          "description": "A delete keeps the record, hidden by the data layer, and it can be restored or purged (spec/soft-delete.md, ADR 0039). The module should declare the entity's Restore and Purge permissions (the schema cannot enforce it).",
           "type": "boolean",
           "default": false
         },

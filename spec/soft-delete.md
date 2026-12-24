@@ -10,7 +10,7 @@ The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-edi
 
 An entity declares `softDelete: true` in its manifest ([module schema](module.schema.json)). An entity without it deletes for good and nothing in this contract applies to it.
 
-The manifest MUST declare two permissions for the entity, both with scope `tenant` and the module's PascalCase prefix; the generator names them `Module.Plural.Restore` and `Module.Plural.Purge`. An implementation MAY refuse to load a manifest that sets `softDelete` and lacks them.
+The manifest SHOULD declare two permissions for the entity, both with scope `tenant` and the module's PascalCase prefix; the generator names them `Module.Plural.Restore` and `Module.Plural.Purge`. The schema cannot enforce this, so an implementation MAY refuse to load a manifest that sets `softDelete` and lacks them, and an entity that the conformance fixtures name for this contract MUST have them. The `User` of [the identity example](examples/identity.module.json) is illustrative and declares neither; it is not a fixture.
 
 ## 2. What is stored
 

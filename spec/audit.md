@@ -52,7 +52,7 @@ An audit entry is a JSON object. Property names are `camelCase`.
 | `kind` | string | yes | `create`, `update`, `delete`, `restore`, `action`, `read` or `tenantSwitch` |
 | `outcome` | string | yes | `succeeded` or `denied`. For `tenantSwitch` it is `succeeded` when the switch was made, and the result of the request is not part of the entry, or `denied` for a refused switch |
 | `operation` | string | no | The `operationId` of the API operation, when the action came through the API |
-| `action` | string | for `kind` `action` | The custom action name as in its path. For another mutating operation, the `operationId` |
+| `action` | string | for `kind` `action` | The custom action name as in its path. For another mutating operation, the `operationId`; for the purge of a deleted record ([soft delete contract](soft-delete.md)), `purge` on an entry of kind `delete` |
 | `resource` | object | for all kinds except `tenantSwitch` and the rate-limit summary entry (section 1), and for a `denied` entry other than that summary when the operation names an entity; the summary never carries one; a `denied` entry on an operation that names no entity (for example a `none` operation) omits it | `type` (the module's PascalCase name, a dot, then the manifest entity name, for example `Identity.User` for entity `User` in module `identity`) and `id`. `id` is absent for a `denied` create, which has no resource yet, for a list, and when the request named an id that is not visible in the current tenant |
 | `changes` | array | no | The change set (section 5) |
 | `changesTruncated` | boolean | no | `true` only when `changes` was capped and omits some items |
