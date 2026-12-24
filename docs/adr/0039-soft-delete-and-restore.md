@@ -4,7 +4,7 @@ rules:
   - id: ADR-0039-R1
     severity: error
     appliesTo: ['src/*/*.Application/**/*.cs', 'src/*/*.Infrastructure/**/*.cs', 'src/*/*.Api/**/*.cs', 'modules/**/*.kt']
-    text: This rule is only about code that reads or writes records of an entity whose manifest sets softDelete to true. It must read them through the data layer's own filter, next to the tenant filter, and never switch that filter off (IgnoreQueryFilters in EF Core, a disabled Hibernate filter, a hand-written query on the entity's table) unless the code is the restore operation, the operation that lists deleted records, the purge operation or the purge job, which ask for deleted rows explicitly. A silent "include deleted" default does not exist.
+    text: This rule is only about code that reads or writes records of an entity whose manifest sets softDelete to true. It must read them through the data layer's own filter, next to the tenant filter, and never switch that filter off (IgnoreQueryFilters in EF Core, a disabled Hibernate filter, a hand-written query on the entity's table) unless the code is the restore operation, the operation that lists deleted records, the purge operation, the purge job, or maintenance that must reach every row (spec/soft-delete.md section 3, such as secret re-encryption), which ask for deleted rows explicitly. A silent "include deleted" default does not exist.
   - id: ADR-0039-R2
     severity: error
     appliesTo: ['src/*/*.Api/**/*.cs', 'modules/**/*.kt']
