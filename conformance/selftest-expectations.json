@@ -625,5 +625,99 @@
     "nrBodyBeforePermission": [
       "a malformed body from a caller without Identity.Users.ResetSignIn is 403 Forbidden, not a validation error"
     ]
+  },
+  "softDeleteFaults": {
+    "sdListLeaks": [
+      "a deleted record is not listed, counted or found by search"
+    ],
+    "sdCountLeaks": [
+      "a deleted record is not listed, counted or found by search"
+    ],
+    "sdSearchLeaks": [
+      "a deleted record is not listed, counted or found by search"
+    ],
+    "sdDetailServed": [
+      "a deleted record is not found by id or changed, and a second delete is not found",
+      "the files of a deleted record are not found, and are back after a restore"
+    ],
+    "sdChangeAllowed": [
+      "a deleted record is not found by id or changed, and a second delete is not found"
+    ],
+    "sdSecondDeleteOk": [
+      "a deleted record is not found by id or changed, and a second delete is not found"
+    ],
+    "sdFilesServed": [
+      "the files of a deleted record are not found, and are back after a restore"
+    ],
+    "sdFilesLostOnDelete": [
+      "the files of a deleted record are not found, and are back after a restore"
+    ],
+    "sdRestoreNewId": [
+      "the files of a deleted record are not found, and are back after a restore",
+      "a restore brings back the same record, and the delete and the restore are audited",
+      "Restore alone lists and restores but does not purge, and Purge alone lists and purges but does not restore"
+    ],
+    "sdRestoreNotAudited": [
+      "a restore brings back the same record, and the delete and the restore are audited"
+    ],
+    "sdRestoreNotDeleted": [
+      "restoring or purging a record that is not deleted is not found"
+    ],
+    "sdRestoreOpen": [
+      "a caller who holds neither Restore nor Purge cannot restore, purge or list the deleted records",
+      "Restore alone lists and restores but does not purge, and Purge alone lists and purges but does not restore"
+    ],
+    "sdDeletedListOpen": [
+      "a caller who holds neither Restore nor Purge cannot restore, purge or list the deleted records"
+    ],
+    "sdPurgeOpen": [
+      "a caller who holds neither Restore nor Purge cannot restore, purge or list the deleted records",
+      "Restore alone lists and restores but does not purge, and Purge alone lists and purges but does not restore"
+    ],
+    "sdPurgeAllowsRestore": [
+      "Restore alone lists and restores but does not purge, and Purge alone lists and purges but does not restore"
+    ],
+    "sdRestorerPurges": [
+      "Restore alone lists and restores but does not purge, and Purge alone lists and purges but does not restore"
+    ],
+    "sdDeletedListAll": [
+      "a restore brings back the same record, and the delete and the restore are audited",
+      "the list of deleted records holds only deleted records, with when and by whom, and filter[deleted]=false is the plain list"
+    ],
+    "sdNoStamp": [
+      "the list of deleted records holds only deleted records, with when and by whom, and filter[deleted]=false is the plain list"
+    ],
+    "sdOtherTenantRestore": [
+      "another tenant cannot list, restore or purge a deleted record"
+    ],
+    "sdOtherTenantList": [
+      "another tenant cannot list, restore or purge a deleted record"
+    ],
+    "sdUniqueFreed": [
+      "a deleted record keeps its unique value: a duplicate is refused without naming the record, and a restore never clashes"
+    ],
+    "sdUniqueNamesRecord": [
+      "a deleted record keeps its unique value: a duplicate is refused without naming the record, and a restore never clashes"
+    ],
+    "sdPurgeKeepsRow": [
+      "a purge by hand removes the record for good, frees its value and is audited as a purge",
+      "the retention job purges a record deleted longer than the period and keeps a newer one"
+    ],
+    "sdPurgeNoAction": [
+      "a purge by hand removes the record for good, frees its value and is audited as a purge",
+      "the retention job purges a record deleted longer than the period and keeps a newer one"
+    ],
+    "sdPurgeLive": [
+      "restoring or purging a record that is not deleted is not found"
+    ],
+    "sdJobPurgesRecent": [
+      "the retention job purges a record deleted longer than the period and keeps a newer one"
+    ],
+    "sdJobNeverPurges": [
+      "the retention job purges a record deleted longer than the period and keeps a newer one"
+    ],
+    "sdHardDeleteKept": [
+      "an entity without softDelete still deletes for good"
+    ]
   }
 }

@@ -110,6 +110,15 @@ export function loadConfig(env = process.env) {
       tokens[`sr.${key}`] = token;
     }
   }
+  if (claims("softDelete")) {
+    if (!fixtures.softDelete) throw new Error('the deployment claims "softDelete" but the fixtures have no "softDelete" section');
+    // The principals of this category are named softDelete.principals; their tokens are kept as sd.<name>.
+    for (const [key, p] of Object.entries(fixtures.softDelete.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`softDelete principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`sd.${key}`] = token;
+    }
+  }
   if (claims("everyoneRole")) {
     if (!fixtures.everyoneRole?.userId) throw new Error('the deployment claims "everyoneRole" but the fixtures have no "everyoneRole.userId"');
     if (claims("externalGrants")) throw new Error('the deployment claims "everyoneRole" and "externalGrants": a deployment that takes its grants from an external source has no roles to create or assign, so it cannot run this category');
