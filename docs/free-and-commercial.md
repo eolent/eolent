@@ -1,6 +1,6 @@
 # What is free and what is commercial
 
-Eolent is open source. This page states where the line is between what the project provides for free and what Eolentis Labs may offer commercially, so that anyone can build on Eolent knowing what to expect. The reasoning is recorded in [ADR 0003](adr/0003-free-and-commercial-boundary.md), [ADR 0028](adr/0028-commercial-features-and-contributions.md) and [ADR 0031](adr/0031-crm-add-on-free-and-commercial-parts.md).
+Eolent is open source. This page states where the line is between what the project provides for free and what Eolentis Labs may offer commercially, so that anyone can build on Eolent knowing what to expect. The reasoning is recorded in [ADR 0003](adr/0003-free-and-commercial-boundary.md), [ADR 0028](adr/0028-commercial-features-and-contributions.md), [ADR 0031](adr/0031-crm-add-on-free-and-commercial-parts.md), [ADR 0033](adr/0033-own-records-and-group-mapped-departments.md) and [ADR 0036](adr/0036-helpdesk-add-on-free-and-commercial-parts.md).
 
 ## Always free (Apache License 2.0)
 
@@ -8,6 +8,7 @@ Everything needed to build, run and secure a multi-tenant application stays open
 
 - the specification and the conformance suite
 - the kernel and every platform module: identity and access, tenants, permissions, features, settings, audit, localization, background jobs, file storage
+- the own-records rule (a record owned by a person or by a department, so that people see only what is theirs), with departments and their members kept in the application
 - the React frontend kit, the admin UI and the default theme
 - the command-line tool, code generators and project templates
 - the development-time MCP server and the `AGENTS.md` / `llms.txt` context files
@@ -26,12 +27,15 @@ Eolentis Labs may offer the following separately:
 
 ### Planned commercial add-ons
 
-All of these are planned; none is offered yet. This list is complete: a feature that is not on it is not reserved.
+All of these are planned; none is offered yet. This list is complete: a feature that is not on it is not reserved. The table is generated from [commercial-add-ons.json](commercial-add-ons.json), which sites that show the list read too.
+
+<!-- commercial-add-ons:start (generated from commercial-add-ons.json; do not edit by hand) -->
 
 | Planned add-on | What it covers | What stays free next to it |
 |---|---|---|
 | **SAML federation and SCIM provisioning** | Accepting SAML sign-in directly; creating and removing accounts from a company directory | OpenID Connect sign-in, group mapping, permissions from a company's own service. An identity provider that accepts SAML and issues OpenID Connect tokens works too |
 | **Auth gateway** | Turning the opaque session of a company sign-in into the signed token that Eolent accepts. Offered no earlier than the first release | Your own proxy, or a sign-in that already gives out tokens ([guide](company-sign-in-and-permission-services.md)) |
+| **Sign-in groups mapped to departments** | Filling a person's departments, for the rule that a person sees only the records of their own department, from the groups of the sign-in token, so that membership follows a company directory without anyone keeping it in Eolent. Offered no earlier than the first release | The own-records rule itself (a record owned by a person or a department, the permissions that lift it, the `404` for a record the caller may not see, the audit filter), departments and their members kept in the application, in the users screens and through the API, and mapping company groups to roles ([ADR 0033](adr/0033-own-records-and-group-mapped-departments.md)) |
 | **Compliance for approvals** | Segregation of duties across steps and flows, sealed evidence and exports for auditors, retention and legal hold | The Approvals add-on: steps, deadlines, reminders, escalation, delegation, basic four-eyes, e-mail, audit, and Teams messages and deadline dashboards when they are built |
 | **Microsoft 365 integration** | A ready-made connection to SharePoint lists and documents, upload of attached files to a SharePoint library included, and other Microsoft 365 data through Microsoft Graph | File storage, in a folder or an S3-compatible store; sign-in with Entra ID; outgoing e-mail; mailbox and calendar sync with Microsoft 365 in the CRM add-on; the Teams messages that the Approvals add-on sends about its own requests (no other Teams feature); and the kernel's [support for calling outside services](adr/0022-calls-to-outside-services.md), with which you can write your own Microsoft Graph client |
 | **CRM sequences (`crm-pro`)** | Multi-step follow-up with e-mail, task and call steps, delays and sending windows, that stops when the person replies or books a meeting | The CRM add-on, including a single template sent after a signal or a status change, and everything else in it: leads, activities, pipelines, e-mail from a record, logging by forwarding or IMAP, mailbox and calendar sync with Google Workspace and Microsoft 365, signals, rule-based scoring and assignment, consent and unsubscribe, import and the standard reports ([ADR 0031](adr/0031-crm-add-on-free-and-commercial-parts.md)) |
@@ -39,8 +43,13 @@ All of these are planned; none is offered yet. This list is complete: a feature 
 | **CRM predictive lead scoring (`crm-pro`)** | A lead score learned from a tenant's own won and lost history | Rule-based scoring, with its explanation and its extension point `ILeadScorer` |
 | **CRM territories (`crm-pro`)** | Record visibility and assignment by team and region | Assignment rules, and an owner on every record, in the CRM add-on |
 | **CRM open and click tracking (`crm-pro`)** | Tracking pixels and link rewriting in e-mail, with reports of opens and clicks | Sending and logging mail, replies and signals as the measures of interest, and consent and unsubscribe |
+| **Helpdesk service contracts (`helpdesk-pro`)** | Contracts with prepaid hours or tickets, balances, renewal, overage, approval of work beyond a balance, and invoicing of used time and overage through the Invoicing add-on | The Helpdesk add-on: tickets, messages and internal notes, e-mail in and out, the web form, API and MCP tools, the shared inbox, rule-based assignment, saved replies, teams, the portal, the knowledge base, triggers, time entries, satisfaction ratings, the standard reports, and the extension point `ITicketEntitlement` ([ADR 0036](adr/0036-helpdesk-add-on-free-and-commercial-parts.md)) |
+| **Helpdesk service-level management (`helpdesk-pro`)** | Service-level policies with response and resolution targets per priority, a clock that pauses by ticket status, warnings, breaches and escalation steps of tickets, compliance reports, breach forecasting | Priorities, business hours per team, a first-response and a resolution due time on each ticket with reminders, the measured response and resolution times, the extension point `IServiceLevel`, and escalation of approval steps in the Approvals add-on |
+| **Helpdesk AI support responder (`helpdesk-pro`)** | Answers grounded in the knowledge base and linked records, an allow-list of actions per tenant, budgets, kept transcripts, handover to a person with a summary | Article suggestions by text match, and the extension point `ITicketResponder`, behind which anyone may put their own responder |
 | **Advanced agent governance and usage metering** | Governance and metering of agents beyond the basic agent runtime | The basic agent runtime listed above |
 | **Oracle Database support** | Oracle as a database, planned for 2027 | The databases supported today: PostgreSQL, SQL Server and MySQL; which one on which backend is in [architecture](architecture.md) |
+
+<!-- commercial-add-ons:end -->
 
 ## Contributing a feature on this list
 
@@ -61,4 +70,4 @@ We do not merge a feature on this list into the open-source repositories. You ar
 
 ## Status
 
-Eolent is in alpha (versions `0.1.0-alpha.N`). No commercial offering exists yet. The one with a date is Oracle Database support, planned for 2027. The auth gateway has no date.
+Eolent is in alpha (versions `0.x.0-alpha.N`). No commercial offering exists yet. The one with a date is Oracle Database support, planned for 2027. The auth gateway has no date.

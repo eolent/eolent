@@ -208,11 +208,11 @@ The review list of E3: `messageId`, `receivedAt`, `fromAddress`, `subject`, `bod
 
 `ConsentRecord`: `addressKey`, `purpose` text(50), `basis` (`consent`, `legitimateInterest`, `contract`), `givenAt`, `source` text(100), `withdrawnAt` (null while in force). A withdrawal sets `withdrawnAt`, and a new consent is a new row; rows are never changed otherwise (C1). Index `(tenantId, addressKey, purpose)`. Consent is kept **per address**, not per record, so it needs no link to a lead or person and nothing moves when a lead is converted (L5).
 
-`Suppression`: `addressKey`, `reason` (`unsubscribed`, `bounced`, `complained`, `manual`), `addedAt`, `addedBy`. Unique `(tenantId, addressKey)`. An address in either table is personal data and is removed by erasure (D1, D2). Removing an address from the suppression list is a deletion of the row, allowed with `Crm.Consent.Manage` (C2) and audited.
+`Suppression`: `addressKey`, `reason` (`unsubscribed`, `bounced`, `complained`, `manual`), `addedAt`, `addedBy` (**nullable**: erasure clears it). Unique `(tenantId, addressKey)`. An address in `ConsentRecord` is personal data and its rows are deleted by erasure (D1, D2); in `Suppression` it is replaced by a keyed hash (`h:` and the hexadecimal HMAC-SHA-256 of the normalised address). The hash is pseudonymous protected data, not anonymous, and no readable address or link to the lead remains (D1, D4). **Lookup:** a live row keeps the plain normalised address and only erased rows are hashed, so every suppression check, add and unsubscribe looks for both forms of the normalised address (the plain key and the `h:` hash) and treats either as a hit; an add or unsubscribe that finds an erased row returns it and writes no second row, so the unique key above also catches a duplicate. The key, its scope and what losing it means are in D4. Removing an address from the suppression list is a deletion of the row, allowed with `Crm.Consent.Manage` (C2) and audited.
 
 ### AssignmentCursor
 
-`ruleId` and `lastAssignedUserId`, `lastAssignedAt`, for the round-robin order (RL4). Unique per rule.
+`poolKey` (text(150): `crm:rule:<ruleId>` for an `assign` rule of this module, or `<moduleName>:<name>` for a pool another module names through `NextAssignee`, K1, where the CRM sets `<moduleName>` from the client the module obtained and the caller gives only `<name>`, for example `helpdesk:team:<teamId>`), `userId` and `lastAssignedAt`, for the round-robin order (RL4). Unique `(tenantId, poolKey, userId)`: one row per person and pool, so the next person is the candidate with the oldest `lastAssignedAt` or no row.
 
 ## 4. What the database itself enforces
 

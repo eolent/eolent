@@ -34,7 +34,7 @@
 //                 groupsHandAssignmentRemoved, groupsHostFromTenant, groupsNoAudit, groupsNoAdministratorReport,
 //                 groupsUnmappedNotRecorded, groupsNoClaimNotCounted, groupsReportToTenants
 //   external:     externalNot409, external409BeforeForbidden, externalInvitationWithoutRoles409,
-//                 externalRemovalIgnored, externalOutagePasses, externalNoAllowedTime
+//                 externalRemovalIgnored, externalOutagePasses, externalNoAllowedTime, externalEveryoneCallsSource
 //   shop:         see shop.mjs (the imported module, bound to tenant A)
 //   described:    describedValueRequired
 //   mode:         wrongTenancyMode; with --single: singleNoClaimRefused, singleForeignClaimAccepted, singleHeaderHonoured,
@@ -43,6 +43,9 @@
 //   settings:     see settings.mjs (the settings module, with a secret setting)
 //   webhooks:     see webhooks.mjs (subscriptions, signed deliveries and an incoming endpoint)
 //   files:        see files.mjs (files on a widget)
+//   roles:        see roles.mjs (with --local-roles: the roles list and the built-in Everyone role)
+//   everyone:     GET /api/v1/people answers 200 with no people to any active user, standing in for a permission that the Everyone
+//                 role holds: it never asks the external grant source (the full lookup is people.mjs)
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
@@ -51,6 +54,7 @@ import { createShop, shopRoute, shopAllowed, shopPermission, SHOP_PERMISSIONS } 
 import { createJobs, jobsRoute, jobsAllowed, jobsPermission, JOBS_TENANT_PERMISSIONS, JOBS_HOST_PERMISSIONS } from "./jobs.mjs";
 import { createSettings, settingsRoute, settingsAllowed, settingsPermission, SETTINGS_TENANT_PERMISSIONS, SETTINGS_HOST_PERMISSIONS } from "./settings.mjs";
 import { createMail } from "./mail.mjs";
+import { createRoles, rolesRoute, rolesAllowed } from "./roles.mjs";
 import { createFiles, filesRoute, filesAllowed, filesPermission } from "./files.mjs";
 import { createWebhooks, webhooksRoute, webhooksAllowed, webhooksPermission, incomingRoute, WEBHOOKS_TENANT_PERMISSIONS, WEBHOOKS_HOST_PERMISSIONS } from "./webhooks.mjs";
 
@@ -91,8 +95,26 @@ export const TOKENS = {
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const messages = {
   en: { "Eolent.NotFound.Title": "Not found", "Eolent.Validation.Title": "The request is not valid" },
-  cs: { "Eolent.NotFound.Title": "Nenalezeno", "Eolent.Validation.Title": "Požadavek není platný" }
+  cs: { "Eolent.NotFound.Title": "Nenalezeno", "Eolent.Validation.Title": "Požadavek není platný" },
+  de: { "Eolent.NotFound.Title": "Nicht gefunden", "Eolent.Validation.Title": "Die Anfrage ist ungültig" },
+  es: { "Eolent.NotFound.Title": "No encontrado", "Eolent.Validation.Title": "La solicitud no es válida" },
+  fr: { "Eolent.NotFound.Title": "Introuvable", "Eolent.Validation.Title": "La requête n’est pas valide" },
+  it: { "Eolent.NotFound.Title": "Non trovato", "Eolent.Validation.Title": "La richiesta non è valida" },
+  "pt-br": { "Eolent.NotFound.Title": "Não encontrado", "Eolent.Validation.Title": "A requisição não é válida" },
+  pl: { "Eolent.NotFound.Title": "Nie znaleziono", "Eolent.Validation.Title": "Żądanie jest nieprawidłowe" },
+  nl: { "Eolent.NotFound.Title": "Niet gevonden", "Eolent.Validation.Title": "Het verzoek is niet geldig" },
+  sk: { "Eolent.NotFound.Title": "Nenájdené", "Eolent.Validation.Title": "Požiadavka nie je platná" },
+  ja: { "Eolent.NotFound.Title": "見つかりません", "Eolent.Validation.Title": "リクエストが無効です" },
+  "zh-hans": { "Eolent.NotFound.Title": "未找到", "Eolent.Validation.Title": "请求无效" }
 };
+
+/** The culture of the stub's messages for a language tag: the tag tried whole and then without its last subtag, longest first (`pt-br-xx`, `pt-br`, `pt`), else English. The keys of `messages` are lower case; the match is case-insensitive. */
+function resolveCulture(tag) {
+  for (let t = tag.toLowerCase(); t; t = t.includes("-") ? t.slice(0, t.lastIndexOf("-")) : "") {
+    if (Object.hasOwn(messages, t)) return t;
+  }
+  return "en";
+}
 
 export function createStub({ fault, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [], localRoles = false, mailSmtp } = {}) {
   const widgets = []; // { id, tenantId, name, version }
@@ -178,6 +200,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
   const shop = createShop({ fault, boundTenant: TENANT_A });
   const jobs = createJobs({ fault, record: (entry) => record(entry) });
   const settings = createSettings({ fault, record: (entry) => record(entry) });
+  const rolesStore = createRoles({ fault });
   const mail = createMail({ fault, smtp: mailSmtp });
   const files = createFiles({ fault, record: (entry) => record(entry) });
   const webhooks = createWebhooks({
@@ -196,8 +219,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
     const url = new URL(req.url, "http://stub");
     const traceHeader = /^00-([0-9a-f]{32})-/.exec(req.headers.traceparent ?? "")?.[1];
     const traceId = traceHeader ?? randomBytes(16).toString("hex");
-    const lang = /^\s*([a-z]{2})/i.exec(req.headers["accept-language"] ?? "")?.[1]?.toLowerCase();
-    const culture = messages[lang] ? lang : "en";
+    // The first language tag of Accept-Language, tried whole and then without its last subtag, longest first (pt-br-xx, pt-br, pt), else English.
+    const culture = resolveCulture(/^\s*([a-z]{2,3}(?:-[a-z0-9]+)*)/i.exec(req.headers["accept-language"] ?? "")?.[1] ?? "");
 
     const problem = (status, code, title, extra = {}, headers = {}) => {
       const type = fault === "wrongProblemType" ? `urn:example:${code}` : `urn:eolent:error:${code}`;
@@ -228,8 +251,11 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       // A host operation: the report of the mapping of groups (and of external grants) to roles.
       const mappingReport = path === "/api/v1/group-mapping" && !single;
       const tenantItem = !single && /^\/api\/v1\/tenants\/([^/]+)$/.exec(path)?.[1];
-      const roles = path === "/api/v1/roles";
+      // With --local-roles the stub keeps its roles itself (roles.mjs); otherwise only the fake POST of external grants exists.
+      const rolesPath = localRoles ? rolesRoute(path) : undefined;
+      const roles = path === "/api/v1/roles" && !rolesPath;
       const users = path === "/api/v1/users";
+      const everyonePath = path === "/api/v1/people";
 
       // The test token issuer's endpoint for tokens with a groups claim (lib/groups.mjs). Its iat only grows, so a
       // runner never waits for the next second.
@@ -294,7 +320,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
           return validation([{ code: "Eolent.Validation.Invalid", parameter: "culture", detail: "Not a culture tag." }]);
         }
         const lower = tag.toLowerCase();
-        let resolved = messages[lower] ? lower : messages[lower.split("-")[0]] ? lower.split("-")[0] : "en";
+        let resolved = resolveCulture(lower);
         if (fault === "wrongResourcesCulture") resolved = "en";
         const body = { culture: resolved, messages: messages[resolved] };
         return json(200, body, {
@@ -304,8 +330,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         });
       }
 
-      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !users && !shopPath && !jobsPath && !settingsPath && !webhooksPath && !mailPath && !filesPath) return problem(404, "Eolent.NotFound", "Not found");
-      const allowed = filesPath ? filesAllowed(filesPath) : mailPath ? ["POST"] : shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH", "DELETE"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
+      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !rolesPath && !users && !everyonePath && !shopPath && !jobsPath && !settingsPath && !webhooksPath && !mailPath && !filesPath) return problem(404, "Eolent.NotFound", "Not found");
+      const allowed = everyonePath ? ["GET"] : rolesPath ? rolesAllowed(rolesPath) : filesPath ? filesAllowed(filesPath) : mailPath ? ["POST"] : shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH", "DELETE"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
       if (!allowed.includes(req.method)) {
         return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, fault === "no405Allow" ? {} : { allow: allowed.join(", ") });
       }
@@ -331,6 +357,12 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if (!principal) {
         const headers = fault === "noWwwAuthenticate" ? {} : { "www-authenticate": "Bearer" };
         return problem(401, "Eolent.Unauthenticated", "Authentication required", {}, headers);
+      }
+      // A permission of the Everyone role is answered locally: the external source is not asked, so its outage does not block it.
+      if (everyonePath) {
+        if (principal.external && fault === "externalEveryoneCallsSource" && (permissionServiceUrl ? await fromSource(principal.external) : null) === null) return problem(503, "Eolent.Unavailable", "Service unavailable", {}, { "retry-after": "2" });
+        if (principal.tenant === null && !single) return problem(403, "Eolent.Forbidden", "Forbidden");
+        return json(200, { items: [], nextCursor: null });
       }
       if (principal.external) {
         const permissions = permissionServiceUrl ? await fromSource(principal.external) : null;
@@ -455,7 +487,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if (managedWrite && fault === "external409BeforeForbidden") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
 
       // Permissions
-      const need = access ? undefined : filesPath ? filesPermission(req.method) : jobsPath ? jobsPermission(jobsPath, req.method) : settingsPath ? settingsPermission(settingsPath, req.method) : webhooksPath ? webhooksPermission(webhooksPath) : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" || req.method === "DELETE" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
+      const need = access ? undefined : rolesPath ? "Identity.Roles.Manage" : filesPath ? filesPermission(req.method) : jobsPath ? jobsPermission(jobsPath, req.method) : settingsPath ? settingsPermission(settingsPath, req.method) : webhooksPath ? webhooksPermission(webhooksPath) : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" || req.method === "DELETE" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
       const refused = need && (!principal.permissions.includes(need) || (shopPath && shop.createRefused(shopPath, req.method, tenant)));
       if (refused && fault !== "noPermissionCheck") {
         if (fault !== "noDeniedAudit") {
@@ -463,6 +495,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         }
         return problem(403, "Eolent.Forbidden", "Forbidden");
       }
+
+      if (rolesPath) return rolesStore.handle({ route: rolesPath, req, url, tenant, body: parsedBody(), json, problem, validation });
 
       if (roles || users) {
         if (users && localRoles) {

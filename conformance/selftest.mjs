@@ -9,10 +9,14 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { createStub } from "./stub/server.mjs";
+import { createRecordAccessStub } from "./stub/record-access.mjs";
+import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
+import { createSoftDeleteStub } from "./stub/soft-delete.mjs";
+import { createPeopleStub } from "./stub/people.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
 import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
 import { createMailCatcher } from "./mail-catcher/server.mjs";
-import { INCOMING_SECRET } from "./stub/webhooks.mjs";
+import { INCOMING_SECRET, INBOUND_BASIC_SECRET } from "./stub/webhooks.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const expectations = JSON.parse(readFileSync(join(here, "selftest-expectations.json"), "utf8"));
@@ -20,8 +24,8 @@ const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v
 // Faults of a single deployment run against the stub with --single and the fixtures example-single.
 const singleFaults = expectations.singleFaults;
 
-const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail", "files"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail|files)$/;
+const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "audit", "bound-tenant", "imported-entities", "groups", "external-grants", "single-mode", "jobs", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail", "inbound-mail", "files", "everyone-role"].map((f) => join(here, "tests", `${f}.test.mjs`));
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail|inbound mail|inbound mail with a shared secret|files|everyone role)$/;
 
 function runSuite(port, fixtures, permissionPort, receiverPort, catcherPort) {
   return new Promise((resolve) => {
@@ -46,6 +50,7 @@ function runSuite(port, fixtures, permissionPort, receiverPort, catcherPort) {
       EOLENT_WEBHOOK_RECEIVER_URL: `http://127.0.0.1:${receiverPort}`,
       EOLENT_MAIL_CATCHER_URL: `http://127.0.0.1:${catcherPort}`,
       EOLENT_INCOMING_WEBHOOK_SECRET: INCOMING_SECRET,
+      EOLENT_INBOUND_MAIL_BASIC_SECRET: INBOUND_BASIC_SECRET,
       EOLENT_SQL_COMMAND: `"${process.execPath}" "${join(here, "stub", "sql.mjs")}"`
     };
     const child = spawn(process.execPath, ["--test", "--test-reporter=tap", ...testFiles], { env });
@@ -87,12 +92,12 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 
 // 1. The correct stub passes in two deployments: multi with an imported module, and single. The number of skipped
 // tests is fixed, so a wiring mistake cannot make tests disappear. Skipped in the first run: the invitation test with a bad role id,
-// since those fixtures name no `userInvitation`. In the second: the 18 tests of groups and external grants, the 3 audit tests that need tenant B or a host principal,
+// since those fixtures name no `userInvitation`. In the second: the 19 tests of groups and external grants, the 3 audit tests that need tenant B or a host principal,
 // and the host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single
 // mode in a multi deployment) add no tests to any count.
 const runs = [
-  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 126, skipped: 1 },
-  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 54, skipped: 23 }
+  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 140, skipped: 1 },
+  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 65, skipped: 24 }
 ];
 let goodNames = new Set();
 for (const run of runs) {
@@ -131,6 +136,199 @@ for (const { expected, options, fixtures, label: fault } of faultRuns) {
   } else {
     console.log(`ok: fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
   }
+}
+
+// 4. The category "own records" has a stub of its own (stub/record-access.mjs) and fixtures of its own. The correct stub
+// passes it, and each faulty stub fails on exactly the expected tests.
+function runRecordAccess(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-record-access.json"),
+      EOLENT_TOKEN_TENANT_A: "token-ra-admin",
+      EOLENT_TOKEN_RA_ADMIN: "token-ra-admin",
+      EOLENT_TOKEN_RA_MEMBER1: "token-ra-member1",
+      EOLENT_TOKEN_RA_MEMBER2: "token-ra-member2",
+      EOLENT_TOKEN_RA_OUTSIDER: "token-ra-outsider",
+      EOLENT_TOKEN_RA_READER: "token-ra-reader",
+      EOLENT_TOKEN_RA_AUDITOR: "token-ra-auditor",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "record-access.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withRecordAccess(fault, fn) {
+  const server = createRecordAccessStub({ fault, auditDelayMs: 50 });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const raGood = await withRecordAccess(undefined, runRecordAccess);
+const raCounts = counts(raGood.out);
+if (raGood.code !== 0 || raCounts.fail !== 0 || raCounts.skipped !== 0) {
+  failures.push(`the correct record access stub should pass, got ${JSON.stringify(raCounts)}:\n${raGood.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct record access stub passes: ${raCounts.pass} tests`);
+}
+const raGoodNames = new Set([...raGood.out.matchAll(/^\s*ok \d+ - (.+)$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.recordAccessFaults)) {
+  for (const title of expected) if (!raGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withRecordAccess(fault, runRecordAccess);
+  const failed = [...r.out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1].trim()).filter((n) => n !== "own records" && !n.endsWith(".mjs"));
+  if (r.code === 0) failures.push(`record access fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`record access fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: record access fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 5. The category "sign-in reset" has a stub of its own (stub/sign-in-reset.mjs) and fixtures of its own, like own
+// records. The correct stub passes it, with one test skipped: the case of an agent cannot be expressed over HTTP.
+function runSignInReset(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-sign-in-reset.json"),
+      EOLENT_TOKEN_TENANT_A: "token-sr-admin",
+      EOLENT_TOKEN_SR_ADMIN: "token-sr-admin",
+      EOLENT_TOKEN_SR_DELEGATE: "token-sr-delegate",
+      EOLENT_GRANTS_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "sign-in-reset.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withSignInReset(fault, fn) {
+  const server = createSignInResetStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const srGood = await withSignInReset(undefined, runSignInReset);
+const srCounts = counts(srGood.out);
+if (srGood.code !== 0 || srCounts.fail !== 0 || srCounts.skipped !== 1) {
+  failures.push(`the correct sign-in reset stub should pass with one test skipped (the agent case), got ${JSON.stringify(srCounts)}:\n${srGood.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct sign-in reset stub passes: ${srCounts.pass} tests, ${srCounts.skipped} skipped`);
+}
+const srGoodNames = new Set([...srGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.signInResetFaults)) {
+  for (const title of expected) if (!srGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withSignInReset(fault, runSignInReset);
+  const failed = failedTests(r.out).filter((n) => n !== "sign-in reset" && n !== "the order of the refusals");
+  if (r.code === 0) failures.push(`sign-in reset fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`sign-in reset fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: sign-in reset fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 6. The category "soft delete" has a stub of its own (stub/soft-delete.mjs) and fixtures of its own. The correct stub
+// passes it, and each faulty stub fails on exactly the expected tests.
+function runSoftDelete(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-soft-delete.json"),
+      EOLENT_TOKEN_TENANT_A: "token-sd-admin",
+      EOLENT_TOKEN_TENANT_B: "token-sd-b",
+      EOLENT_TOKEN_SD_RESTORER: "token-sd-restorer",
+      EOLENT_TOKEN_SD_PURGER: "token-sd-purger",
+      EOLENT_TOKEN_SD_PLAIN: "token-sd-plain",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "soft-delete.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withSoftDelete(fault, fn) {
+  const server = createSoftDeleteStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const sdGood = await withSoftDelete(undefined, runSoftDelete);
+const sdCounts = counts(sdGood.out);
+if (sdGood.code !== 0 || sdCounts.fail !== 0 || sdCounts.skipped !== 0) {
+  failures.push(`the correct soft delete stub should pass, got ${JSON.stringify(sdCounts)}:\n${sdGood.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct soft delete stub passes: ${sdCounts.pass} tests`);
+}
+const sdGoodNames = new Set([...sdGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.softDeleteFaults)) {
+  for (const title of expected) if (!sdGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withSoftDelete(fault, runSoftDelete);
+  const failed = failedTests(r.out).filter((n) => n !== "soft delete");
+  if (r.code === 0) failures.push(`soft delete fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`soft delete fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: soft delete fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 7. The categories "people lookup" and "everyone role" (its part 2) have a stub of their own (stub/people.mjs) and fixtures
+// of their own. The correct stub passes both files, with three tests skipped: the agent cases and the invited user cannot
+// be expressed over HTTP. Each faulty stub fails on exactly the expected tests.
+function runPeople(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-people.json"),
+      EOLENT_TOKEN_TENANT_A: "token-pl-admin",
+      EOLENT_TOKEN_TENANT_B: "token-pl-b",
+      EOLENT_TOKEN_TENANT_A_LIMITED: "token-pl-member",
+      EOLENT_TOKEN_PL_DISABLED: "token-pl-disabled",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "people-lookup.test.mjs"), join(here, "tests", "everyone-role.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withPeople(fault, fn) {
+  const server = createPeopleStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const plGood = await withPeople(undefined, runPeople);
+const plCounts = counts(plGood.out);
+if (plGood.code !== 0 || plCounts.fail !== 0 || plCounts.skipped !== 3) {
+  failures.push(`the correct people stub should pass with three tests skipped (the agent cases and the invited user), got ${JSON.stringify(plCounts)}:\n${plGood.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct people stub passes: ${plCounts.pass} tests, ${plCounts.skipped} skipped`);
+}
+const plGoodNames = new Set([...plGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.peopleFaults)) {
+  for (const title of expected) if (!plGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withPeople(fault, runPeople);
+  const failed = failedTests(r.out).filter((n) => !["people lookup", "everyone role", "everyone role: the permissions", "limits, order and paging"].includes(n));
+  if (r.code === 0) failures.push(`people fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`people fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: people fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {

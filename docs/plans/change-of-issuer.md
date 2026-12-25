@@ -1,6 +1,6 @@
 # Plan: change the identity provider and keep the people
 
-- **Status:** Proposed
+- **Status:** Accepted ([ADR 0037](../adr/0037-former-issuer-and-sign-in-reset.md))
 - **Date:** 2026-12-15
 - **Decides:** how a deployment moves from one token issuer to another so that the same people keep their user, roles and history, in the contract and in both implementations.
 - **Builds on:** [ADR 0016](../adr/0016-company-sign-in-and-permission-services.md) (company sign-in), [ADR 0011](../adr/0011-grants-within-the-callers-permissions.md) (a grantor gives only what they hold), the [token contract](../../spec/tokens.md).
@@ -50,7 +50,7 @@ The deployment's configuration names the issuer it comes from. Nothing is change
 
 Otherwise the result is the one of today. In particular a disabled user stays disabled and bound to the former issuer. Enabled again before `Until`, they are moved at their next sign-in like everybody; enabled later, they need the reset of section 4. A user who was moved or reset and then disabled needs nothing more than being enabled. So the order of enabling and moving does not matter before `Until`, and somebody bound to a third issuer is refused.
 
-**What moving does.** In one transaction: issuer and subject are replaced, an audit entry is written the way accepting an invitation writes one, and the new event `identity.user.moved` is published (the user's id only). The id, the status, the roles and the display name stay. Two first requests that arrive together are settled like two that accept one invitation: one wins, the other finds the person by the pair.
+**What moving does.** In one transaction: issuer and subject are replaced, the move is audited the way accepting an invitation is (the entries name the old and the new issuer and subject; an implementation may write more than one entry for the one move, all with the same trace id), and the new event `identity.user.moved` is published (the user's id only). The id, the status, the roles and the display name stay. Two first requests that arrive together are settled like two that accept one invitation: one wins, the other finds the person by the pair.
 
 **Start-up checks.** The host refuses to start when `Issuer` or `Until` is missing while the other is set, when `Until` is more than 90 days ahead, when the former issuer is the configured one, or when the issuer of tokens is not verified at all (in Kotlin a key set without `issuer-uri`: without that check the rule could not tell the two issuers apart). When `Until` has passed, the host starts, the rule is off, and a warning says that the setting can go. With no administrator listed it starts with a warning that names the consequence.
 
@@ -60,7 +60,7 @@ Otherwise the result is the one of today. In particular a disabled user stays di
 
 Their address is different at the new issuer, or they never had a verified one, or they are an administrator who was not listed. For them, one operation per person:
 
-`POST /api/v1/users/{userId}/actions/reset-sign-in`, with an optional new `email` (only a tenant administrator may give one, see below).
+`POST /api/v1/users/{userId}/actions/reset-sign-in`, with an optional new `email` (giving one needs the permission `Identity.Users.ResetSignIn.NewAddress`, held by the tenant administrator by default, see below).
 
 The user loses issuer and subject, gets the new address if one is given, and is `invited` again with the same id and roles. The person accepts it by verified address, as any invitation. It is also the answer to a lost or replaced account without a change of issuer.
 
@@ -68,11 +68,13 @@ It can give somebody else's access away, so it is guarded like a grant:
 
 - a permission of its own, `Identity.Users.ResetSignIn`;
 - the caller holds every permission the user's roles give (ADR 0011), or the answer is `403 Eolent.PermissionNotHeld`; without this, whoever manages users could take over an administrator by writing their own address;
-- **a new address hands over the person**, not only their permissions: whoever controls it signs in with that person's id and history. So only a tenant administrator may give one, the audit entry holds who did it with the old and the new address, and the event says that the address changed, so that an application can tell the old address;
+- **a new address hands over the person**, not only their permissions: whoever controls it signs in with that person's id and history. So giving one needs a permission of its own, `Identity.Users.ResetSignIn.NewAddress`, which the tenant administrator holds by default and which can be granted to another role on purpose (amended 2026-12-20, [plan](reset-new-address-permission.md), [ADR 0037](../adr/0037-former-issuer-and-sign-in-reset.md)); the audit entry holds who did it with the old and the new address, and the event says that the address changed, so that an application can tell the old address;
 - not for oneself, and not for the last active administrator (`409`);
 - not for a disabled user (`409`): enable it first;
 - an address that another user has is refused (`409`), as when inviting;
-- audited, with the event `identity.user.signInReset`.
+- audited, with the event `identity.user.sign-in-reset`.
+
+The event payload is `{userId, emailChanged}`; `identity.user.moved` carries `{userId}`. Event names are lowercase kebab-case, as the [module schema](../../spec/module.schema.json) requires. The refusals are `409` with the codes `Identity.Users.ResetSelf` (oneself) and `Identity.Users.ResetDisabled` (a disabled user), and the codes the two implementations' identity modules already declare for the last active administrator (`Identity.Roles.LastAdministrator`) and a taken address (`Identity.Users.EmailTaken`). `ResetSelf` and `ResetDisabled` are new, and each implementation declares them in its own identity manifest, as it does its other codes (the hub's example manifest is only an illustration and is not changed); a caller who gives a new address without `Identity.Users.ResetSignIn.NewAddress` gets `403 Eolent.PermissionNotHeld` naming `/email`.
 
 Where roles are managed externally the operation stays available, because it changes no role; the caller still needs every permission the user holds there.
 
@@ -95,7 +97,7 @@ While the rule is on, the user representation has `awaitingMove: true` for a use
 3. In a `multi` deployment, create the new host operators (section 5), and check that the new issuer writes `tenant_id`.
 4. Change issuer, audience, the web project's sign-in settings, the group mapping and the former issuer together, and restart.
 5. A listed administrator signs in first and looks at the users.
-6. Reset those who cannot move. Remove the setting when nobody is waiting.
+6. Reset those who cannot move. Remove the setting when nobody active is waiting; a disabled user who has left stays waiting for as long as the setting is on, and that is expected. The marker and the filter exist only while the rule is on, so take the list of disabled users now if you want one; after the setting is gone they stay bound to the former issuer, which no longer signs in, so they stay out, and one who is enabled later needs the reset (section 3).
 
 **Going back.** Set the old issuer again and name the new one as the former. Who has not moved signs in as before; who has moved, moves back by the same rule. A person who was reset is the exception: a reset is not undone by a token of the old issuer, so an administrator resets them once more.
 
@@ -134,7 +136,7 @@ C2 and C3 run in parallel after C1. C4 needs the API of C2.
 
 In both implementations, on their real databases where a race or an index is involved:
 
-- the same person, the new issuer, a verified address: the same id, the same roles, one audit entry, one event;
+- the same person, the new issuer, a verified address: the same id, the same roles, the move audited (one or more entries, one trace id), one event;
 - each of the five conditions broken alone: refused, and nothing written; among them an unverified address, a third issuer, one second after `Until`, an administrator who is not listed, a disabled user;
 - the same address in other letter case or with spaces moves; a former issuer that differs only in a trailing slash does not;
 - a disabled user enabled before `Until` moves, after `Until` is refused until the reset;
@@ -142,10 +144,10 @@ In both implementations, on their real databases where a race or an index is inv
 - the same address in two tenants: only the user of the token's tenant moves;
 - an invitation and auto-provisioning work as before while the rule is on;
 - groups: an administrator only through a group, not listed, with a token whose groups no longer give the role: refused, and the role is still there; listed: moved, then the role is taken away by the same token;
-- going back: a moved and an unmoved user both sign in;
+- going back: a moved and an unmoved user both sign in; a reset person is let in by the old issuer's token only if it carries the verified address the reset left (they accept the invitation like anybody), and otherwise refused;
 - each start-up check;
 - nobody gets in because no administrator is listed: listing one and restarting is enough; a bootstrap administrator can reset the old one;
-- the reset: a caller who is no administrator and gives a new address, a caller without one permission of the user, oneself, the last active administrator, a taken address, a disabled user; then the person accepts by the new address and has the old roles; the token they had before no longer gets in, unless it carries the verified address the reset left.
+- the reset: a caller without `Identity.Users.ResetSignIn.NewAddress` who gives a new address, a caller without one permission of the user, oneself, the last active administrator, a taken address, a disabled user; then the person accepts by the new address and has the old roles; the token they had before no longer gets in, unless it carries the verified address the reset left.
 
 The conformance suite runs against one issuer, so it does not cover this. A category for it can follow when the suite's token category exists.
 

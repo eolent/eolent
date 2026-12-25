@@ -90,11 +90,66 @@ export function loadConfig(env = process.env) {
     if (!fixtures.mail) throw new Error('the deployment claims "mail" but the fixtures have no "mail" section');
     if (!mailCatcherUrl) throw new Error('the deployment claims "mail" but EOLENT_MAIL_CATCHER_URL is not set');
   }
+  if (claims("mailRich") && !claims("mail")) throw new Error('the deployment claims "mailRich" but not "mail": it uses the same test-only operation');
   if (claims("files") && !fixtures.files) throw new Error('the deployment claims "files" but the fixtures have no "files" section');
+  if (claims("recordAccess")) {
+    if (!fixtures.recordAccess) throw new Error('the deployment claims "recordAccess" but the fixtures have no "recordAccess" section');
+    // The principals of this category are named recordAccess.principals; their tokens are kept as ra.<name>.
+    for (const [key, p] of Object.entries(fixtures.recordAccess.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`recordAccess principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`ra.${key}`] = token;
+    }
+  }
+  if (claims("signInReset")) {
+    if (!fixtures.signInReset) throw new Error('the deployment claims "signInReset" but the fixtures have no "signInReset" section');
+    // The principals of this category are named signInReset.principals; their tokens are kept as sr.<name>.
+    for (const [key, p] of Object.entries(fixtures.signInReset.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`signInReset principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`sr.${key}`] = token;
+    }
+  }
+  if (claims("softDelete")) {
+    if (!fixtures.softDelete) throw new Error('the deployment claims "softDelete" but the fixtures have no "softDelete" section');
+    // The principals of this category are named softDelete.principals; their tokens are kept as sd.<name>.
+    for (const [key, p] of Object.entries(fixtures.softDelete.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`softDelete principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`sd.${key}`] = token;
+    }
+  }
+  if (claims("everyoneRole")) {
+    if (!fixtures.everyoneRole?.userId) throw new Error('the deployment claims "everyoneRole" but the fixtures have no "everyoneRole.userId"');
+    if (claims("externalGrants")) throw new Error('the deployment claims "everyoneRole" and "externalGrants": a deployment that takes its grants from an external source has no roles to create or assign, so it cannot run this category');
+  }
+  if (claims("peopleLookup")) {
+    // The one optional principal of this category: a user of tenant A who is disabled and whose token still verifies. Its
+    // token is kept as pl.disabledMember. Without it the tests of a disabled caller are skipped, or, with
+    // EOLENT_REQUIRE_ALL_PRINCIPALS, the run fails: a skipped test must not look like a pass.
+    for (const [key, p] of Object.entries(fixtures.peopleLookup?.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) {
+        if (strict) throw new Error(`peopleLookup principal "${key}": environment variable ${p.tokenEnv} is not set`);
+        continue; // the tests that need it are skipped
+      }
+      tokens[`pl.${key}`] = token;
+    }
+    if (strict && !fixtures.peopleLookup?.principals?.disabledMember) throw new Error('EOLENT_REQUIRE_ALL_PRINCIPALS is set but the fixtures have no "peopleLookup.principals.disabledMember"');
+  }
   const incomingWebhookSecret = fixtures.incomingWebhooks ? env[fixtures.incomingWebhooks.secretEnv] : undefined;
   if (claims("incomingWebhooks")) {
     if (!fixtures.incomingWebhooks) throw new Error('the deployment claims "incomingWebhooks" but the fixtures have no "incomingWebhooks" section');
     if (!incomingWebhookSecret) throw new Error(`incomingWebhooks: environment variable ${fixtures.incomingWebhooks.secretEnv} is not set`);
+  }
+  if (claims("inboundMail")) {
+    if (!claims("incomingWebhooks")) throw new Error('the deployment claims "inboundMail" but not "incomingWebhooks": it uses the same secret');
+    if (!fixtures.inboundMail) throw new Error('the deployment claims "inboundMail" but the fixtures have no "inboundMail" section');
+  }
+  const inboundMailBasicSecret = fixtures.inboundMail?.basicSecretEnv ? env[fixtures.inboundMail.basicSecretEnv] : undefined;
+  if (claims("inboundMailBasic")) {
+    if (!claims("inboundMail")) throw new Error('the deployment claims "inboundMailBasic" but not "inboundMail"');
+    if (!fixtures.inboundMail.basicPath || !inboundMailBasicSecret) throw new Error("inboundMailBasic: the fixtures need inboundMail.basicPath and basicSecretEnv, and that environment variable must be set");
   }
   if (claims("secretSettings") && !fixtures.secretSettings) throw new Error('the deployment claims "secretSettings" but the fixtures have no "secretSettings" section');
   if (claims("describedResponses") && !fixtures.describedResponses) throw new Error('the deployment claims "describedResponses" but the fixtures have no "describedResponses" section');
@@ -109,7 +164,7 @@ export function loadConfig(env = process.env) {
   const direct = fixtures.importedModule?.directUpdate;
   const sqlCommand = direct ? env[direct.commandEnv] : undefined;
   if (direct && !sqlCommand && strict) throw new Error(`importedModule.directUpdate: environment variable ${direct.commandEnv} is not set`);
-  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, jobsWaitMs, webhookReceiverUrl, mailCatcherUrl, incomingWebhookSecret, deployment, sqlCommand, groupTokenUrl, permissionServiceUrl, externalToken };
+  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, jobsWaitMs, webhookReceiverUrl, mailCatcherUrl, incomingWebhookSecret, inboundMailBasicSecret, deployment, sqlCommand, groupTokenUrl, permissionServiceUrl, externalToken };
 }
 
 // Why a test is skipped, or false when it can run.

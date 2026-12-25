@@ -109,6 +109,11 @@
           "description": "Who can hold the permission. A host permission can only be held by host principals and never by a tenant role.",
           "enum": ["tenant", "host"],
           "default": "tenant"
+        },
+        "heldByEveryone": {
+          "description": "Whether every active user of the tenant holds the permission through the built-in Everyone role, with no grant (spec/permissions.md, section 2). Only a tenant read permission on the list in that section may set it.",
+          "type": "boolean",
+          "default": false
         }
       }
     },
@@ -152,8 +157,16 @@
     "entity": {
       "type": "object",
       "required": ["name"],
-      "if": { "properties": { "auditReads": { "const": true } }, "required": ["auditReads"] },
-      "then": { "properties": { "auditing": { "const": true } } },
+      "allOf": [
+        {
+          "if": { "properties": { "auditReads": { "const": true } }, "required": ["auditReads"] },
+          "then": { "properties": { "auditing": { "const": true } } }
+        },
+        {
+          "if": { "properties": { "recordAccess": { "type": "object" } }, "required": ["recordAccess"] },
+          "then": { "properties": { "tenancy": { "const": "tenantScoped" } } }
+        }
+      ],
       "additionalProperties": false,
       "properties": {
         "name": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
@@ -163,7 +176,11 @@
           "enum": ["none", "tenantScoped", "boundTenant"],
           "default": "tenantScoped"
         },
-        "softDelete": { "type": "boolean", "default": false },
+        "softDelete": {
+          "description": "A delete keeps the record, hidden by the data layer, and it can be restored or purged (spec/soft-delete.md, ADR 0039). The module should declare the entity's Restore and Purge permissions (the schema cannot enforce it).",
+          "type": "boolean",
+          "default": false
+        },
         "auditing": { "type": "boolean", "default": true },
         "auditReads": {
           "description": "Record successful reads of this entity in the audit log (spec/audit.md). Requires auditing. Implementations that do not support it must refuse to load a manifest that sets it.",
@@ -175,6 +192,28 @@
           "type": "array",
           "items": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
           "uniqueItems": true
+        },
+        "recordAccess": {
+          "description": "Shows each person only the records that are theirs (spec/record-access.md). Requires tenancy tenantScoped, which is the default. Implementations that do not support it must refuse to load a manifest that sets it.",
+          "type": "object",
+          "required": ["rule", "readAll", "writeAll"],
+          "additionalProperties": false,
+          "properties": {
+            "rule": {
+              "description": "person: a record belongs to a person. department: it belongs to a department of the tenant.",
+              "enum": ["person", "department"]
+            },
+            "readAll": {
+              "description": "Name of the declared tenant permission that lifts the rule for reading.",
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)+$"
+            },
+            "writeAll": {
+              "description": "Name of the declared tenant permission that lifts the rule for writing.",
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)+$"
+            }
+          }
         }
       }
     },

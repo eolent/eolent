@@ -1,0 +1,150 @@
+{
+  "$schema": "./commercial-add-ons.schema.json",
+  "version": "1",
+  "note": "The planned commercial add-ons of docs/free-and-commercial.md. The table on that page is generated from this file (npm run commercial:generate); the eolent.com sales site reads the same file. All items are planned; none is offered yet. A feature that is not listed here is not reserved.",
+  "plannedModules": [
+    {
+      "name": "helpdesk",
+      "displayName": "Helpdesk",
+      "summary": "Tickets with public messages and internal notes, a shared inbox, due times in business hours, a portal for requesters and a knowledge base, on top of the CRM.",
+      "prd": "docs/prd/helpdesk.md"
+    }
+  ],
+  "addOns": [
+    {
+      "id": "saml-scim",
+      "name": "SAML federation and SCIM provisioning",
+      "module": null,
+      "package": null,
+      "status": "planned",
+      "covers": "Accepting SAML sign-in directly; creating and removing accounts from a company directory",
+      "staysFree": "OpenID Connect sign-in, group mapping, permissions from a company's own service. An identity provider that accepts SAML and issues OpenID Connect tokens works too"
+    },
+    {
+      "id": "auth-gateway",
+      "name": "Auth gateway",
+      "module": null,
+      "package": null,
+      "status": "planned",
+      "covers": "Turning the opaque session of a company sign-in into the signed token that Eolent accepts. Offered no earlier than the first release",
+      "staysFree": "Your own proxy, or a sign-in that already gives out tokens ([guide](https://github.com/eolent/eolent/blob/main/docs/company-sign-in-and-permission-services.md))"
+    },
+    {
+      "id": "group-mapped-departments",
+      "name": "Sign-in groups mapped to departments",
+      "module": null,
+      "package": null,
+      "status": "planned",
+      "covers": "Filling a person's departments, for the rule that a person sees only the records of their own department, from the groups of the sign-in token, so that membership follows a company directory without anyone keeping it in Eolent. Offered no earlier than the first release",
+      "staysFree": "The own-records rule itself (a record owned by a person or a department, the permissions that lift it, the `404` for a record the caller may not see, the audit filter), departments and their members kept in the application, in the users screens and through the API, and mapping company groups to roles ([ADR 0033](https://github.com/eolent/eolent/blob/main/docs/adr/0033-own-records-and-group-mapped-departments.md))"
+    },
+    {
+      "id": "approvals-compliance",
+      "name": "Compliance for approvals",
+      "module": "approvals",
+      "package": null,
+      "status": "planned",
+      "covers": "Segregation of duties across steps and flows, sealed evidence and exports for auditors, retention and legal hold",
+      "staysFree": "The Approvals add-on: steps, deadlines, reminders, escalation, delegation, basic four-eyes, e-mail, audit, and Teams messages and deadline dashboards when they are built"
+    },
+    {
+      "id": "microsoft-365",
+      "name": "Microsoft 365 integration",
+      "module": null,
+      "package": null,
+      "status": "planned",
+      "covers": "A ready-made connection to SharePoint lists and documents, upload of attached files to a SharePoint library included, and other Microsoft 365 data through Microsoft Graph",
+      "staysFree": "File storage, in a folder or an S3-compatible store; sign-in with Entra ID; outgoing e-mail; mailbox and calendar sync with Microsoft 365 in the CRM add-on; the Teams messages that the Approvals add-on sends about its own requests (no other Teams feature); and the kernel's [support for calling outside services](https://github.com/eolent/eolent/blob/main/docs/adr/0022-calls-to-outside-services.md), with which you can write your own Microsoft Graph client"
+    },
+    {
+      "id": "crm-sequences",
+      "name": "CRM sequences",
+      "module": "crm",
+      "package": "crm-pro",
+      "status": "planned",
+      "covers": "Multi-step follow-up with e-mail, task and call steps, delays and sending windows, that stops when the person replies or books a meeting",
+      "staysFree": "The CRM add-on, including a single template sent after a signal or a status change, and everything else in it: leads, activities, pipelines, e-mail from a record, logging by forwarding or IMAP, mailbox and calendar sync with Google Workspace and Microsoft 365, signals, rule-based scoring and assignment, consent and unsubscribe, import and the standard reports ([ADR 0031](https://github.com/eolent/eolent/blob/main/docs/adr/0031-crm-add-on-free-and-commercial-parts.md))"
+    },
+    {
+      "id": "crm-forecasting-with-quotas",
+      "name": "CRM forecasting with quotas",
+      "module": "crm",
+      "package": "crm-pro",
+      "status": "planned",
+      "covers": "Forecast categories, quotas per person and team, roll-ups and snapshots by period",
+      "staysFree": "The pipeline report, win rate, sales cycle and velocity, and weighted pipeline value in the CRM add-on"
+    },
+    {
+      "id": "crm-predictive-lead-scoring",
+      "name": "CRM predictive lead scoring",
+      "module": "crm",
+      "package": "crm-pro",
+      "status": "planned",
+      "covers": "A lead score learned from a tenant's own won and lost history",
+      "staysFree": "Rule-based scoring, with its explanation and its extension point `ILeadScorer`"
+    },
+    {
+      "id": "crm-territories",
+      "name": "CRM territories",
+      "module": "crm",
+      "package": "crm-pro",
+      "status": "planned",
+      "covers": "Record visibility and assignment by team and region",
+      "staysFree": "Assignment rules, and an owner on every record, in the CRM add-on"
+    },
+    {
+      "id": "crm-open-and-click-tracking",
+      "name": "CRM open and click tracking",
+      "module": "crm",
+      "package": "crm-pro",
+      "status": "planned",
+      "covers": "Tracking pixels and link rewriting in e-mail, with reports of opens and clicks",
+      "staysFree": "Sending and logging mail, replies and signals as the measures of interest, and consent and unsubscribe"
+    },
+    {
+      "id": "helpdesk-service-contracts",
+      "name": "Helpdesk service contracts",
+      "module": "helpdesk",
+      "package": "helpdesk-pro",
+      "status": "planned",
+      "covers": "Contracts with prepaid hours or tickets, balances, renewal, overage, approval of work beyond a balance, and invoicing of used time and overage through the Invoicing add-on",
+      "staysFree": "The Helpdesk add-on: tickets, messages and internal notes, e-mail in and out, the web form, API and MCP tools, the shared inbox, rule-based assignment, saved replies, teams, the portal, the knowledge base, triggers, time entries, satisfaction ratings, the standard reports, and the extension point `ITicketEntitlement` ([ADR 0036](https://github.com/eolent/eolent/blob/main/docs/adr/0036-helpdesk-add-on-free-and-commercial-parts.md))"
+    },
+    {
+      "id": "helpdesk-service-level-management",
+      "name": "Helpdesk service-level management",
+      "module": "helpdesk",
+      "package": "helpdesk-pro",
+      "status": "planned",
+      "covers": "Service-level policies with response and resolution targets per priority, a clock that pauses by ticket status, warnings, breaches and escalation steps of tickets, compliance reports, breach forecasting",
+      "staysFree": "Priorities, business hours per team, a first-response and a resolution due time on each ticket with reminders, the measured response and resolution times, the extension point `IServiceLevel`, and escalation of approval steps in the Approvals add-on"
+    },
+    {
+      "id": "helpdesk-ai-support-responder",
+      "name": "Helpdesk AI support responder",
+      "module": "helpdesk",
+      "package": "helpdesk-pro",
+      "status": "planned",
+      "covers": "Answers grounded in the knowledge base and linked records, an allow-list of actions per tenant, budgets, kept transcripts, handover to a person with a summary",
+      "staysFree": "Article suggestions by text match, and the extension point `ITicketResponder`, behind which anyone may put their own responder"
+    },
+    {
+      "id": "agent-governance",
+      "name": "Advanced agent governance and usage metering",
+      "module": null,
+      "package": null,
+      "status": "planned",
+      "covers": "Governance and metering of agents beyond the basic agent runtime",
+      "staysFree": "The basic agent runtime listed above"
+    },
+    {
+      "id": "oracle-database",
+      "name": "Oracle Database support",
+      "module": null,
+      "package": null,
+      "status": "planned",
+      "covers": "Oracle as a database, planned for 2027",
+      "staysFree": "The databases supported today: PostgreSQL, SQL Server and MySQL; which one on which backend is in [architecture](https://github.com/eolent/eolent/blob/main/docs/architecture.md)"
+    }
+  ]
+}

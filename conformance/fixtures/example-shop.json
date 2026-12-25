@@ -35,7 +35,8 @@
       "withoutRoles": { "email": "{unique}@alpha.example" }
     },
     "source": { "tokenEnv": "EOLENT_TOKEN_EXTERNAL", "subject": "conformance-external-member", "resource": "widgets", "verb": "create", "permission": "Widgets.Widgets.Create" },
-    "reportPrincipal": "host"
+    "reportPrincipal": "host",
+    "everyonePath": "/api/v1/people"
   },
   "jobs": {
     "succeeds": "Conformance.Jobs.Touch",
@@ -49,11 +50,12 @@
   "mail": { "path": "/conformance/mail", "from": "noreply@example.test" },
   "webhooks": { "eventType": "widgets.widget.created", "privateUrl": "http://169.254.169.254/latest/meta-data" },
   "incomingWebhooks": { "path": "/hooks/conformance/alpha", "secretEnv": "EOLENT_INCOMING_WEBHOOK_SECRET", "effectPath": "/api/v1/widgets?filter[name]={marker}" },
+  "inboundMail": { "path": "/hooks/conformance/mail", "effectPath": "/api/v1/widgets?filter[name]={marker}", "basicPath": "/hooks/conformance/mail-basic", "basicSecretEnv": "EOLENT_INBOUND_MAIL_BASIC_SECRET" },
   "files": { "collectionPath": "/api/v1/widgets", "createBody": { "name": "conformance widget with files" }, "maxBytes": 65536, "recordsCanBeDeleted": true },
   "deployment": {
     "tenancy": "multi",
     "hostOnlyPaths": ["/api/v1/tenants"],
-    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "describedResponses", "files"],
+    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files"],
     "culture": "cs"
   },
   "importedModule": {

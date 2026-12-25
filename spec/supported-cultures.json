@@ -1,0 +1,28 @@
+{
+  "$comment": "The languages of the Eolent distribution (plan: LANGUAGES-PLAN.md in the eolent/strategy repository). One list for every repository. status: source = the language the texts are written in; translated = the platform messages exist in this language in every backend and the conformance suite requires them; planned = approved, not yet translated (the fallback of spec/localization.md section 5 serves it). Plural categories are not listed: scripts/culture-checks.mjs derives them from the language's CLDR rules (Intl.PluralRules). negotiation: how a client (a language picker) matches a browser language to the list before it sends the culture; advice for clients, not a rule for serving (spec/localization.md section 5 is the only serving rule). A tag is first looked up exactly (case-insensitive) in aliases, then with its last subtag removed, repeatedly; a tag in toDefault, or one that has such a tag as prefix, is never matched to a shorter alias and gets the default culture, so Traditional Chinese is not served in Simplified.",
+  "source": "en",
+  "cultures": [
+    { "code": "en", "name": "English", "endonym": "English", "status": "source" },
+    { "code": "cs", "name": "Czech", "endonym": "Čeština", "status": "translated" },
+    { "code": "de", "name": "German", "endonym": "Deutsch", "status": "translated" },
+    { "code": "es", "name": "Spanish", "endonym": "Español", "status": "translated" },
+    { "code": "fr", "name": "French", "endonym": "Français", "status": "translated" },
+    { "code": "it", "name": "Italian", "endonym": "Italiano", "status": "translated" },
+    { "code": "pt-BR", "name": "Portuguese (Brazil)", "endonym": "Português (Brasil)", "status": "translated" },
+    { "code": "pl", "name": "Polish", "endonym": "Polski", "status": "translated" },
+    { "code": "nl", "name": "Dutch", "endonym": "Nederlands", "status": "translated" },
+    { "code": "sk", "name": "Slovak", "endonym": "Slovenčina", "status": "translated" },
+    { "code": "ja", "name": "Japanese", "endonym": "日本語", "status": "translated" },
+    { "code": "zh-Hans", "name": "Chinese (Simplified)", "endonym": "简体中文", "status": "translated" }
+  ],
+  "negotiation": {
+    "aliases": {
+      "pt": "pt-BR",
+      "pt-PT": "pt-BR",
+      "zh": "zh-Hans",
+      "zh-CN": "zh-Hans",
+      "zh-SG": "zh-Hans"
+    },
+    "toDefault": ["zh-Hant", "zh-TW", "zh-HK", "zh-MO"]
+  }
+}

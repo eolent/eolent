@@ -13,7 +13,7 @@
         "dotnet": {
           "repository": "https://github.com/eolent/eolent-parties-dotnet",
           "package": "Eolent.Parties",
-          "kernel": ">=0.2.0-alpha.6 <0.3.0",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
           "module": "Eolent.Parties.Api.PartiesModule",
           "endpoints": "MapEolentParties"
         },
@@ -26,7 +26,7 @@
         "kotlin": {
           "repository": "https://github.com/eolent/eolent-parties-kotlin",
           "package": "com.eolentislabs.eolent:eolent-parties",
-          "kernel": ">=0.2.0-alpha.9 <0.3.0",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
           "module": "com.eolentislabs.eolent.parties.api.PartiesAutoConfiguration"
         }
       }
@@ -44,7 +44,7 @@
         "dotnet": {
           "repository": "https://github.com/eolent/eolent-invoicing-dotnet",
           "package": "Eolent.Invoicing",
-          "kernel": ">=0.2.0-alpha.6 <0.3.0",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
           "module": "Eolent.Invoicing.Api.InvoicingModule",
           "endpoints": "MapEolentInvoicing"
         },
@@ -53,6 +53,13 @@
           "package": "@eolent/invoicing",
           "kernel": ">=0.2.0-alpha.6 <0.3.0",
           "module": "invoicingModule"
+        },
+        "kotlin": {
+          "repository": "https://github.com/eolent/eolent-invoicing-kotlin",
+          "package": "com.eolentislabs.eolent:eolent-invoicing",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
+          "module": "com.eolentislabs.eolent.invoicing.api.InvoicingAutoConfiguration",
+          "settingNames": { "Invoicing:PublicBaseUrl": "eolent.invoicing.public-base-url" }
         }
       }
     },
@@ -67,7 +74,7 @@
         "dotnet": {
           "repository": "https://github.com/eolent/eolent-rates-dotnet",
           "package": "Eolent.Rates",
-          "kernel": ">=0.2.0-alpha.9 <0.3.0",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
           "module": "Eolent.Rates.Api.RatesModule",
           "endpoints": "MapEolentRates"
         },
@@ -80,7 +87,7 @@
         "kotlin": {
           "repository": "https://github.com/eolent/eolent-rates-kotlin",
           "package": "com.eolentislabs.eolent:eolent-rates",
-          "kernel": ">=0.2.0-alpha.9 <0.3.0",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
           "module": "com.eolentislabs.eolent.rates.api.RatesAutoConfiguration"
         }
       }
@@ -91,27 +98,27 @@
       "summary": "Check the VAT and registration numbers of the companies in Parties against the VIES and ARES registers, queued by changes to a company, on demand and by a periodic recheck.",
       "keywords": ["VAT check", "VIES", "ARES", "company registration", "verify company", "VAT number", "registry check", "due diligence"],
       "contract": { "prd": "docs/prd/party-checks.md", "erd": "docs/erd/party-checks.md" },
-      "dependencies": [{ "name": "parties", "versionRange": ">=0.2.0-alpha.6 <0.3.0" }],
+      "dependencies": [{ "name": "parties", "versionRange": ">=0.2.0-alpha.15 <0.3.0" }],
       "licence": "Apache-2.0",
       "settings": ["PartyChecks.Providers"],
       "implementations": {
         "dotnet": {
           "repository": "https://github.com/eolent/eolent-party-checks-dotnet",
           "package": "Eolent.PartyChecks",
-          "kernel": ">=0.2.0-alpha.9 <0.3.0",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
           "module": "Eolent.PartyChecks.Api.PartyChecksModule",
           "endpoints": "MapEolentPartyChecks"
         },
         "react": {
           "repository": "https://github.com/eolent/eolent-party-checks-react",
           "package": "@eolent/party-checks",
-          "kernel": ">=0.2.0-alpha.9 <0.3.0",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
           "module": "partyChecksModule"
         },
         "kotlin": {
           "repository": "https://github.com/eolent/eolent-party-checks-kotlin",
           "package": "com.eolentislabs.eolent:eolent-party-checks",
-          "kernel": ">=0.2.0-alpha.9 <0.3.0",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
           "module": "com.eolentislabs.eolent.partychecks.api.PartyChecksAutoConfiguration"
         }
       }
@@ -128,7 +135,7 @@
         "dotnet": {
           "repository": "https://github.com/eolent/eolent-approvals-dotnet",
           "package": "Eolent.Approvals",
-          "kernel": ">=0.2.0-alpha.9 <0.3.0",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
           "module": "Eolent.Approvals.Api.ApprovalsModule",
           "endpoints": "MapEolentApprovals"
         },
@@ -146,15 +153,40 @@
       "summary": "Record the money received for sales invoices and given back: payments by bank transfer, card, cash and more, refunds, reversals of mistakes, and the paid state of each invoice, which Invoicing shows too.",
       "keywords": ["payment", "payments", "paid", "refund", "reversal", "balance", "outstanding", "cash", "card payment", "bank transfer", "receipt", "unpaid invoices"],
       "contract": { "prd": "docs/prd/payments.md" },
-      "dependencies": [{ "name": "invoicing", "versionRange": ">=0.2.0-alpha.9 <0.3.0" }],
+      "dependencies": [{ "name": "invoicing", "versionRange": ">=0.2.0-alpha.15 <0.3.0" }],
       "licence": "Apache-2.0",
       "implementations": {
         "dotnet": {
           "repository": "https://github.com/eolent/eolent-payments-dotnet",
           "package": "Eolent.Payments",
-          "kernel": ">=0.2.0-alpha.9 <0.3.0",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
           "module": "Eolent.Payments.Api.PaymentsModule",
           "endpoints": "MapEolentPayments"
+        }
+      }
+    },
+    {
+      "name": "crm",
+      "displayName": "CRM",
+      "summary": "Leads, a lifecycle stage for every person and company, opportunities in pipelines, activities and e-mail, on top of Parties: fed by your own product and other modules, complete for a sales team.",
+      "keywords": ["crm", "leads", "sales", "pipeline", "opportunity", "contacts", "customers", "lifecycle", "e-mail"],
+      "contract": { "prd": "docs/prd/crm.md", "erd": "docs/erd/crm.md" },
+      "dependencies": [{ "name": "parties", "versionRange": ">=0.2.0-alpha.15 <0.3.0" }],
+      "licence": "Apache-2.0",
+      "settings": [],
+      "implementations": {
+        "dotnet": {
+          "repository": "https://github.com/eolent/eolent-crm-dotnet",
+          "package": "Eolent.Crm",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
+          "module": "Eolent.Crm.Api.CrmModule",
+          "endpoints": "MapEolentCrm"
+        },
+        "react": {
+          "repository": "https://github.com/eolent/eolent-crm-react",
+          "package": "@eolent/crm",
+          "kernel": ">=0.2.0-alpha.15 <0.3.0",
+          "module": "crmModule"
         }
       }
     }

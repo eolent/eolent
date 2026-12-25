@@ -2,7 +2,7 @@
 # each rule's `source`. Do not edit by hand: edit the document and run `node scripts/generate-standards.mjs`.
 # ReviewBot reads this file; CI fails when it is out of date.
 version: 1
-generatedFrom: sha256:e7f397901bcd
+generatedFrom: sha256:5d1c4788353c
 rules:
   - id: ADR-0004-R1
     severity: warning
@@ -334,3 +334,58 @@ rules:
       - src/**/fiscalcz/**/*.kt
     text: This rule is only about the fiscal-cz add-on. A taxpayer certificate and its password must be kept as secret settings and must never be written to a log, an event, an audit change or an API response.
     source: docs/adr/0030-fiscal-cz-contact-payments-own-outbox-sidecar-only.md
+  - id: ADR-0032-R1
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+    text: The name, content type, size or content of an attachment, and the address of a copy or blind copy, must never be written to a log, a trace, an event, an audit entry or an exception message, as for any other part of a message (ADR 0027 rule 2).
+    source: docs/adr/0032-mail-copies-and-attachments.md
+  - id: ADR-0032-R2
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+    text: A blind-copy address must never be written into a header of the message that is sent; it is a recipient of the SMTP envelope only.
+    source: docs/adr/0032-mail-copies-and-attachments.md
+  - id: ADR-0034-R1
+    severity: error
+    appliesTo:
+      - src/*/*.Application/**/*.cs
+      - src/*/*.Infrastructure/**/*.cs
+      - src/*/*.Api/**/*.cs
+      - modules/**/*.kt
+    text: This rule is only about code that reads or writes records of an entity whose manifest declares recordAccess. It must read them through the data layer's own filter, next to the tenant filter, and never switch that filter off (IgnoreQueryFilters in EF Core, a disabled Hibernate filter, a hand-written query on the entity's table) unless the code runs under the explicit system context and says so; code that runs without a caller and without the system context must see no record of such an entity.
+    source: docs/adr/0034-own-records.md
+  - id: ADR-0034-R2
+    severity: error
+    appliesTo:
+      - src/*/*.Api/**/*.cs
+      - modules/**/*.kt
+    text: This rule is only about HTTP operations on an entity whose manifest declares recordAccess. A record the caller may not see must be answered with 404 Eolent.NotFound, the same answer as for an id that does not exist, never with 403, and never with a message, a count or a total that tells whether it exists.
+    source: docs/adr/0034-own-records.md
+  - id: ADR-0035-R1
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+      - modules/**/*.cs
+      - modules/**/*.kt
+    text: The sender, recipients, subject, body, header values and attachments of an inbound message, and the Basic credential of an inbound endpoint, must never be written to a log, a trace, an event, an audit entry or an exception message; only the endpoint, the tenant, the sizes and the counts may be.
+    source: docs/adr/0035-inbound-mail.md
+  - id: ADR-0039-R1
+    severity: error
+    appliesTo:
+      - src/*/*.Application/**/*.cs
+      - src/*/*.Infrastructure/**/*.cs
+      - src/*/*.Api/**/*.cs
+      - modules/**/*.kt
+    text: This rule is only about code that reads or writes records of an entity whose manifest sets softDelete to true. It must read them through the data layer's own filter, next to the tenant filter, and never switch that filter off (IgnoreQueryFilters in EF Core, a disabled Hibernate filter, a hand-written query on the entity's table) unless the code is the restore operation, the operation that lists deleted records, the purge operation, the purge job, or maintenance that must reach every row (spec/soft-delete.md section 3, such as secret re-encryption), which ask for deleted rows explicitly. A silent "include deleted" default does not exist.
+    source: docs/adr/0039-soft-delete-and-restore.md
+  - id: ADR-0039-R2
+    severity: error
+    appliesTo:
+      - src/*/*.Api/**/*.cs
+      - modules/**/*.kt
+    text: This rule is only about the delete operation of an entity whose manifest sets softDelete to true. It must mark the record deleted (IsDeleted, DeletedAt, DeletedBy) and never remove the row; only the purge operation and the purge job remove a deleted row.
+    source: docs/adr/0039-soft-delete-and-restore.md

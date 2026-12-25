@@ -51,6 +51,8 @@ describe("permissions", () => {
     assert.deepEqual(res.json.permissions, [...new Set(res.json.permissions)].sort(), "permissions must be sorted without duplicates");
     if (permission) assert.ok(res.json.permissions.includes(permission), `permissions must include ${permission}`);
     assert.equal(typeof res.json.features, "object");
+    // userId is optional; when it is there it is a UUID (the caller's own user record, spec/permissions.md section 4).
+    if ("userId" in res.json) assert.match(res.json.userId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "userId, when present, must be a UUID");
     // tenantName is optional; when it is there it is the tenant's name, a non-empty string.
     if ("tenantName" in res.json) assert.ok(typeof res.json.tenantName === "string" && res.json.tenantName.length > 0, "tenantName, when present, must be a non-empty string");
     assert.match(res.headers.get("cache-control") ?? "", /no-store/);

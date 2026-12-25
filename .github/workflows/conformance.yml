@@ -46,6 +46,7 @@ jobs:
             -e EOLENT_PERMISSION_SERVICE_URL=http://127.0.0.1:8099 -e EOLENT_GRANTS_WAIT_MS=5000 -e EOLENT_JOBS_WAIT_MS=5000 \
             -e EOLENT_WEBHOOK_RECEIVER_URL=http://127.0.0.1:8098 -e EOLENT_MAIL_CATCHER_URL=http://127.0.0.1:8097 \
             -e EOLENT_INCOMING_WEBHOOK_SECRET="$(node -e 'import("./conformance/stub/webhooks.mjs").then((m) => console.log(m.INCOMING_SECRET))')" \
+            -e EOLENT_INBOUND_MAIL_BASIC_SECRET="$(node -e 'import("./conformance/stub/webhooks.mjs").then((m) => console.log(m.INBOUND_BASIC_SECRET))')" \
             eolent-conformance
       - name: Run the image against the stub in single mode
         run: |

@@ -1,7 +1,7 @@
 [
   {
     "name": "add_action",
-    "description": "Adds an action on one row of an entity (POST /api/v1/\u003Cplural\u003E/{id}/actions/\u003Cverb\u003E): its request and answer records, the permission \u003CModule\u003E.\u003CPlural\u003E.\u003CVerb\u003E after the entity\u0027s own in module.json, the manifest operation, the use case \u003CEntity\u003E\u003CVerb\u003EAction to fill in, its registration and mapping, and a test with and without the permission; then runs the module\u0027s tests so the manifest gets its operation. The answer is the entity after the action unless response names a record of its own.",
+    "description": "Adds an action on one row of an entity (POST /api/v1/\u003Cplural\u003E/{id}/actions/\u003Cverb\u003E), or with collection: true an action on the whole collection (POST /api/v1/\u003Cplural\u003E/actions/\u003Cverb\u003E, for example a sync): its request and answer records, the permission \u003CModule\u003E.\u003CPlural\u003E.\u003CVerb\u003E after the entity\u0027s own in module.json, the manifest operation, the use case \u003CEntity\u003E\u003CVerb\u003EAction (that of a collection action takes no row) to fill in, its registration and mapping, and a test with and without the permission; then runs the module\u0027s tests so the manifest gets its operation. The answer of a row action is the entity after the action unless response names a record of its own; a collection action always names its record (response is required), answers 200 and acts on a top-level entity only. One verb is a row action or a collection action of an entity, never both.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -16,6 +16,11 @@
         "verb": {
           "description": "The verb: one word or words joined by hyphens (confirm, refresh-availability or RefreshAvailability); the route takes the hyphenated form, the permission and the classes the PascalCase one. Not Read, Create, Update or Delete.",
           "type": "string"
+        },
+        "collection": {
+          "description": "True for an action on the whole collection, POST /api/v1/\u003Cplural\u003E/actions/\u003Cverb\u003E (default false: an action on one row). Needs response to name a record; the entity must be a top-level one; the verb must not already be a row action of the entity.",
+          "type": "boolean",
+          "default": false
         },
         "request": {
           "description": "The fields of the request body (name, type, required, length, precision, scale); omit for an action without a body.",
@@ -80,7 +85,7 @@
           "default": null
         },
         "response": {
-          "description": "entity (the default: the entity as it is after the action, with its ETag) or the name of a record of its own, PascalCase (for example RefreshResult), written beside the action with the entity\u0027s id to start from.",
+          "description": "entity (the default of a row action: the entity as it is after the action, with its ETag) or the name of a record of its own, PascalCase (for example RefreshResult), written beside the action with the entity\u0027s id to start from. Required with collection: true, which refuses entity (there is no one row to answer with).",
           "type": [
             "string",
             "null"
@@ -763,6 +768,95 @@
     }
   },
   {
+    "name": "deploy",
+    "description": "Puts this application online at the hosting Console the person is signed in at (eolent deploy): packs the folder (without .git, bin, obj, node_modules, .env files, keys, databases, logs and files over 20 MB), finds or creates the application, sets the settings and secrets given, uploads the source, starts the deployment and, with wait, follows it until the application is online or failed; the answer names the failing step and the end of its log, or the address. Check login_status first: without a sign-in the answer is exit code 3 and the person has to run eolent login. It talks to a remote Console and replaces the application\u0027s running deployment (it can roll one back), so never call it without the person\u0027s go-ahead for this Console and this application name. A new application has the settings it needs listed in the refusal; ask the person for their values, never invent them.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "app": {
+          "description": "The application\u0027s short name: 2 to 40 lower-case letters, digits and hyphens, starting with a letter. Omit to use eolent.json (hosting.application) or the folder\u0027s name.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "server": {
+          "description": "The Console\u0027s address, when the person is signed in at more than one.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "settings": {
+          "description": "Settings as NAME=value, values that the person gave and that are not secret.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "default": null
+        },
+        "secrets": {
+          "description": "Names of secrets. The value is read from the environment variable of that name in this server\u0027s environment and is never taken from an argument; a missing variable is an error.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "default": null
+        },
+        "confirmMigrations": {
+          "description": "Confirm a rollback that has newer migrations behind it, only when the person said so.",
+          "type": "boolean",
+          "default": false
+        },
+        "noCreate": {
+          "description": "Refuse to create the application when it does not exist.",
+          "type": "boolean",
+          "default": false
+        },
+        "includeLarge": {
+          "description": "Pack files larger than 20 MB too.",
+          "type": "boolean",
+          "default": false
+        },
+        "wait": {
+          "description": "Follow the deployment until it ends. With false the call returns when the deployment has started, with its id.",
+          "type": "boolean",
+          "default": true
+        },
+        "timeoutMinutes": {
+          "description": "The longest to follow a deployment, in minutes.",
+          "type": "integer",
+          "default": 10
+        },
+        "dryRun": {
+          "description": "Pack and check without changing anything.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    }
+  },
+  {
     "name": "get_manifest",
     "description": "The module.json of a module as written: permissions, entities, events and operations.",
     "inputSchema": {
@@ -851,6 +945,20 @@
           "default": null
         }
       }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "login_status",
+    "description": "Says where the person is signed in to a hosting Console (eolent login status): the Console addresses and whether each sign-in is still valid. Reads only the person\u0027s credentials file and whether EOLENT_TOKEN is set (never its value): it says for each Console whether the stored access token has ended, without contacting the Console, and never returns a token.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
     },
     "annotations": {
       "destructiveHint": false,

@@ -2,7 +2,7 @@
 
 How to point a coding agent at an Eolent application, what the project ships for it, and what to check yourself. Eolent is **tool-neutral**: everything below works through files and commands that any agent can read or run. Claude Code is covered in detail because it is the agent the project's authors use; this page does not say that any agent vendor endorses or partners with Eolent.
 
-> **Status: alpha, from the first publication.** The packages and templates are versioned `0.x` (`0.1.0-alpha.N`); until they are published they exist only as source in the repositories. Read [the stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) before you build something you want to keep.
+> **Status: alpha, from the first publication.** The packages and templates are versioned `0.x.0-alpha.N` and published on nuget.org ([Eolent.Cli](https://www.nuget.org/packages/Eolent.Cli), [Eolent.Templates](https://www.nuget.org/packages/Eolent.Templates)), [Maven Central](https://repo1.maven.org/maven2/com/eolentislabs/eolent/) (`eolent-cli`) and [npm](https://www.npmjs.com/package/@eolent/web) (`@eolent/web`); each of these was at `0.2.0-alpha.13` when checked on 2026-12-19. Read [the stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md) before you build something you want to keep.
 
 ## What an Eolent application gives an agent
 
@@ -96,6 +96,13 @@ Any agent that reads `AGENTS.md`, runs shell commands or speaks MCP can use the 
 - **It is not a security audit.** The conformance suite checks tenancy, permissions and audit against the specification; the stability page lists what is not yet checked, and no outside review has been made.
 - **It does not publish or deploy.** Agents scaffold and change code on your machine. Deployment, secrets and database changes stay with you.
 - **It makes no promise about speed or cost.** How long a task takes depends on the task, the agent and the model; the project makes no claim about that here.
+
+## Proof runs
+
+Two runs with Claude Code and the Eolent plugin are written up. Each page says what was asked, what was checked, what each person saw, and what the run does not show. Each is one run, not a promise of how often it works. The pages are on the project's website, whose source is the repository [Eolentis-Labs/web](https://github.com/Eolentis-Labs/web) (`site/src/pages/eolent/files-proof/` and `own-records-proof/`), so they can be found there if the site moves.
+
+- [Files on a record, added by an agent](https://eolentislabs.com/eolent/files-proof/): a running contract register gets file attachments from one request.
+- [Own records, built by an agent](https://eolentislabs.com/eolent/own-records-proof/): a contract register in which each department sees only its own contracts, checked by three people in a browser.
 
 ## See also
 

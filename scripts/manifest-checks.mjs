@@ -14,6 +14,9 @@ function camelModule(name) {
 // The built-in working-day calendars of spec/jobs.md, section 6.
 const BUILT_IN_CALENDARS = new Set(["workingDays", "workingDays:CZ", "workingDays:US"]);
 
+// The permissions that may set heldByEveryone: the list in spec/permissions.md, section 2 (the Everyone role). Keep the two equal.
+export const EVERYONE_PERMISSIONS = new Set(["Identity.People.Read"]);
+
 export function checkManifest(m) {
   const out = [];
   const prefix = pascalModule(m.name) + ".";
@@ -48,7 +51,23 @@ export function checkManifest(m) {
   dup("agent tool", (m.agentTools ?? []).map((t) => t.operation));
   dup("job", (m.jobs ?? []).map((j) => j.name));
 
+  // An entity that shows people only their own records (spec/record-access.md) is tenant data, and the permissions that lift the rule are declared tenant permissions.
+  for (const e of m.entities ?? []) {
+    const ra = e.recordAccess;
+    if (ra === undefined) continue;
+    if ((e.tenancy ?? "tenantScoped") !== "tenantScoped") out.push(`entity "${e.name}" has recordAccess but is not tenantScoped`);
+    if (ra.readAll === ra.writeAll) out.push(`entity "${e.name}" uses "${ra.readAll}" for both readAll and writeAll`);
+    for (const key of ["readAll", "writeAll"]) {
+      const p = perms.get(ra[key]);
+      if (p === undefined) out.push(`entity "${e.name}" recordAccess.${key} names undeclared permission "${ra[key]}"`);
+      else if ((p.scope ?? "tenant") !== "tenant") out.push(`entity "${e.name}" recordAccess.${key} "${ra[key]}" must be a tenant permission`);
+    }
+  }
+
   for (const p of m.permissions ?? []) {
+    // The Everyone role holds tenant permissions only (spec/permissions.md, section 2).
+    if (p.heldByEveryone === true && (p.scope ?? "tenant") !== "tenant") out.push(`permission "${p.name}" is held by everyone but has scope "${p.scope}"; only a tenant permission can be`);
+    if (p.heldByEveryone === true && !EVERYONE_PERMISSIONS.has(p.name)) out.push(`permission "${p.name}" is held by everyone but is not on the list in spec/permissions.md section 2`);
     if (p.parent !== undefined && !perms.has(p.parent)) out.push(`permission "${p.name}" has undeclared parent "${p.parent}"`);
     const seenParents = new Set([p.name]);
     for (let a = p.parent; a !== undefined && perms.has(a); a = perms.get(a).parent) {
@@ -76,6 +95,8 @@ export function checkManifest(m) {
         // A boundTenant entity (ADR 0017) is tenant data without a tenant column: its operations are tenantScoped.
         const entityTenancy = ent.tenancy ?? "tenantScoped";
         const expected = entityTenancy === "boundTenant" ? "tenantScoped" : entityTenancy;
+        // A permission held by everyone cannot write a boundTenant entity (spec/permissions.md, section 2).
+        if (entityTenancy === "boundTenant" && o.method !== "GET" && o.permission !== undefined && perms.get(o.permission)?.heldByEveryone === true) out.push(`operation "${o.operationId}" writes boundTenant entity "${o.entity}" but its permission "${o.permission}" is held by everyone`);
         if (expected !== (o.tenancy ?? "tenantScoped")) out.push(`operation "${o.operationId}" has tenancy "${o.tenancy ?? "tenantScoped"}" but its entity "${o.entity}" has "${entityTenancy}"`);
       }
     }
