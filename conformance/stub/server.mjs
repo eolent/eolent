@@ -34,7 +34,7 @@
 //                 groupsHandAssignmentRemoved, groupsHostFromTenant, groupsNoAudit, groupsNoAdministratorReport,
 //                 groupsUnmappedNotRecorded, groupsNoClaimNotCounted, groupsReportToTenants
 //   external:     externalNot409, external409BeforeForbidden, externalInvitationWithoutRoles409,
-//                 externalRemovalIgnored, externalOutagePasses, externalNoAllowedTime
+//                 externalRemovalIgnored, externalOutagePasses, externalNoAllowedTime, externalEveryoneCallsSource
 //   shop:         see shop.mjs (the imported module, bound to tenant A)
 //   described:    describedValueRequired
 //   mode:         wrongTenancyMode; with --single: singleNoClaimRefused, singleForeignClaimAccepted, singleHeaderHonoured,
@@ -44,6 +44,8 @@
 //   webhooks:     see webhooks.mjs (subscriptions, signed deliveries and an incoming endpoint)
 //   files:        see files.mjs (files on a widget)
 //   roles:        see roles.mjs (with --local-roles: the roles list and the built-in Everyone role)
+//   everyone:     GET /api/v1/people answers 200 with no people to any active user, standing in for a permission that the Everyone
+//                 role holds: it never asks the external grant source (the full lookup is people.mjs)
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
@@ -235,6 +237,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       const rolesPath = localRoles ? rolesRoute(path) : undefined;
       const roles = path === "/api/v1/roles" && !rolesPath;
       const users = path === "/api/v1/users";
+      const everyonePath = path === "/api/v1/people";
 
       // The test token issuer's endpoint for tokens with a groups claim (lib/groups.mjs). Its iat only grows, so a
       // runner never waits for the next second.
@@ -309,8 +312,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         });
       }
 
-      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !rolesPath && !users && !shopPath && !jobsPath && !settingsPath && !webhooksPath && !mailPath && !filesPath) return problem(404, "Eolent.NotFound", "Not found");
-      const allowed = rolesPath ? rolesAllowed(rolesPath) : filesPath ? filesAllowed(filesPath) : mailPath ? ["POST"] : shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH", "DELETE"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
+      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !rolesPath && !users && !everyonePath && !shopPath && !jobsPath && !settingsPath && !webhooksPath && !mailPath && !filesPath) return problem(404, "Eolent.NotFound", "Not found");
+      const allowed = everyonePath ? ["GET"] : rolesPath ? rolesAllowed(rolesPath) : filesPath ? filesAllowed(filesPath) : mailPath ? ["POST"] : shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH", "DELETE"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
       if (!allowed.includes(req.method)) {
         return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, fault === "no405Allow" ? {} : { allow: allowed.join(", ") });
       }
@@ -336,6 +339,12 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if (!principal) {
         const headers = fault === "noWwwAuthenticate" ? {} : { "www-authenticate": "Bearer" };
         return problem(401, "Eolent.Unauthenticated", "Authentication required", {}, headers);
+      }
+      // A permission of the Everyone role is answered locally: the external source is not asked, so its outage does not block it.
+      if (everyonePath) {
+        if (principal.external && fault === "externalEveryoneCallsSource" && (permissionServiceUrl ? await fromSource(principal.external) : null) === null) return problem(503, "Eolent.Unavailable", "Service unavailable", {}, { "retry-after": "2" });
+        if (principal.tenant === null && !single) return problem(403, "Eolent.Forbidden", "Forbidden");
+        return json(200, { items: [], nextCursor: null });
       }
       if (principal.external) {
         const permissions = permissionServiceUrl ? await fromSource(principal.external) : null;

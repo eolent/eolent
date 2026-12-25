@@ -12,6 +12,7 @@ import { createStub } from "./stub/server.mjs";
 import { createRecordAccessStub } from "./stub/record-access.mjs";
 import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
 import { createSoftDeleteStub } from "./stub/soft-delete.mjs";
+import { createPeopleStub } from "./stub/people.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
 import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
 import { createMailCatcher } from "./mail-catcher/server.mjs";
@@ -91,12 +92,12 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 
 // 1. The correct stub passes in two deployments: multi with an imported module, and single. The number of skipped
 // tests is fixed, so a wiring mistake cannot make tests disappear. Skipped in the first run: the invitation test with a bad role id,
-// since those fixtures name no `userInvitation`. In the second: the 18 tests of groups and external grants, the 3 audit tests that need tenant B or a host principal,
+// since those fixtures name no `userInvitation`. In the second: the 19 tests of groups and external grants, the 3 audit tests that need tenant B or a host principal,
 // and the host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single
 // mode in a multi deployment) add no tests to any count.
 const runs = [
-  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 138, skipped: 1 },
-  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 64, skipped: 23 }
+  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 139, skipped: 1 },
+  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 64, skipped: 24 }
 ];
 let goodNames = new Set();
 for (const run of runs) {
@@ -280,6 +281,54 @@ for (const [fault, expected] of Object.entries(expectations.softDeleteFaults)) {
   if (r.code === 0) failures.push(`soft delete fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`soft delete fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: soft delete fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 7. The categories "people lookup" and "everyone role" (its part 2) have a stub of their own (stub/people.mjs) and fixtures
+// of their own. The correct stub passes both files, with three tests skipped: the agent cases and the invited user cannot
+// be expressed over HTTP. Each faulty stub fails on exactly the expected tests.
+function runPeople(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-people.json"),
+      EOLENT_TOKEN_TENANT_A: "token-pl-admin",
+      EOLENT_TOKEN_TENANT_B: "token-pl-b",
+      EOLENT_TOKEN_TENANT_A_LIMITED: "token-pl-member",
+      EOLENT_TOKEN_PL_DISABLED: "token-pl-disabled",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "people-lookup.test.mjs"), join(here, "tests", "everyone-role.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withPeople(fault, fn) {
+  const server = createPeopleStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const plGood = await withPeople(undefined, runPeople);
+const plCounts = counts(plGood.out);
+if (plGood.code !== 0 || plCounts.fail !== 0 || plCounts.skipped !== 3) {
+  failures.push(`the correct people stub should pass with three tests skipped (the agent cases and the invited user), got ${JSON.stringify(plCounts)}:\n${plGood.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct people stub passes: ${plCounts.pass} tests, ${plCounts.skipped} skipped`);
+}
+const plGoodNames = new Set([...plGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.peopleFaults)) {
+  for (const title of expected) if (!plGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withPeople(fault, runPeople);
+  const failed = failedTests(r.out).filter((n) => !["people lookup", "everyone role", "everyone role: the permissions", "limits, order and paging"].includes(n));
+  if (r.code === 0) failures.push(`people fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`people fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: people fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {

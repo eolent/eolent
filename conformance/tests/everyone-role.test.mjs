@@ -1,10 +1,18 @@
-// Category: the Everyone role in the roles API (spec/permissions.md, section 2, the Everyone bullet, "In the roles API";
-// ADR 0038; plan docs/plans/everyone-role.md). Runs when the deployment claims the capability "everyoneRole".
+// Category: the Everyone role (spec/permissions.md, section 2, the Everyone bullet; ADR 0038; plan
+// docs/plans/everyone-role.md). Two parts, each with its own capability.
 //
-// Only the cases that a real backend can run today are here: the roles list, the role by id, and the refusals. The cases
-// that need a permission that carries `heldByEveryone` (held by every active user, not by an invited or a disabled one,
-// the agent rule, an upgrade, an external source that is down, the list equal to the spec's, the refusals at declaration)
-// follow with the people picker (plan P5), because no module declares such a permission in production yet.
+// Part 1 runs when the deployment claims "everyoneRole": the role in the roles API, the roles list, the role by id, and
+// the refusals.
+//
+// Part 2 ("everyone role: the permissions") runs when it claims "everyoneRole" and "peopleLookup": the cases that need a
+// permission that carries `heldByEveryone`, of which Identity.People.Read is the only one on the spec's list. It needs
+// tenantALimited, an active user of tenant A whose own roles do not give Identity.People.Read (the tests read the roles
+// it holds, and what is left in the access endpoint is what the Everyone role gives), and, optionally, peopleLookup.principals.disabledMember. What it cannot express over HTTP:
+// the agent rule (case 5: the suite has no agent), an upgrade that adds a permission (case 7), the refusals at
+// declaration of a host permission or of one used by an operation that changes a boundTenant entity (cases 6 and 9:
+// checked on the manifests by scripts/manifest-checks.mjs and in each backend's own tests), and a deployment with a source
+// of grants that is down (case 10: the external grants category, with `externalGrants.everyonePath`, because a deployment
+// that takes its grants from a source cannot claim "everyoneRole").
 //
 // The tests make roles of their own and delete them at the end. tenantA must hold the permissions of every roles
 // operation (as the tenant administrator does); fixtures.everyoneRole.userId names a user of tenant A on whom the
@@ -121,4 +129,73 @@ describe("everyone role", { skip }, () => {
       assertProblem(res, { status: 409, code: "Identity.Roles.NameTaken" });
     }
   });
+});
+
+// Part 2. The permissions that declare heldByEveryone, as the contract lists them: spec/permissions.md, section 2, the
+// Everyone bullet, "The list". Keep the two equal (scripts/manifest-checks.mjs keeps its own copy of the same list).
+const SPEC_LIST = ["Identity.People.Read"];
+const PEOPLE = "Identity.People.Read";
+const skipPermissions = needs(cfg, "cap:everyoneRole", "cap:peopleLookup", "tenantALimited");
+
+describe("everyone role: the permissions", { skip: skipPermissions }, () => {
+  // What tenantALimited holds, and what its own roles give it (the roles' stored grants), so that the Everyone role's share is what is left.
+  async function limitedUser() {
+    const own = await request(cfg, { path: "/api/v1/me/access", principal: "tenantALimited" });
+    assert.equal(own.status, 200, `the access endpoint of tenantALimited: ${own.status} ${own.text.slice(0, 200)}`);
+    assert.ok(own.json.userId, "the access endpoint must return userId for tenantALimited");
+    const user = await admin("GET", `/api/v1/users/${own.json.userId}`);
+    assert.equal(user.status, 200, `reading tenantALimited's user: ${user.status} ${user.text.slice(0, 200)}`);
+    assert.ok(Array.isArray(user.json.roleIds), "the users read must return roleIds");
+    const fromRoles = new Set();
+    let administrator = false;
+    for (const roleId of user.json.roleIds) {
+      const role = await admin("GET", `/api/v1/roles/${roleId}`);
+      assert.equal(role.status, 200, `reading the role ${roleId}: ${role.status} ${role.text.slice(0, 200)}`);
+      if (role.json.isAdministrator === true) administrator = true;
+      for (const p of role.json.permissions ?? []) fromRoles.add(p);
+    }
+    return { permissions: own.json.permissions, fromRoles, administrator };
+  }
+
+  async function everyonePermissions() {
+    const res = await admin("GET", `/api/v1/roles/${EVERYONE}`);
+    assert.equal(res.status, 200, `the Everyone role: ${res.status} ${res.text.slice(0, 200)}`);
+    assert.ok(Array.isArray(res.json.permissions), "the Everyone role lists its permissions");
+    return res.json.permissions;
+  }
+
+  // Case 8.
+  test("the permissions that the Everyone role holds are the spec's list", async () => {
+    assert.deepEqual([...(await everyonePermissions())].sort(), [...SPEC_LIST].sort());
+    // The list shows the same.
+    const { items } = await pages(200);
+    assert.deepEqual([...items.find((r) => r.id === EVERYONE).permissions].sort(), [...SPEC_LIST].sort());
+  });
+
+  // Case 1.
+  test("a user whose roles do not give it holds the Everyone permission, the access endpoint lists it and the operation answers", async (t) => {
+    const { permissions, fromRoles, administrator } = await limitedUser();
+    if (administrator || fromRoles.has(PEOPLE)) return t.skip(`tenantALimited holds ${PEOPLE} through a role of its own, so it cannot be shown to come from the Everyone role`);
+    assert.ok(permissions.includes(PEOPLE), `the access endpoint of a user with no role must list ${PEOPLE}: ${JSON.stringify(permissions)}`);
+    const res = await request(cfg, { path: "/api/v1/people?limit=1", principal: "tenantALimited" });
+    assert.equal(res.status, 200, `the operation that needs ${PEOPLE}: ${res.status} ${res.text.slice(0, 200)}`);
+  });
+
+  // Case 4.
+  test("a user holds only what its roles and the Everyone role give: any other permission is held only through a role", async (t) => {
+    const { permissions, fromRoles, administrator } = await limitedUser();
+    if (administrator) return t.skip("tenantALimited is an administrator");
+    const everyone = await everyonePermissions();
+    const extra = permissions.filter((p) => !everyone.includes(p) && !fromRoles.has(p));
+    assert.deepEqual(extra, [], `a user holds only what its roles and the Everyone role give, not ${JSON.stringify(extra)}`);
+  });
+
+  // Case 2.
+  test("a disabled user holds none of the Everyone permissions", { skip: needs(cfg, "pl.disabledMember") }, async () => {
+    const res = await request(cfg, { path: "/api/v1/people?limit=1", principal: "pl.disabledMember" });
+    assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
+  });
+
+  // Case 5.
+  test("an agent passes a check for an Everyone permission only when it was granted explicitly", { skip: "not expressible over HTTP in this suite: the fixtures give tokens of users, and the suite has no way to make an agent or to grant it a permission (the backends' own tests cover it)" }, () => {});
 });

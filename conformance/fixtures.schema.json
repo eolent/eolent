@@ -174,6 +174,7 @@
             "permission": { "type": "string" }
           }
         },
+        "everyonePath": { "description": "Optional: a GET path whose permission every active user holds through the Everyone role, for example /api/v1/people. With it the suite checks that, while the source cannot answer, the external principal passes this path (200) and a check of a permission that comes from the source answers 503 (spec/permissions.md, section 2, the Everyone bullet, external grant source).", "type": "string", "pattern": "^/api/v1/" },
         "reportPrincipal": { "description": "Optional: the name, in principals, of a host principal that holds Identity.GroupMapping.Read. Naming it says that the deployment serves the report of the mapping (spec/permissions.md, section 2, Checking the mapping), so an absent externalGrants part fails. With source, the suite checks that the row of the source's resource and verb shows when the source last allowed it.", "type": "string", "minLength": 1 }
       }
     },
@@ -187,7 +188,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "softDelete"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "softDelete"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -374,6 +375,21 @@
           "properties": {
             "admin": { "$ref": "#/$defs/recordAccessPrincipal" },
             "delegate": { "$ref": "#/$defs/recordAccessPrincipal" }
+          }
+        }
+      }
+    },
+    "peopleLookup": {
+      "description": "Optional section for the capability peopleLookup (spec/permissions.md section 2, the Picking a person bullet; plan people-picker; with everyoneRole also the cases of the Everyone role that need the permission Identity.People.Read). The deployment needs tenantA (who holds Identity.Users.Read, Identity.Users.Update, Identity.Users.Invite, Identity.Users.Disable and Identity.Roles.Read, as the tenant administrator does), tenantALimited (an active user of tenant A, with no role of its own) and tenantB. The tests change the display names of tenantA's and tenantALimited's users and put them back, and invite people of their own. The users read of tenantA must return id, email, displayName and roleIds, and its access endpoint must return userId for both.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "emailDomain": { "description": "The domain of the addresses the tests invite, default conformance.example.", "type": "string" },
+        "principals": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "disabledMember": { "description": "A user of tenant A who is disabled and whose token still verifies: the lookup must refuse it with 403 Eolent.Forbidden. Needed under EOLENT_REQUIRE_ALL_PRINCIPALS; the tests of it are skipped without.", "$ref": "#/$defs/principal" }
           }
         }
       }

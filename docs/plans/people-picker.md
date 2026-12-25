@@ -1,6 +1,6 @@
 # Picking a colleague: a names-only lookup for the people of a tenant
 
-Status: Proposed (2026-12-23). Asked by David on 2026-12-23 after the CRM's React screens (R3) had to leave the owner of a lead as a typed id. Decisions 1-4 answered by David on 2026-12-23 (section 3). P0 (the Everyone role) is built and merged; P1 is in review.
+Status: Proposed (2026-12-23). Asked by David on 2026-12-23 after the CRM's React screens (R3) had to leave the owner of a lead as a typed id. Decisions 1-4 answered by David on 2026-12-23 (section 3). P0 (the Everyone role) is built and merged; P1 (hub#224), P2 (eolent-dotnet#389) and P3 (eolent-kotlin#222) are merged; P5 (this plan's conformance category) is in review; P4 is in progress; P6 follows the release.
 
 ## 1. Why
 
@@ -42,16 +42,16 @@ A lookup that returns **only an id and a display name**, searchable by name, for
 | Step | Where | Content |
 | --- | --- | --- |
 | P0 | hub, eolent-dotnet, eolent-kotlin, eolent-react | The Everyone role ([everyone-role.md](everyone-role.md)); this plan's P2 and P3 start when its steps E2 and E3 are merged |
-| P1 | hub | `spec/permissions.md` (the permission), the identity operation in the spec and description files, this plan's conformance cases written (added to the suite only in P5) |
-| P2 | eolent-dotnet | `SearchAsync`, the operation, the permission (with the group test), tests on PostgreSQL and SQL Server, `src/Eolent.Identity/AGENTS.md`, changelog, committed manifest and description files |
-| P3 | eolent-kotlin | The same, with the same group test |
-| P4 | eolent-react | `PersonPicker`, the roles screens list the permission |
-| P5 | hub | The conformance cases are added to the suite once P2 and P3 are merged (as N5 did for the reset permission) |
-| P6 | eolent-crm-react, later eolent-helpdesk | The owner and assignee fields use `PersonPicker`; nothing to grant: the Everyone role carries the permission |
+| P1 | hub | `spec/permissions.md` (the permission), the identity operation in the spec and description files, this plan's conformance cases written (added to the suite only in P5). **Done:** hub#224 |
+| P2 | eolent-dotnet | `SearchAsync`, the operation, the permission (with the group test), tests on PostgreSQL and SQL Server, `src/Eolent.Identity/AGENTS.md`, changelog, committed manifest and description files. **Done:** eolent-dotnet#389 (`adb1e91`) |
+| P3 | eolent-kotlin | The same, with the same group test. **Done:** eolent-kotlin#222 (`3ee2a14`) |
+| P4 | eolent-react | `PersonPicker`, the roles screens list the permission. **In progress** |
+| P5 | hub | The conformance cases are added to the suite once P2 and P3 are merged (as N5 did for the reset permission). **Built:** category *people lookup* (capability `peopleLookup`) with cases 1 to 8 (cases 2 and 7 for an agent, and case 2 for an invited user, are skipped with a reason: the suite has no agent and an invited user has no token) and the deferred cases of the Everyone role ([everyone-role.md](everyone-role.md), E5 part 2). The backends run it when they bump their hub reference and claim `peopleLookup` |
+| P6 | eolent-crm-react, later eolent-helpdesk | The owner and assignee fields use `PersonPicker`; nothing to grant: the Everyone role carries the permission. After the release |
 
 P1 merges first. P2 and P3 run in parallel and are released together, so that no release has the spec saying one thing and the code another. P4 needs the description of P2. P6 needs a released kernel and React kit that contain P2 and P4, which is David's release.
 
-### Conformance cases written in P1
+### Conformance cases written in P1 (in the suite since P5)
 
 1. Any active user of the tenant, whatever roles it holds (also none), gets the active users of the tenant, each as `{ id, displayName }` and no other field.
 2. An invited or disabled user, and an agent that was not explicitly granted the permission, get `403 Eolent.Forbidden`; the group `Identity.Users` does not contain the permission.
