@@ -20,7 +20,7 @@ It lists Parties, Invoicing, Approvals and Payments, each with a .NET and a Reac
 | `licence` | SPDX expression of its packages |
 | `settings` | Settings the application fills in after installing |
 | `agentGuide` | The module's guide for coding agents, inside its packages |
-| `implementations.<stack>` | For `dotnet`, `react`, `kotlin` or `java`: the repository, the package, the supported `kernel` range, the `module` the installer registers and, for a backend, the `endpoints` method |
+| `implementations.<stack>` | For `dotnet`, `react`, `kotlin` or `java`: the repository, the package, the supported `kernel` range, the `module` the installer registers and, for a backend, the `endpoints` method. Optional `settingNames` maps a module setting from `settings` to this stack's own key when the stack spells it differently |
 
 ## Rules
 

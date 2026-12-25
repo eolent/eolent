@@ -124,6 +124,11 @@
           "description": "The method that maps the module's endpoints in a backend host, when the stack needs one.",
           "type": "string",
           "minLength": 1
+        },
+        "settingNames": {
+          "description": "For a stack that spells a module setting differently: the module's setting name (as in `settings`) mapped to this stack's own key. A setting not listed here uses the name in `settings`.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
         }
       }
     }

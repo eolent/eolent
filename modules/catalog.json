@@ -58,7 +58,8 @@
           "repository": "https://github.com/eolent/eolent-invoicing-kotlin",
           "package": "com.eolentislabs.eolent:eolent-invoicing",
           "kernel": ">=0.2.0-alpha.15 <0.3.0",
-          "module": "com.eolentislabs.eolent.invoicing.api.InvoicingAutoConfiguration"
+          "module": "com.eolentislabs.eolent.invoicing.api.InvoicingAutoConfiguration",
+          "settingNames": { "Invoicing:PublicBaseUrl": "eolent.invoicing.public-base-url" }
         }
       }
     },
