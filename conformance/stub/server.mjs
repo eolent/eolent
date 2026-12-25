@@ -108,6 +108,14 @@ const messages = {
   "zh-hans": { "Eolent.NotFound.Title": "未找到", "Eolent.Validation.Title": "请求无效" }
 };
 
+/** The culture of the stub's messages for a language tag: the tag tried whole and then without its last subtag, longest first (`pt-br-xx`, `pt-br`, `pt`), else English. The keys of `messages` are lower case; the match is case-insensitive. */
+function resolveCulture(tag) {
+  for (let t = tag.toLowerCase(); t; t = t.includes("-") ? t.slice(0, t.lastIndexOf("-")) : "") {
+    if (Object.hasOwn(messages, t)) return t;
+  }
+  return "en";
+}
+
 export function createStub({ fault, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [], localRoles = false, mailSmtp } = {}) {
   const widgets = []; // { id, tenantId, name, version }
   const audit = []; // entries
@@ -211,10 +219,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
     const url = new URL(req.url, "http://stub");
     const traceHeader = /^00-([0-9a-f]{32})-/.exec(req.headers.traceparent ?? "")?.[1];
     const traceId = traceHeader ?? randomBytes(16).toString("hex");
-    // The first language tag of Accept-Language: the whole tag when the stub has it (pt-br), else its language (pt), else English.
-    const tag = /^\s*([a-z]{2,3}(?:-[a-z0-9]+)*)/i.exec(req.headers["accept-language"] ?? "")?.[1]?.toLowerCase() ?? "";
-    const lang = messages[tag] ? tag : tag.split("-")[0];
-    const culture = messages[lang] ? lang : "en";
+    // The first language tag of Accept-Language, tried whole and then without its last subtag, longest first (pt-br-xx, pt-br, pt), else English.
+    const culture = resolveCulture(/^\s*([a-z]{2,3}(?:-[a-z0-9]+)*)/i.exec(req.headers["accept-language"] ?? "")?.[1] ?? "");
 
     const problem = (status, code, title, extra = {}, headers = {}) => {
       const type = fault === "wrongProblemType" ? `urn:example:${code}` : `urn:eolent:error:${code}`;
@@ -314,7 +320,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
           return validation([{ code: "Eolent.Validation.Invalid", parameter: "culture", detail: "Not a culture tag." }]);
         }
         const lower = tag.toLowerCase();
-        let resolved = messages[lower] ? lower : messages[lower.split("-")[0]] ? lower.split("-")[0] : "en";
+        let resolved = resolveCulture(lower);
         if (fault === "wrongResourcesCulture") resolved = "en";
         const body = { culture: resolved, messages: messages[resolved] };
         return json(200, body, {
