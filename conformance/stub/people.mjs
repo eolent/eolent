@@ -174,7 +174,8 @@ export function createPeopleStub({ fault } = {}) {
           const given = req.headers["if-match"];
           if (given === undefined) return problem(428, "Eolent.PreconditionRequired", "Precondition required");
           if (given !== `"${user.version}"`) return problem(412, "Eolent.PreconditionFailed", "Precondition failed");
-          if ("displayName" in (body ?? {})) {
+          if (body === null || typeof body !== "object" || Array.isArray(body)) return validation([{ code: "Eolent.Validation.Malformed", detail: "The body is not an object." }]);
+          if ("displayName" in body) {
             if (body.displayName !== null && typeof body.displayName !== "string") return validation([{ code: "Eolent.Validation.Invalid", pointer: "/displayName" }]);
             user.displayName = body.displayName;
           }
