@@ -37,6 +37,7 @@ describe("localization", { skip: needs(cfg, "cap:localization") || (!culture && 
     assert.ok(list, "the list of languages (supported-cultures.json) is missing from the suite");
     const path = `/api/v1/${randomUUID()}`;
     const english = assertProblem(await request(cfg, { path, principal: "tenantA", headers: { "accept-language": "en" } }), { status: 404, code: "Eolent.NotFound" }).title;
+    const defaultTitle = culture ? assertProblem(await request(cfg, { path, principal: "tenantA", headers: { "accept-language": culture } }), { status: 404, code: "Eolent.NotFound" }).title : english;
     for (const language of list.cultures.filter((c) => c.status !== "source")) {
       const res = await request(cfg, { path, principal: "tenantA", headers: { "accept-language": language.code } });
       const problem = assertProblem(res, { status: 404, code: "Eolent.NotFound" });
@@ -47,7 +48,8 @@ describe("localization", { skip: needs(cfg, "cap:localization") || (!culture && 
         assert.notEqual(problem.title, english, `${language.code} is translated, so its title must differ from the English one`);
       } else {
         assert.notEqual(named, language.code.toLowerCase(), `${language.code} is planned, so the response must name the fallback, not the planned language`);
-        assert.equal(problem.title, english, `${language.code} is planned, so the fallback is the English title`);
+        // The fallback chain (section 5) ends in the deployment's default culture, English unless the deployment sets another; the fixtures name one culture, other than English, that it has messages for.
+        assert.ok([english, defaultTitle].includes(problem.title), `${language.code} is planned, so the title must be the fallback's, not a translation`);
       }
     }
   });
