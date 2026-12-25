@@ -87,3 +87,13 @@ Rules that go with the table:
 | report | přehled | Bericht | Informe | Rapport | Report | Relatório | Raport | Rapport | Prehľad | レポート | 报表 |
 | load more | načíst další | Mehr laden | Cargar más | Charger plus | Carica altro | Carregar mais | Załaduj więcej | Meer laden | Načítať viac | さらに読み込む | 加载更多 |
 | yes / no | ano / ne | Ja / Nein | Sí / No | Oui / Non | Sì / No | Sim / Não | Tak / Nie | Ja / Nee | Áno / Nie | はい / いいえ | 是 / 否 |
+
+## Terms the platform translations chose that the table above does not have (L4, to confirm in review)
+
+These were decided while translating the platform messages. A native reviewer confirms or changes them here first; the files follow.
+
+- **host** (the level above tenants: host jobs, host settings, host webhooks): rendered as "platform" in most languages (de Plattform-, es plataforma, fr plateforme, pt-BR plataforma, pl platforma, ja プラットフォーム, zh-Hans 平台), but `nl` keeps "Host" and `sk` uses "hostiteľ", and `it` mixes "piattaforma" with "Host". One word per language is to be settled.
+- **slug** (the short name of a tenant or application): kept as "slug" in most languages (es identificador corto, ja スラッグ, zh-Hans 标识名).
+- **department**: fr service, it reparto.
+- **Everyone** (the role of everybody who can sign in): mostly translated (de Jeder, fr Tout le monde, it Tutti, nl Iedereen, zh-Hans 所有人), kept in English in es and ja.
+- **tenant in Polish**: the glossary word "dzierżawca" is a person noun and reads oddly in messages such as "this tenant is suspended"; a reviewer may prefer another word.
