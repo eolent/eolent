@@ -1,0 +1,28 @@
+{
+  "$comment": "The languages of the Eolent distribution (plan: LANGUAGES-PLAN.md in the eolent/strategy repository). One list for every repository. status: source = the language the texts are written in; translated = the platform messages exist in this language in every backend and the conformance suite requires them; planned = approved, not yet translated (the fallback of spec/localization.md section 5 serves it). Plural categories are not listed: scripts/culture-checks.mjs derives them from the language's CLDR rules (Intl.PluralRules). negotiation: how a client (a language picker) matches a browser language to the list before it sends the culture; advice for clients, not a rule for serving (spec/localization.md section 5 is the only serving rule). A tag is first looked up exactly (case-insensitive) in aliases, then with its last subtag removed, repeatedly; a tag in toDefault, or one that has such a tag as prefix, is never matched to a shorter alias and gets the default culture, so Traditional Chinese is not served in Simplified.",
+  "source": "en",
+  "cultures": [
+    { "code": "en", "name": "English", "endonym": "English", "status": "source" },
+    { "code": "cs", "name": "Czech", "endonym": "Čeština", "status": "translated" },
+    { "code": "de", "name": "German", "endonym": "Deutsch", "status": "planned" },
+    { "code": "es", "name": "Spanish", "endonym": "Español", "status": "planned" },
+    { "code": "fr", "name": "French", "endonym": "Français", "status": "planned" },
+    { "code": "it", "name": "Italian", "endonym": "Italiano", "status": "planned" },
+    { "code": "pt-BR", "name": "Portuguese (Brazil)", "endonym": "Português (Brasil)", "status": "planned" },
+    { "code": "pl", "name": "Polish", "endonym": "Polski", "status": "planned" },
+    { "code": "nl", "name": "Dutch", "endonym": "Nederlands", "status": "planned" },
+    { "code": "sk", "name": "Slovak", "endonym": "Slovenčina", "status": "planned" },
+    { "code": "ja", "name": "Japanese", "endonym": "日本語", "status": "planned" },
+    { "code": "zh-Hans", "name": "Chinese (Simplified)", "endonym": "简体中文", "status": "planned" }
+  ],
+  "negotiation": {
+    "aliases": {
+      "pt": "pt-BR",
+      "pt-PT": "pt-BR",
+      "zh": "zh-Hans",
+      "zh-CN": "zh-Hans",
+      "zh-SG": "zh-Hans"
+    },
+    "toDefault": ["zh-Hant", "zh-TW", "zh-HK", "zh-MO"]
+  }
+}

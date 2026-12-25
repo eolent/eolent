@@ -19,10 +19,11 @@
   },
   "userInvitation": { "path": "/api/v1/users", "body": { "email": "{unique}@alpha.example" } },
   "files": { "collectionPath": "/api/v1/widgets", "createBody": { "name": "conformance widget with files" }, "maxBytes": 65536, "recordsCanBeDeleted": true },
+  "everyoneRole": { "userId": "00000000-0000-4000-8000-000000000a03" },
   "deployment": {
     "tenancy": "single",
     "hostOnlyPaths": ["/api/v1/tenants"],
-    "capabilities": ["concurrency", "idempotency", "localization", "audit", "files"],
+    "capabilities": ["concurrency", "idempotency", "localization", "audit", "files", "everyoneRole"],
     "culture": "cs"
   }
 }

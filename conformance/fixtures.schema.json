@@ -174,6 +174,7 @@
             "permission": { "type": "string" }
           }
         },
+        "everyonePath": { "description": "Optional: a GET path whose permission every active user holds through the Everyone role, for example /api/v1/people. With it the suite checks that, while the source cannot answer, the external principal passes this path (200) and a check of a permission that comes from the source answers 503 (spec/permissions.md, section 2, the Everyone bullet, external grant source).", "type": "string", "pattern": "^/api/v1/" },
         "reportPrincipal": { "description": "Optional: the name, in principals, of a host principal that holds Identity.GroupMapping.Read. Naming it says that the deployment serves the report of the mapping (spec/permissions.md, section 2, Checking the mapping), so an absent externalGrants part fails. With source, the suite checks that the row of the source's resource and verb shows when the source last allowed it.", "type": "string", "minLength": 1 }
       }
     },
@@ -187,7 +188,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "softDelete"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -315,6 +316,50 @@
         }
       }
     },
+    "softDelete": {
+      "description": "Required when the deployment claims the capability softDelete (spec/soft-delete.md): an entity with softDelete true and its restore and purge operations. tenantA holds every permission of the entity, Restore and Purge among them, and the audit log; tenantB holds Restore and Purge of the same entity in tenant B and the audit log. The tests create records of their own and purge what they delete.",
+      "type": "object",
+      "required": ["collectionPath", "createBody", "uniqueProperty", "principals"],
+      "additionalProperties": false,
+      "properties": {
+        "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+        "createBody": { "description": "Creates a record. The tests set uniqueProperty on it and nothing else.", "type": "object" },
+        "uniqueProperty": { "description": "A string property of createBody that is unique in the tenant (a duplicate is the module's ordinary 409 or 422) and that the list's `q` parameter finds records by.", "type": "string" },
+        "files": { "description": "Whether the records of the entity have files (spec/files.md), under {collectionPath}/{id}/files; the tests of the files of a deleted record need it.", "type": "boolean", "default": false },
+        "hardCollection": {
+          "description": "A collection whose entity has softDelete false (or none), to show that nothing changed for it. Tenant A's principal can create and delete its records.",
+          "type": "object",
+          "required": ["collectionPath", "createBody"],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+            "createBody": { "type": "object" }
+          }
+        },
+        "retention": {
+          "description": "The retention job (spec/soft-delete.md section 5), through two test-only operations that tenantA calls: backdatePath changes deletedAt of a deleted record, runPath runs the job once.",
+          "type": "object",
+          "required": ["days", "backdatePath", "runPath"],
+          "additionalProperties": false,
+          "properties": {
+            "days": { "description": "The deployment's retention period in days, which must be at least 2 (the tests use a record deleted a day ago and one deleted a day longer than the period ago).", "type": "integer", "minimum": 2 },
+            "backdatePath": { "description": "POST {\"id\": <record id>, \"daysAgo\": <number>}: sets deletedAt of a deleted record of collectionPath to that many days ago; answers 204.", "type": "string", "pattern": "^/" },
+            "runPath": { "description": "POST with no body: runs the retention job once, over every tenant, and answers 204 when it is done.", "type": "string", "pattern": "^/" }
+          }
+        },
+        "principals": {
+          "description": "Users of tenant A. restorer holds Restore and not Purge, purger holds Purge and not Restore, plain holds the entity's ordinary permissions and neither. Each holds the ordinary permissions to create, read, change and delete.",
+          "type": "object",
+          "required": ["restorer", "purger", "plain"],
+          "additionalProperties": false,
+          "properties": {
+            "restorer": { "$ref": "#/$defs/principal" },
+            "purger": { "$ref": "#/$defs/principal" },
+            "plain": { "$ref": "#/$defs/principal" }
+          }
+        }
+      }
+    },
     "signInReset": {
       "description": "Required when the deployment claims the capability signInReset (spec/permissions.md section 2, the reset of one person's sign-in; ADR 0037). Two principals of tenant A. The tests make roles, give the delegate roles and take them away at the end, and invite the people they reset.",
       "type": "object",
@@ -332,6 +377,30 @@
             "delegate": { "$ref": "#/$defs/recordAccessPrincipal" }
           }
         }
+      }
+    },
+    "peopleLookup": {
+      "description": "Optional section for the capability peopleLookup (spec/permissions.md section 2, the Picking a person bullet; plan people-picker; with everyoneRole also the cases of the Everyone role that need the permission Identity.People.Read). The deployment needs tenantA (who holds Identity.Users.Read, Identity.Users.Update, Identity.Users.Invite, Identity.Users.Disable and Identity.Roles.Read, as the tenant administrator does), tenantALimited (an active user of tenant A, with no role of its own) and tenantB. The tests change the display names of tenantA's and tenantALimited's users and put them back, and invite people of their own. The users read of tenantA must return id, email, displayName and roleIds, and its access endpoint must return userId for both.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "emailDomain": { "description": "The domain of the addresses the tests invite, default conformance.example.", "type": "string" },
+        "principals": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "disabledMember": { "description": "A user of tenant A who is disabled and whose token still verifies: the lookup must refuse it with 403 Eolent.Forbidden. Needed under EOLENT_REQUIRE_ALL_PRINCIPALS; the tests of it are skipped without.", "$ref": "#/$defs/principal" }
+          }
+        }
+      }
+    },
+    "everyoneRole": {
+      "description": "Required when the deployment claims the capability everyoneRole (spec/permissions.md section 2, the Everyone bullet, in the roles API; ADR 0038). tenantA must hold every permission of the roles operations (as the tenant administrator does). The tests make roles of their own and delete them at the end; the deployment keeps its roles itself, so a deployment that takes its grants from an external source (externalGrants) cannot claim it.",
+      "type": "object",
+      "required": ["userId"],
+      "additionalProperties": false,
+      "properties": {
+        "userId": { "description": "The id of a user of tenant A, on whom the tests try to give the Everyone role and from whom they try to take it. The user is not changed.", "type": "string", "format": "uuid" }
       }
     },
     "incomingWebhooks": {
