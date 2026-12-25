@@ -96,11 +96,15 @@ describe("everyone role", { skip }, () => {
     let two;
     let three;
     for (let attempt = 1; ; attempt++) {
-      const before = (await pages(200)).items.map((r) => r.id);
+      // A snapshot on each side of each walk: a role added and removed during one walk still shows in the next snapshot
+      // only if it was there then, so the three snapshots are equal only when nothing changed while a walk was read.
+      const snapshot = async () => JSON.stringify((await pages(200)).items.map((r) => r.id));
+      const first = await snapshot();
       two = await pages(2);
+      const second = await snapshot();
       three = await pages(3);
-      const after = (await pages(200)).items.map((r) => r.id);
-      if (JSON.stringify(before) === JSON.stringify(after)) break;
+      const third = await snapshot();
+      if (first === second && second === third) break;
       assert.ok(attempt < 10, "the roles of the tenant kept changing while they were read; run the tests one file at a time");
     }
     const ids = two.items.map((r) => r.id);
