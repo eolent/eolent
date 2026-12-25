@@ -98,8 +98,9 @@ describe("everyone role", { skip }, () => {
     let two;
     let three;
     for (let attempt = 1; ; attempt++) {
-      // A snapshot on each side of each walk: a role added and removed during one walk still shows in the next snapshot
-      // only if it was there then, so the three snapshots are equal only when nothing changed while a walk was read.
+      // A snapshot on each side of each walk: the three are equal only when no role was added or removed that is still
+      // in the way at a snapshot. A role added AND removed inside one walk leaves no trace in any snapshot and is not
+      // detected here (only a moved totalCount below can show it); the retry does not cover that case.
       const snapshot = async () => (await pages(200)).items.map((r) => r.id);
       const first = await snapshot();
       two = await pages(2);
@@ -110,7 +111,7 @@ describe("everyone role", { skip }, () => {
       // and removed between two pages of one walk is caught when the total moved, which is all that can be seen over HTTP.
       const same = JSON.stringify(first) === JSON.stringify(second) && JSON.stringify(second) === JSON.stringify(third);
       if (same && two.steady && three.steady && two.totalCount === first.length && three.totalCount === first.length) break;
-      assert.ok(attempt < 10, "the roles of the tenant kept changing while they were read; run the tests one file at a time");
+      assert.ok(attempt < 10, "the roles of the tenant kept changing during ten reads of the pages; another client is changing roles all the time");
     }
     const ids = two.items.map((r) => r.id);
     assert.equal(new Set(ids).size, ids.length, "a page must not repeat a role of an earlier one");
