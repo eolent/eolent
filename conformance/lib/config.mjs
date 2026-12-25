@@ -129,7 +129,10 @@ export function loadConfig(env = process.env) {
     // EOLENT_REQUIRE_ALL_PRINCIPALS, the run fails: a skipped test must not look like a pass.
     for (const [key, p] of Object.entries(fixtures.peopleLookup?.principals ?? {})) {
       const token = env[p.tokenEnv];
-      if (!token) throw new Error(`peopleLookup principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      if (!token) {
+        if (strict) throw new Error(`peopleLookup principal "${key}": environment variable ${p.tokenEnv} is not set`);
+        continue; // the tests that need it are skipped
+      }
       tokens[`pl.${key}`] = token;
     }
     if (strict && !fixtures.peopleLookup?.principals?.disabledMember) throw new Error('EOLENT_REQUIRE_ALL_PRINCIPALS is set but the fixtures have no "peopleLookup.principals.disabledMember"');
