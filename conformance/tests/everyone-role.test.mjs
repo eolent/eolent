@@ -46,6 +46,7 @@ async function pages(limit) {
   const items = [];
   let cursor;
   let totalCount;
+  let steady = true; // false when totalCount changed between two pages of this walk
   for (let page = 0; page < 1000; page++) {
     const q = `/api/v1/roles?limit=${limit}&includeTotal=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
     const res = await admin("GET", q);
@@ -53,9 +54,10 @@ async function pages(limit) {
     assert.ok(Array.isArray(res.json.items), "the list has items");
     assert.ok(res.json.items.length >= 1 && res.json.items.length <= limit, `a page of limit ${limit} holds 1 to ${limit} roles, not ${res.json.items.length}`);
     items.push(...res.json.items);
+    if (page > 0 && res.json.totalCount !== totalCount) steady = false;
     totalCount = res.json.totalCount;
     cursor = res.json.nextCursor;
-    if (!cursor) return { items, totalCount };
+    if (!cursor) return { items, totalCount, steady };
   }
   assert.fail("the roles list does not end");
 }
@@ -98,13 +100,16 @@ describe("everyone role", { skip }, () => {
     for (let attempt = 1; ; attempt++) {
       // A snapshot on each side of each walk: a role added and removed during one walk still shows in the next snapshot
       // only if it was there then, so the three snapshots are equal only when nothing changed while a walk was read.
-      const snapshot = async () => JSON.stringify((await pages(200)).items.map((r) => r.id));
+      const snapshot = async () => (await pages(200)).items.map((r) => r.id);
       const first = await snapshot();
       two = await pages(2);
       const second = await snapshot();
       three = await pages(3);
       const third = await snapshot();
-      if (first === second && second === third) break;
+      // Each walk must also have seen one totalCount on all its pages, equal to the size of the snapshots; a role added
+      // and removed between two pages of one walk is caught when the total moved, which is all that can be seen over HTTP.
+      const same = JSON.stringify(first) === JSON.stringify(second) && JSON.stringify(second) === JSON.stringify(third);
+      if (same && two.steady && three.steady && two.totalCount === first.length && three.totalCount === first.length) break;
       assert.ok(attempt < 10, "the roles of the tenant kept changing while they were read; run the tests one file at a time");
     }
     const ids = two.items.map((r) => r.id);
