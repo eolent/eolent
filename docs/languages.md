@@ -4,7 +4,7 @@
 
 **Status of a language** (list column `status`): *source* is the language the texts are written in; *translated* means the platform messages exist in it in every backend and the conformance suite requires them; *planned* means approved and not yet translated, so it is served from the fallback of [spec/localization.md](../spec/localization.md) section 5.
 
-**Review.** Every translation other than English is a machine draft by Claude until a native speaker has read it. *Reviewed* names who read it and when; *unreviewed* means nobody has. There is no runtime flag: this table is a statement to readers, and release notes repeat it. A correction by a native speaker is an ordinary pull request that also changes the row. The printed invoice has its own column: a language of the invoice print is not offered until its row says *reviewed* there (the print code holds the list of released languages and a test compares it with this table).
+**Review.** Every translation other than English is a machine draft by Claude until a native speaker has read it. *Reviewed* names who read it and when; *unreviewed* means nobody has. There is no runtime flag: this table is a statement to readers, and release notes repeat it. A correction by a native speaker is an ordinary pull request that also changes the row. The printed invoice has its own column: a language of the invoice print is not offered until its row says *reviewed* there. This is the plan for step L6 (the print code will hold the list of released languages and a test will compare it with this table); until L6 is merged the column is a statement, not an enforced rule.
 
 Russian and Belarusian are not offered (the sanctions and export plan).
 

@@ -45,6 +45,9 @@ describe("localization", { skip: needs(cfg, "cap:localization") || (!culture && 
       if (language.status === "translated") {
         assert.equal(named, language.code.toLowerCase(), `${language.code} is translated, so the response must be in it`);
         assert.notEqual(problem.title, english, `${language.code} is translated, so its title must differ from the English one`);
+      } else {
+        assert.notEqual(named, language.code.toLowerCase(), `${language.code} is planned, so the response must name the fallback, not the planned language`);
+        assert.equal(problem.title, english, `${language.code} is planned, so the fallback is the English title`);
       }
     }
   });
