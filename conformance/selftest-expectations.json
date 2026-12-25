@@ -35,7 +35,6 @@
     "an error response carries the trace id of the request's traceparent",
     "an invalid address is refused and nothing is sent",
     "an invalid copy address, a path in an attachment name, a sixth attachment, a name of 256 characters and 10 MiB and a byte are refused and nothing is sent",
-    "more than 50 recipients in all are refused and nothing is sent",
     "an unauthenticated request is 401 before any permission check",
     "an unauthenticated request returns 401 with WWW-Authenticate: Bearer",
     "an unknown path returns 404 problem details",
@@ -47,7 +46,9 @@
     "another tenant's create is refused with 403 Forbidden and writes no row",
     "another tenant's entity looks exactly like a nonexistent one",
     "clearing a secret setting makes isSet false, and an empty value is refused",
+    "every language of the hub's list is answered: a translated one in its own words, a planned one with a named fallback",
     "host jobs and their runs are invisible to tenant principals",
+    "more than 50 recipients in all are refused and nothing is sent",
     "starting a job that has a run in progress returns 409 Jobs.Runs.AlreadyRunning",
     "starting a job without its run permission returns 403 Forbidden",
     "the files of a deleted record are not found",
@@ -140,7 +141,8 @@
     ],
     "noContentLanguage": [
       "an error is localized by Accept-Language and the code does not change",
-      "an unsupported language falls back and still names the language used"
+      "an unsupported language falls back and still names the language used",
+      "every language of the hub's list is answered: a translated one in its own words, a planned one with a named fallback"
     ],
     "wrongResourcesCulture": [
       "the resources operation serves the culture, with a region falling back to its language"

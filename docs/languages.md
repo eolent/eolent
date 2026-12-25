@@ -1,0 +1,24 @@
+# Languages
+
+> Status: v0.1, 2026-12-25. The statement of which languages Eolent speaks and what is known about their quality. Plan: [strategy LANGUAGES-PLAN.md](https://github.com/eolent/strategy/blob/main/LANGUAGES-PLAN.md). The list itself is [spec/supported-cultures.json](../spec/supported-cultures.json); the words to use are in the [translation glossary](translation-glossary.md).
+
+**Status of a language** (list column `status`): *source* is the language the texts are written in; *translated* means the platform messages exist in it in every backend and the conformance suite requires them; *planned* means approved and not yet translated, so it is served from the fallback of [spec/localization.md](../spec/localization.md) section 5.
+
+**Review.** Every translation other than English is a machine draft by Claude until a native speaker has read it. *Reviewed* names who read it and when; *unreviewed* means nobody has. There is no runtime flag: this table is a statement to readers, and release notes repeat it. A correction by a native speaker is an ordinary pull request that also changes the row. The printed invoice has its own column: a language of the invoice print is not offered until its row says *reviewed* there (the print code holds the list of released languages and a test compares it with this table).
+
+Russian and Belarusian are not offered (the sanctions and export plan).
+
+| Code | Language | Status | Screens and messages | Invoice print |
+|---|---|---|---|---|
+| `en` | English | source | the source | the source |
+| `cs` | Czech | translated | unreviewed (in use since the first release; no review recorded) | unreviewed (in use) |
+| `de` | German | planned | not yet translated | not yet translated |
+| `es` | Spanish | planned | not yet translated | not yet translated |
+| `fr` | French | planned | not yet translated | not yet translated |
+| `it` | Italian | planned | not yet translated | not yet translated |
+| `pt-BR` | Portuguese (Brazil) | planned | not yet translated | not yet translated |
+| `pl` | Polish | planned | not yet translated | not yet translated |
+| `nl` | Dutch | planned | not yet translated | not yet translated |
+| `sk` | Slovak | planned | not yet translated | not yet translated |
+| `ja` | Japanese | planned | not yet translated | not yet translated |
+| `zh-Hans` | Chinese (Simplified) | planned | not yet translated | not yet translated |

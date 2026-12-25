@@ -15,6 +15,8 @@ import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { checkManifest } from "./manifest-checks.mjs";
 import { checkLocalization } from "./localization-checks.mjs";
+import { checkCultureList, checkLanguagesDoc } from "./culture-checks.mjs";
+import { checkDirectories } from "./check-cultures.mjs";
 import { checkCatalog } from "./catalog-checks.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -82,6 +84,25 @@ if (!schema) {
       }
       for (const problem of checkLocalization(manifest, resourceFiles)) errors.push(`${rel(file)}: ${problem}`);
     }
+  }
+}
+
+// 2a. The languages of the distribution (spec/supported-cultures.json, docs/languages.md): the list is well formed,
+// every language has a row in the status table, and the example resource files that exist are correct.
+{
+  const listPath = join(root, "spec", "supported-cultures.json");
+  const list = parsed.get(listPath);
+  if (!list) {
+    errors.push("spec/supported-cultures.json: missing or unparseable");
+  } else {
+    for (const problem of checkCultureList(list)) errors.push(`spec/supported-cultures.json: ${problem}`);
+    try {
+      for (const problem of checkLanguagesDoc(list, readFileSync(join(root, "docs", "languages.md"), "utf8"))) errors.push(problem);
+    } catch {
+      errors.push("docs/languages.md: missing");
+    }
+    // The examples are small and need only English; a file that exists in another language must still be correct.
+    for (const problem of checkDirectories([join(root, "spec", "examples")], [list.source], list).problems) errors.push(rel(problem));
   }
 }
 

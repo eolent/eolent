@@ -3,9 +3,18 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { loadConfig, needs } from "../lib/config.mjs";
 import { request } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
+
+// The languages of the distribution: in the hub repository the list is in spec/, in the runner image next to the tests.
+function loadCultureList() {
+  for (const url of [new URL("../../spec/supported-cultures.json", import.meta.url), new URL("../supported-cultures.json", import.meta.url)]) {
+    if (existsSync(url)) return JSON.parse(readFileSync(url, "utf8"));
+  }
+  return null;
+}
 
 const cfg = loadConfig();
 const culture = cfg.deployment.culture;
@@ -21,6 +30,23 @@ describe("localization", { skip: needs(cfg, "cap:localization") || (!culture && 
     assert.equal(other.headers.get("content-language")?.toLowerCase(), culture.toLowerCase());
     assert.notEqual(a.title, b.title, "the title must change with the language");
     assert.equal(a.code, b.code);
+  });
+
+  test("every language of the hub's list is answered: a translated one in its own words, a planned one with a named fallback", async () => {
+    const list = loadCultureList();
+    assert.ok(list, "the list of languages (supported-cultures.json) is missing from the suite");
+    const path = `/api/v1/${randomUUID()}`;
+    const english = assertProblem(await request(cfg, { path, principal: "tenantA", headers: { "accept-language": "en" } }), { status: 404, code: "Eolent.NotFound" }).title;
+    for (const language of list.cultures.filter((c) => c.status !== "source")) {
+      const res = await request(cfg, { path, principal: "tenantA", headers: { "accept-language": language.code } });
+      const problem = assertProblem(res, { status: 404, code: "Eolent.NotFound" });
+      const named = res.headers.get("content-language")?.toLowerCase();
+      assert.ok(named, `${language.code}: the response must carry Content-Language`);
+      if (language.status === "translated") {
+        assert.equal(named, language.code.toLowerCase(), `${language.code} is translated, so the response must be in it`);
+        assert.notEqual(problem.title, english, `${language.code} is translated, so its title must differ from the English one`);
+      }
+    }
   });
 
   test("an unsupported language falls back and still names the language used", async () => {
