@@ -95,8 +95,26 @@ export const TOKENS = {
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const messages = {
   en: { "Eolent.NotFound.Title": "Not found", "Eolent.Validation.Title": "The request is not valid" },
-  cs: { "Eolent.NotFound.Title": "Nenalezeno", "Eolent.Validation.Title": "Požadavek není platný" }
+  cs: { "Eolent.NotFound.Title": "Nenalezeno", "Eolent.Validation.Title": "Požadavek není platný" },
+  de: { "Eolent.NotFound.Title": "Nicht gefunden", "Eolent.Validation.Title": "Die Anfrage ist ungültig" },
+  es: { "Eolent.NotFound.Title": "No encontrado", "Eolent.Validation.Title": "La solicitud no es válida" },
+  fr: { "Eolent.NotFound.Title": "Introuvable", "Eolent.Validation.Title": "La requête n’est pas valide" },
+  it: { "Eolent.NotFound.Title": "Non trovato", "Eolent.Validation.Title": "La richiesta non è valida" },
+  "pt-br": { "Eolent.NotFound.Title": "Não encontrado", "Eolent.Validation.Title": "A requisição não é válida" },
+  pl: { "Eolent.NotFound.Title": "Nie znaleziono", "Eolent.Validation.Title": "Żądanie jest nieprawidłowe" },
+  nl: { "Eolent.NotFound.Title": "Niet gevonden", "Eolent.Validation.Title": "Het verzoek is niet geldig" },
+  sk: { "Eolent.NotFound.Title": "Nenájdené", "Eolent.Validation.Title": "Požiadavka nie je platná" },
+  ja: { "Eolent.NotFound.Title": "見つかりません", "Eolent.Validation.Title": "リクエストが無効です" },
+  "zh-hans": { "Eolent.NotFound.Title": "未找到", "Eolent.Validation.Title": "请求无效" }
 };
+
+/** The culture of the stub's messages for a language tag: the tag tried whole and then without its last subtag, longest first (`pt-br-xx`, `pt-br`, `pt`), else English. The keys of `messages` are lower case; the match is case-insensitive. */
+function resolveCulture(tag) {
+  for (let t = tag.toLowerCase(); t; t = t.includes("-") ? t.slice(0, t.lastIndexOf("-")) : "") {
+    if (Object.hasOwn(messages, t)) return t;
+  }
+  return "en";
+}
 
 export function createStub({ fault, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [], localRoles = false, mailSmtp } = {}) {
   const widgets = []; // { id, tenantId, name, version }
@@ -201,8 +219,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
     const url = new URL(req.url, "http://stub");
     const traceHeader = /^00-([0-9a-f]{32})-/.exec(req.headers.traceparent ?? "")?.[1];
     const traceId = traceHeader ?? randomBytes(16).toString("hex");
-    const lang = /^\s*([a-z]{2})/i.exec(req.headers["accept-language"] ?? "")?.[1]?.toLowerCase();
-    const culture = messages[lang] ? lang : "en";
+    // The first language tag of Accept-Language, tried whole and then without its last subtag, longest first (pt-br-xx, pt-br, pt), else English.
+    const culture = resolveCulture(/^\s*([a-z]{2,3}(?:-[a-z0-9]+)*)/i.exec(req.headers["accept-language"] ?? "")?.[1] ?? "");
 
     const problem = (status, code, title, extra = {}, headers = {}) => {
       const type = fault === "wrongProblemType" ? `urn:example:${code}` : `urn:eolent:error:${code}`;
@@ -302,7 +320,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
           return validation([{ code: "Eolent.Validation.Invalid", parameter: "culture", detail: "Not a culture tag." }]);
         }
         const lower = tag.toLowerCase();
-        let resolved = messages[lower] ? lower : messages[lower.split("-")[0]] ? lower.split("-")[0] : "en";
+        let resolved = resolveCulture(lower);
         if (fault === "wrongResourcesCulture") resolved = "en";
         const body = { culture: resolved, messages: messages[resolved] };
         return json(200, body, {

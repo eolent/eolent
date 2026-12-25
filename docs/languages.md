@@ -12,13 +12,13 @@ Russian and Belarusian are not offered (the sanctions and export plan).
 |---|---|---|---|---|
 | `en` | English | source | the source | the source |
 | `cs` | Czech | translated | unreviewed (in use since the first release; no review recorded) | unreviewed (in use) |
-| `de` | German | planned | not yet translated | not yet translated |
-| `es` | Spanish | planned | not yet translated | not yet translated |
-| `fr` | French | planned | not yet translated | not yet translated |
-| `it` | Italian | planned | not yet translated | not yet translated |
-| `pt-BR` | Portuguese (Brazil) | planned | not yet translated | not yet translated |
-| `pl` | Polish | planned | not yet translated | not yet translated |
-| `nl` | Dutch | planned | not yet translated | not yet translated |
-| `sk` | Slovak | planned | not yet translated | not yet translated |
-| `ja` | Japanese | planned | not yet translated | not yet translated |
-| `zh-Hans` | Chinese (Simplified) | planned | not yet translated | not yet translated |
+| `de` | German | translated | unreviewed (machine draft, 2026-12-25: the shell, the platform messages, Identity, Tenants, Audit, Jobs, Settings, Webhooks; the add-ons follow) | not yet translated |
+| `es` | Spanish | translated | unreviewed (machine draft, 2026-12-25: the shell, the platform messages, Identity, Tenants, Audit, Jobs, Settings, Webhooks; the add-ons follow) | not yet translated |
+| `fr` | French | translated | unreviewed (machine draft, 2026-12-25: the shell, the platform messages, Identity, Tenants, Audit, Jobs, Settings, Webhooks; the add-ons follow) | not yet translated |
+| `it` | Italian | translated | unreviewed (machine draft, 2026-12-25: the shell, the platform messages, Identity, Tenants, Audit, Jobs, Settings, Webhooks; the add-ons follow) | not yet translated |
+| `pt-BR` | Portuguese (Brazil) | translated | unreviewed (machine draft, 2026-12-25: the shell, the platform messages, Identity, Tenants, Audit, Jobs, Settings, Webhooks; the add-ons follow) | not yet translated |
+| `pl` | Polish | translated | unreviewed (machine draft, 2026-12-25: the shell, the platform messages, Identity, Tenants, Audit, Jobs, Settings, Webhooks; the add-ons follow) | not yet translated |
+| `nl` | Dutch | translated | unreviewed (machine draft, 2026-12-25: the shell, the platform messages, Identity, Tenants, Audit, Jobs, Settings, Webhooks; the add-ons follow) | not yet translated |
+| `sk` | Slovak | translated | unreviewed (machine draft, 2026-12-25: the shell, the platform messages, Identity, Tenants, Audit, Jobs, Settings, Webhooks; the add-ons follow) | not yet translated |
+| `ja` | Japanese | translated | unreviewed (machine draft, 2026-12-25: the shell, the platform messages, Identity, Tenants, Audit, Jobs, Settings, Webhooks; the add-ons follow) | not yet translated |
+| `zh-Hans` | Chinese (Simplified) | translated | unreviewed (machine draft, 2026-12-25: the shell, the platform messages, Identity, Tenants, Audit, Jobs, Settings, Webhooks; the add-ons follow) | not yet translated |
