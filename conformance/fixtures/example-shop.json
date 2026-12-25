@@ -35,7 +35,8 @@
       "withoutRoles": { "email": "{unique}@alpha.example" }
     },
     "source": { "tokenEnv": "EOLENT_TOKEN_EXTERNAL", "subject": "conformance-external-member", "resource": "widgets", "verb": "create", "permission": "Widgets.Widgets.Create" },
-    "reportPrincipal": "host"
+    "reportPrincipal": "host",
+    "everyonePath": "/api/v1/people"
   },
   "jobs": {
     "succeeds": "Conformance.Jobs.Touch",

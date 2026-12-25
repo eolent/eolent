@@ -35,7 +35,6 @@
     "an error response carries the trace id of the request's traceparent",
     "an invalid address is refused and nothing is sent",
     "an invalid copy address, a path in an attachment name, a sixth attachment, a name of 256 characters and 10 MiB and a byte are refused and nothing is sent",
-    "more than 50 recipients in all are refused and nothing is sent",
     "an unauthenticated request is 401 before any permission check",
     "an unauthenticated request returns 401 with WWW-Authenticate: Bearer",
     "an unknown path returns 404 problem details",
@@ -47,7 +46,9 @@
     "another tenant's create is refused with 403 Forbidden and writes no row",
     "another tenant's entity looks exactly like a nonexistent one",
     "clearing a secret setting makes isSet false, and an empty value is refused",
+    "every language of the hub's list is answered: a translated one in its own words, a planned one with a named fallback",
     "host jobs and their runs are invisible to tenant principals",
+    "more than 50 recipients in all are refused and nothing is sent",
     "starting a job that has a run in progress returns 409 Jobs.Runs.AlreadyRunning",
     "starting a job without its run permission returns 403 Forbidden",
     "the files of a deleted record are not found",
@@ -140,7 +141,8 @@
     ],
     "noContentLanguage": [
       "an error is localized by Accept-Language and the code does not change",
-      "an unsupported language falls back and still names the language used"
+      "an unsupported language falls back and still names the language used",
+      "every language of the hub's list is answered: a translated one in its own words, a planned one with a named fallback"
     ],
     "wrongResourcesCulture": [
       "the resources operation serves the culture, with a region falling back to its language"
@@ -265,7 +267,8 @@
       "a permission removed at the source stops passing within 60 seconds"
     ],
     "externalOutagePasses": [
-      "a source that cannot answer gives 503 Unavailable, never a pass"
+      "a source that cannot answer gives 503 Unavailable, never a pass",
+      "a source that cannot answer still passes a check for an Everyone permission, while another check answers 503"
     ],
     "jobsIdempotencyIgnored": [
       "starting a job creates one run, and the same Idempotency-Key returns that run"
@@ -449,6 +452,9 @@
     ],
     "filesRequestTypeTrusted": [
       "the media type of a file comes from its extension, not from the request"
+    ],
+    "externalEveryoneCallsSource": [
+      "a source that cannot answer still passes a check for an Everyone permission, while another check answers 503"
     ]
   },
   "singleFaults": {
@@ -624,6 +630,218 @@
     ],
     "nrBodyBeforePermission": [
       "a malformed body from a caller without Identity.Users.ResetSignIn is 403 Forbidden, not a validation error"
+    ]
+  },
+  "softDeleteFaults": {
+    "sdListLeaks": [
+      "a deleted record is not listed, counted or found by search"
+    ],
+    "sdCountLeaks": [
+      "a deleted record is not listed, counted or found by search"
+    ],
+    "sdSearchLeaks": [
+      "a deleted record is not listed, counted or found by search"
+    ],
+    "sdDetailServed": [
+      "a deleted record is not found by id or changed, and a second delete is not found",
+      "the files of a deleted record are not found, and are back after a restore"
+    ],
+    "sdChangeAllowed": [
+      "a deleted record is not found by id or changed, and a second delete is not found"
+    ],
+    "sdSecondDeleteOk": [
+      "a deleted record is not found by id or changed, and a second delete is not found"
+    ],
+    "sdFilesServed": [
+      "the files of a deleted record are not found, and are back after a restore"
+    ],
+    "sdFilesLostOnDelete": [
+      "the files of a deleted record are not found, and are back after a restore"
+    ],
+    "sdRestoreNewId": [
+      "the files of a deleted record are not found, and are back after a restore",
+      "a restore brings back the same record, and the delete and the restore are audited",
+      "Restore alone lists and restores but does not purge, and Purge alone lists and purges but does not restore"
+    ],
+    "sdRestoreNotAudited": [
+      "a restore brings back the same record, and the delete and the restore are audited"
+    ],
+    "sdRestoreNotDeleted": [
+      "restoring or purging a record that is not deleted is not found"
+    ],
+    "sdRestoreOpen": [
+      "a caller who holds neither Restore nor Purge cannot restore, purge or list the deleted records",
+      "Restore alone lists and restores but does not purge, and Purge alone lists and purges but does not restore"
+    ],
+    "sdDeletedListOpen": [
+      "a caller who holds neither Restore nor Purge cannot restore, purge or list the deleted records"
+    ],
+    "sdPurgeOpen": [
+      "a caller who holds neither Restore nor Purge cannot restore, purge or list the deleted records",
+      "Restore alone lists and restores but does not purge, and Purge alone lists and purges but does not restore"
+    ],
+    "sdPurgeAllowsRestore": [
+      "Restore alone lists and restores but does not purge, and Purge alone lists and purges but does not restore"
+    ],
+    "sdRestorerPurges": [
+      "Restore alone lists and restores but does not purge, and Purge alone lists and purges but does not restore"
+    ],
+    "sdDeletedListAll": [
+      "a restore brings back the same record, and the delete and the restore are audited",
+      "the list of deleted records holds only deleted records, with when and by whom, and filter[deleted]=false is the plain list"
+    ],
+    "sdNoStamp": [
+      "the list of deleted records holds only deleted records, with when and by whom, and filter[deleted]=false is the plain list"
+    ],
+    "sdOtherTenantRestore": [
+      "another tenant cannot list, restore or purge a deleted record"
+    ],
+    "sdOtherTenantList": [
+      "another tenant cannot list, restore or purge a deleted record"
+    ],
+    "sdUniqueFreed": [
+      "a deleted record keeps its unique value: a duplicate is refused without naming the record, and a restore never clashes"
+    ],
+    "sdUniqueNamesRecord": [
+      "a deleted record keeps its unique value: a duplicate is refused without naming the record, and a restore never clashes"
+    ],
+    "sdPurgeKeepsRow": [
+      "a purge by hand removes the record for good, frees its value and is audited as a purge",
+      "the retention job purges a record deleted longer than the period and keeps a newer one"
+    ],
+    "sdPurgeNoAction": [
+      "a purge by hand removes the record for good, frees its value and is audited as a purge",
+      "the retention job purges a record deleted longer than the period and keeps a newer one"
+    ],
+    "sdPurgeLive": [
+      "restoring or purging a record that is not deleted is not found"
+    ],
+    "sdJobPurgesRecent": [
+      "the retention job purges a record deleted longer than the period and keeps a newer one"
+    ],
+    "sdJobNeverPurges": [
+      "the retention job purges a record deleted longer than the period and keeps a newer one"
+    ],
+    "sdHardDeleteKept": [
+      "an entity without softDelete still deletes for good"
+    ]
+  },
+  "peopleFaults": {
+    "plMemberForbidden": [
+      "a user whose roles do not give it holds the Everyone permission, the access endpoint lists it and the operation answers",
+      "any active user gets the active people as an id and a display name and nothing else",
+      "q matches the display name without regard to case, and never an e-mail address",
+      "an invited user and a disabled user are not returned",
+      "a limit outside 1 to 200, another sort, a descending sort, a filter and a cursor that is none are 400 Eolent.Validation",
+      "the order is the masked display name, by code point with no case folding, then the id",
+      "names are ordered by code point, not by UTF-16 unit: U+FF21 comes before a character above U+FFFF",
+      "an unnamed user comes after every named user, by id, and its name is null",
+      "a page carries nextCursor, paging neither skips nor repeats a row, and totalCount appears only with includeTotal=true",
+      "a display name that is an address is returned as no name and found by no query, and an address as q finds nobody"
+    ],
+    "plAccessNotListed": [
+      "a user whose roles do not give it holds the Everyone permission, the access endpoint lists it and the operation answers"
+    ],
+    "plNonFlaggedHeld": [
+      "a user holds only what its roles and the Everyone role give: any other permission is held only through a role"
+    ],
+    "plDisabledAllowed": [
+      "a disabled user holds none of the Everyone permissions",
+      "a disabled user is refused with 403 Eolent.Forbidden"
+    ],
+    "plGroupContains": [
+      "the group Identity.Users does not contain the permission: it is a tenant permission with no parent"
+    ],
+    "plEveryoneSetWrong": [
+      "the permissions that the Everyone role holds are the spec's list"
+    ],
+    "plEveryoneListEmpty": [
+      "the permissions that the Everyone role holds are the spec's list",
+      "a user whose roles do not give it holds the Everyone permission, the access endpoint lists it and the operation answers",
+      "any active user gets the active people as an id and a display name and nothing else",
+      "q matches the display name without regard to case, and never an e-mail address",
+      "an invited user and a disabled user are not returned",
+      "a limit outside 1 to 200, another sort, a descending sort, a filter and a cursor that is none are 400 Eolent.Validation",
+      "the order is the masked display name, by code point with no case folding, then the id",
+      "names are ordered by code point, not by UTF-16 unit: U+FF21 comes before a character above U+FFFF",
+      "an unnamed user comes after every named user, by id, and its name is null",
+      "a page carries nextCursor, paging neither skips nor repeats a row, and totalCount appears only with includeTotal=true",
+      "a display name that is an address is returned as no name and found by no query, and an address as q finds nobody"
+    ],
+    "plLeaksEmail": [
+      "any active user gets the active people as an id and a display name and nothing else"
+    ],
+    "plLeaksStatus": [
+      "any active user gets the active people as an id and a display name and nothing else"
+    ],
+    "plShowAddressName": [
+      "a display name that is an address is returned as no name and found by no query, and an address as q finds nobody"
+    ],
+    "plInvitedListed": [
+      "an invited user and a disabled user are not returned",
+      "the order is the masked display name, by code point with no case folding, then the id",
+      "names are ordered by code point, not by UTF-16 unit: U+FF21 comes before a character above U+FFFF",
+      "a page carries nextCursor, paging neither skips nor repeats a row, and totalCount appears only with includeTotal=true",
+      "a display name that is an address is returned as no name and found by no query, and an address as q finds nobody"
+    ],
+    "plDisabledListed": [
+      "an invited user and a disabled user are not returned",
+      "the order is the masked display name, by code point with no case folding, then the id",
+      "names are ordered by code point, not by UTF-16 unit: U+FF21 comes before a character above U+FFFF",
+      "a page carries nextCursor, paging neither skips nor repeats a row, and totalCount appears only with includeTotal=true",
+      "a display name that is an address is returned as no name and found by no query, and an address as q finds nobody"
+    ],
+    "plOtherTenant": [
+      "another tenant's people are never returned"
+    ],
+    "plCaseSensitive": [
+      "q matches the display name without regard to case, and never an e-mail address"
+    ],
+    "plEmailMatched": [
+      "q matches the display name without regard to case, and never an e-mail address",
+      "a display name that is an address is returned as no name and found by no query, and an address as q finds nobody"
+    ],
+    "plAddressNameMatched": [
+      "a display name that is an address is returned as no name and found by no query, and an address as q finds nobody"
+    ],
+    "plUnnamedMatched": [
+      "a display name that is an address is returned as no name and found by no query, and an address as q finds nobody"
+    ],
+    "plLimitUnchecked": [
+      "a limit outside 1 to 200, another sort, a descending sort, a filter and a cursor that is none are 400 Eolent.Validation"
+    ],
+    "plDescendingAccepted": [
+      "a limit outside 1 to 200, another sort, a descending sort, a filter and a cursor that is none are 400 Eolent.Validation"
+    ],
+    "plFilterAccepted": [
+      "a limit outside 1 to 200, another sort, a descending sort, a filter and a cursor that is none are 400 Eolent.Validation"
+    ],
+    "plOrderUtf16": [
+      "names are ordered by code point, not by UTF-16 unit: U+FF21 comes before a character above U+FFFF"
+    ],
+    "plOrderFolded": [
+      "the order is the masked display name, by code point with no case folding, then the id",
+      "names are ordered by code point, not by UTF-16 unit: U+FF21 comes before a character above U+FFFF"
+    ],
+    "plUnnamedFirst": [
+      "an unnamed user comes after every named user, by id, and its name is null",
+      "a display name that is an address is returned as no name and found by no query, and an address as q finds nobody"
+    ],
+    "plIdOrderDescending": [
+      "the order is the masked display name, by code point with no case folding, then the id"
+    ],
+    "plCursorRepeats": [
+      "a page carries nextCursor, paging neither skips nor repeats a row, and totalCount appears only with includeTotal=true"
+    ],
+    "plCursorIgnored": [
+      "a page carries nextCursor, paging neither skips nor repeats a row, and totalCount appears only with includeTotal=true"
+    ],
+    "plTotalAlways": [
+      "a page carries nextCursor, paging neither skips nor repeats a row, and totalCount appears only with includeTotal=true"
+    ],
+    "plTotalNever": [
+      "another tenant's people are never returned",
+      "a page carries nextCursor, paging neither skips nor repeats a row, and totalCount appears only with includeTotal=true"
     ]
   }
 }

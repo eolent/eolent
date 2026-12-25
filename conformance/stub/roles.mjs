@@ -19,6 +19,9 @@
 //   everyoneUnassignable       taking Everyone from a user is accepted
 //   everyoneRefusalWrongCode   the refusals answer 409 with another code
 //   everyoneNameFree           a new role named Everyone is accepted (exact case only is refused)
+//
+// everyonePermissions: what the Everyone role holds (the permissions that declare heldByEveryone); the stub of the people
+// lookup (people.mjs) passes its list, the stub of server.mjs none.
 
 import { randomUUID } from "node:crypto";
 
@@ -36,7 +39,7 @@ export function rolesAllowed(route) {
   return { roles: ["GET", "POST"], role: ["GET", "PATCH", "DELETE"], grants: ["POST"], grant: ["DELETE"], assignment: ["PUT", "DELETE"] }[route.kind];
 }
 
-export function createRoles({ fault }) {
+export function createRoles({ fault, everyonePermissions = [] }) {
   const byTenant = new Map(); // tenant -> roles, oldest first
 
   const stored = (tenant) => {
@@ -49,7 +52,7 @@ export function createRoles({ fault }) {
     description: null,
     isAdministrator: r.id === EVERYONE_ID && fault === "everyoneAdministrator",
     ...(fault === "everyoneNotFlagged" ? {} : { isEveryone: r.id === EVERYONE_ID }),
-    permissions: []
+    permissions: r.id === EVERYONE_ID ? everyonePermissions : []
   });
   const everyone = { id: EVERYONE_ID, name: "Everyone" };
 

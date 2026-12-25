@@ -110,9 +110,32 @@ export function loadConfig(env = process.env) {
       tokens[`sr.${key}`] = token;
     }
   }
+  if (claims("softDelete")) {
+    if (!fixtures.softDelete) throw new Error('the deployment claims "softDelete" but the fixtures have no "softDelete" section');
+    // The principals of this category are named softDelete.principals; their tokens are kept as sd.<name>.
+    for (const [key, p] of Object.entries(fixtures.softDelete.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`softDelete principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`sd.${key}`] = token;
+    }
+  }
   if (claims("everyoneRole")) {
     if (!fixtures.everyoneRole?.userId) throw new Error('the deployment claims "everyoneRole" but the fixtures have no "everyoneRole.userId"');
     if (claims("externalGrants")) throw new Error('the deployment claims "everyoneRole" and "externalGrants": a deployment that takes its grants from an external source has no roles to create or assign, so it cannot run this category');
+  }
+  if (claims("peopleLookup")) {
+    // The one optional principal of this category: a user of tenant A who is disabled and whose token still verifies. Its
+    // token is kept as pl.disabledMember. Without it the tests of a disabled caller are skipped, or, with
+    // EOLENT_REQUIRE_ALL_PRINCIPALS, the run fails: a skipped test must not look like a pass.
+    for (const [key, p] of Object.entries(fixtures.peopleLookup?.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) {
+        if (strict) throw new Error(`peopleLookup principal "${key}": environment variable ${p.tokenEnv} is not set`);
+        continue; // the tests that need it are skipped
+      }
+      tokens[`pl.${key}`] = token;
+    }
+    if (strict && !fixtures.peopleLookup?.principals?.disabledMember) throw new Error('EOLENT_REQUIRE_ALL_PRINCIPALS is set but the fixtures have no "peopleLookup.principals.disabledMember"');
   }
   const incomingWebhookSecret = fixtures.incomingWebhooks ? env[fixtures.incomingWebhooks.secretEnv] : undefined;
   if (claims("incomingWebhooks")) {
