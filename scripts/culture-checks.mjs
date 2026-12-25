@@ -166,8 +166,9 @@ export function checkCultureList(list) {
 
 // docs/languages.md: every language of the list must have a row (the table is the only statement of what is reviewed).
 export function checkLanguagesDoc(list, markdown) {
+  const lines = markdown.split(/\r?\n/);
   return list.cultures
-    .filter((c) => !new RegExp(`^\\|\\s*\`${c.code.replace(/[-]/g, "\\-")}\`\\s*\\|`, "m").test(markdown))
+    .filter((c) => !lines.some((line) => line.startsWith(`| \`${c.code}\` |`)))
     .map((c) => `docs/languages.md has no row for "${c.code}"`);
 }
 
