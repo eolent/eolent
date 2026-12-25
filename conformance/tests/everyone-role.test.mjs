@@ -90,14 +90,25 @@ describe("everyone role", { skip }, () => {
 
   test("paging by a small limit never repeats or skips a row, and totalCount counts Everyone", async () => {
     const roles = [await makeRole("paging"), await makeRole("paging"), await makeRole("paging")];
-    const two = await pages(2);
+    // Other test files run at the same time against the same tenant and may add or remove a role while the pages are
+    // read (the sign-in reset tests do). A walk is judged only when the set of roles was the same before and after it,
+    // so a role of someone else never makes the walk look wrong; a walk that cannot be judged is made again.
+    let two;
+    let three;
+    for (let attempt = 1; ; attempt++) {
+      const before = (await pages(200)).items.map((r) => r.id);
+      two = await pages(2);
+      three = await pages(3);
+      const after = (await pages(200)).items.map((r) => r.id);
+      if (JSON.stringify(before) === JSON.stringify(after)) break;
+      assert.ok(attempt < 10, "the roles of the tenant kept changing while they were read; run the tests one file at a time");
+    }
     const ids = two.items.map((r) => r.id);
     assert.equal(new Set(ids).size, ids.length, "a page must not repeat a role of an earlier one");
     for (const r of roles) assert.ok(ids.includes(r.id), `the role ${r.id} must be listed`);
     assert.equal(ids.filter((id) => id === EVERYONE).length, 1, "Everyone is listed once in all the pages");
     assert.equal(two.totalCount, ids.length, "totalCount counts every role, Everyone included");
     // The order is total: another page size gives the same sequence.
-    const three = await pages(3);
     assert.deepEqual(three.items.map((r) => r.id), ids);
     assert.equal(three.totalCount, two.totalCount);
   });
