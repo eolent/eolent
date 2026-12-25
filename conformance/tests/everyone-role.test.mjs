@@ -46,6 +46,7 @@ async function pages(limit) {
   const items = [];
   let cursor;
   let totalCount;
+  let steady = true; // false when totalCount changed between two pages of this walk
   for (let page = 0; page < 1000; page++) {
     const q = `/api/v1/roles?limit=${limit}&includeTotal=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
     const res = await admin("GET", q);
@@ -53,9 +54,10 @@ async function pages(limit) {
     assert.ok(Array.isArray(res.json.items), "the list has items");
     assert.ok(res.json.items.length >= 1 && res.json.items.length <= limit, `a page of limit ${limit} holds 1 to ${limit} roles, not ${res.json.items.length}`);
     items.push(...res.json.items);
+    if (page > 0 && res.json.totalCount !== totalCount) steady = false;
     totalCount = res.json.totalCount;
     cursor = res.json.nextCursor;
-    if (!cursor) return { items, totalCount };
+    if (!cursor) return { items, totalCount, steady };
   }
   assert.fail("the roles list does not end");
 }
@@ -90,14 +92,33 @@ describe("everyone role", { skip }, () => {
 
   test("paging by a small limit never repeats or skips a row, and totalCount counts Everyone", async () => {
     const roles = [await makeRole("paging"), await makeRole("paging"), await makeRole("paging")];
-    const two = await pages(2);
+    // Other test files run at the same time against the same tenant and may add or remove a role while the pages are
+    // read (the sign-in reset tests do). A walk is judged only when the set of roles was the same before and after it,
+    // so a role of someone else never makes the walk look wrong; a walk that cannot be judged is made again.
+    let two;
+    let three;
+    for (let attempt = 1; ; attempt++) {
+      // A snapshot on each side of each walk: the three are equal only when no role was added or removed that is still
+      // in the way at a snapshot. A role added AND removed inside one walk leaves no trace in any snapshot and is not
+      // detected here (only a moved totalCount below can show it); the retry does not cover that case.
+      const snapshot = async () => (await pages(200)).items.map((r) => r.id);
+      const first = await snapshot();
+      two = await pages(2);
+      const second = await snapshot();
+      three = await pages(3);
+      const third = await snapshot();
+      // Each walk must also have seen one totalCount on all its pages, equal to the size of the snapshots; a role added
+      // and removed between two pages of one walk is caught when the total moved, which is all that can be seen over HTTP.
+      const same = JSON.stringify(first) === JSON.stringify(second) && JSON.stringify(second) === JSON.stringify(third);
+      if (same && two.steady && three.steady && two.totalCount === first.length && three.totalCount === first.length) break;
+      assert.ok(attempt < 10, "the roles of the tenant kept changing during ten reads of the pages; another client is changing roles all the time");
+    }
     const ids = two.items.map((r) => r.id);
     assert.equal(new Set(ids).size, ids.length, "a page must not repeat a role of an earlier one");
     for (const r of roles) assert.ok(ids.includes(r.id), `the role ${r.id} must be listed`);
     assert.equal(ids.filter((id) => id === EVERYONE).length, 1, "Everyone is listed once in all the pages");
     assert.equal(two.totalCount, ids.length, "totalCount counts every role, Everyone included");
     // The order is total: another page size gives the same sequence.
-    const three = await pages(3);
     assert.deepEqual(three.items.map((r) => r.id), ids);
     assert.equal(three.totalCount, two.totalCount);
   });
