@@ -27,3 +27,7 @@ It lists Parties, Invoicing, Approvals and Payments, each with a .NET and a Reac
 - An entry is added in a hub pull request right after the first release of the add-on, and only for a module whose CI passes on a released kernel.
 - The repository of an Eolent add-on is named `eolent-<module>-<stack>`.
 - `npm run validate` checks the file against the schema. It also checks that names are unique, that every dependency is in the catalog and has no cycle, that contract paths exist in this hub, and that every version range is well formed, that a repository URL has no trailing `.git` or `/`, and that Eolent repository names follow the rule above (`scripts/catalog-checks.mjs`).
+
+## The API path registry
+
+[`operations.json`](operations.json) (and its table, [docs/api-paths.md](../docs/api-paths.md)) lists every API operation of the kernel modules and the catalogued add-ons, generated from the versions pinned in [`registry-inputs.json`](registry-inputs.json). A release enters it through a pull request that moves its pin and runs `node scripts/registry/generate.mjs`. `node scripts/registry/check.mjs` fails on a duplicate or shadowed route, a duplicate `operationId`, permission, event or error code, a .NET/Kotlin difference, or an add-on path under a name in [`reserved-names.json`](reserved-names.json). An add-on's CI runs it with its own manifest swapped in (`--manifest module.json --stack dotnet`). See [the plan](../docs/plans/api-path-registry.md).
