@@ -8,11 +8,12 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
-const skip = new Set([".git", "node_modules", "bin", "obj", "build", "test", "tests", "templates", "samples", "hub"]);
+const skip = new Set([".git", "node_modules", "bin", "obj", "build", "test", "tests", "templates", "samples"]);
+const skipAtRoot = new Set(["hub"]); // the checkout of the hub this script runs from
 // .NET: src/Eolent.X/Eolent.X.Api/module.json. Kotlin: <module>/eolent-x-api/src/main/resources/META-INF/eolent/modules/x/module.json.
 const patterns = {
   dotnet: /^src\/[^/]+\/[^/]+\.Api\/module\.json$/,
-  kotlin: /^(?:.+\/)?[^/]+\/src\/main\/resources\/META-INF\/eolent\/modules\/[^/]+\/module\.json$/,
+  kotlin: /^(?:.+\/)?eolent-[^/]+-api\/src\/main\/resources\/META-INF\/eolent\/modules\/[^/]+\/module\.json$/,
 };
 
 export function findManifests(dir, stack) {
@@ -20,7 +21,7 @@ export function findManifests(dir, stack) {
   const walk = (d) => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
       if (e.isDirectory()) {
-        if (!skip.has(e.name)) walk(join(d, e.name));
+        if (!skip.has(e.name) && !(d === dir && skipAtRoot.has(e.name))) walk(join(d, e.name));
       } else if (e.name === "module.json" && patterns[stack].test(relative(dir, join(d, e.name)).split(sep).join("/"))) {
         out.push(join(d, e.name));
       }

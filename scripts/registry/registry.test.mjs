@@ -177,6 +177,12 @@ test("check-repo finds the manifests of each stack's layout and nothing else", a
   put("parties/eolent-parties-api/src/main/resources/META-INF/eolent/modules/parties/module.json");
   put("parties/eolent-parties-api/src/test/resources/dotnet/module.json");
   put("modules/jobs/eolent-jobs-api/src/main/resources/META-INF/eolent/modules/jobs/module.json");
-  assert.equal(findManifests(d, "dotnet").length, 1);
-  assert.equal(findManifests(d, "kotlin").length, 2);
+  put("parties/eolent-parties-sample/src/main/resources/META-INF/eolent/modules/parties/module.json");
+  put("hub/src/Eolent.X/Eolent.X.Api/module.json");
+  const rel = (list) => list.map((f) => f.slice(d.length + 1).split("\\").join("/"));
+  assert.deepEqual(rel(findManifests(d, "dotnet")), ["src/Eolent.Parties/Eolent.Parties.Api/module.json"]);
+  assert.deepEqual(rel(findManifests(d, "kotlin")), [
+    "modules/jobs/eolent-jobs-api/src/main/resources/META-INF/eolent/modules/jobs/module.json",
+    "parties/eolent-parties-api/src/main/resources/META-INF/eolent/modules/parties/module.json",
+  ]);
 });
