@@ -93,7 +93,7 @@ test("generating from fetched manifests", async () => {
   const seen = [];
   const out = await generate(inputs, catalog, async (url) => {
     seen.push(url);
-    return JSON.stringify(manifest(url.includes("parties") ? "parties" : "identity", [op("GET", "/api/v1/x", "x")]));
+    return JSON.stringify(manifest(url.includes("parties") ? "parties" : "identity", [op("GET", "/api/v1/x", "x")], { version: url.includes("v9.9.8") ? "9.9.8" : "9.9.9" }));
   });
   assert.deepEqual(seen.sort(), [
     "https://raw.githubusercontent.com/eolent/eolent-dotnet/v9.9.9/src/Eolent.Identity/Eolent.Identity.Api/module.json",
@@ -119,4 +119,24 @@ test("inputs and catalog disagree", () => {
   const catalog = { modules: [{ name: "a" }] };
   assert.equal(checkInputs({ addOns: {} }, catalog).length, 1);
   assert.equal(checkInputs({ addOns: { a: {}, z: {} } }, catalog).length, 1);
+});
+
+test("a swap keeps the other stack's committed routes in the check", () => {
+  const both = buildModule({ name: "a", kind: "add-on", manifests: { dotnet: manifest("a", [op("GET", "/api/v1/a", "aList")]), kotlin: manifest("a", [op("GET", "/api/v1/a", "aList"), op("GET", "/api/v1/kt-only", "aKt")]) } });
+  const base = list(both, mod("b", "add-on", [op("GET", "/api/v1/b", "bList")]));
+  const swapped = swapManifest(base, manifest("a", [op("GET", "/api/v1/a", "aList")]), "dotnet");
+  assert.ok(swapped.modules[0].operations.some((o) => o.path === "/api/v1/kt-only"));
+  const clash = swapManifest(base, manifest("b", [op("GET", "/api/v1/b", "bList"), op("GET", "/api/v1/kt-only", "bClash")]), "dotnet");
+  assert.ok(checkList(clash, reserved).some((p) => p.includes("duplicate route")));
+});
+
+test("the same operationId twice in one module", () => {
+  const m = mod("a", "add-on", [op("GET", "/api/v1/a", "dup"), op("GET", "/api/v1/b", "dup")]);
+  assert.ok(checkList(list(m), reserved).some((p) => p.includes("more than once in a")));
+});
+
+test("generate refuses a catalogued add-on without a pin, and a manifest that is not at the pinned version", async () => {
+  const catalog = { modules: [{ name: "a", implementations: { dotnet: { repository: "https://github.com/eolent/eolent-a-dotnet" } } }] };
+  await assert.rejects(generate({ kernel: { version: "1", modules: [] }, addOns: {} }, catalog, async () => "{}"), /no pinned version/);
+  await assert.rejects(generate({ kernel: { version: "1", modules: [] }, addOns: { a: { version: "2.0.0" } } }, catalog, async () => JSON.stringify(manifest("a", []))), /says version 1.0.0/);
 });

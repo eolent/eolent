@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildList, buildModule, manifestPath, renderMarkdown, STACKS } from "./lib.mjs";
+import { buildList, buildModule, checkInputs, manifestPath, renderMarkdown, STACKS } from "./lib.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const readJson = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
@@ -25,6 +25,8 @@ const raw = (repo, tag, path) => `https://raw.githubusercontent.com/eolent/${rep
 
 /** @param {(url: string) => Promise<string>} fetcher */
 export async function generate(inputs, catalog, fetcher = fetchText) {
+  const pins = checkInputs(inputs, catalog);
+  if (pins.length) throw new Error(pins.join("\n"));
   const jobs = [];
   for (const name of inputs.kernel.modules) {
     jobs.push({ name, kind: "kernel", version: inputs.kernel.version, repos: { dotnet: "eolent-dotnet", kotlin: "eolent-kotlin" } });
@@ -43,6 +45,11 @@ export async function generate(inputs, catalog, fetcher = fetchText) {
       const manifests = {};
       for (const [stack, repo] of Object.entries(j.repos)) {
         manifests[stack] = JSON.parse(await fetcher(raw(repo, j.version, manifestPath(stack, j.name, j.kind))));
+      }
+      if (j.kind === "add-on") {
+        for (const [stack, m] of Object.entries(manifests)) {
+          if (m.version !== j.version) throw new Error(`${j.name} (${stack}): the manifest at the pinned tag v${j.version} says version ${m.version}`);
+        }
       }
       return buildModule({ name: j.name, kind: j.kind, manifests });
     }),

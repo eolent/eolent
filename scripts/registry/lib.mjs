@@ -71,18 +71,38 @@ export function buildList(modules, inputs) {
   };
 }
 
-/** A copy of the list with one stack's manifest of a module replaced (an add-on's CI, a kernel release candidate). */
+/**
+ * A copy of the list with one stack's manifest of a module replaced (an add-on's CI, a kernel release candidate):
+ * the swapped stack's committed rows go, the candidate's come in, the other stack's rows stay.
+ */
 export function swapManifest(list, manifest, stack, kind = "add-on") {
   const copy = JSON.parse(JSON.stringify(list));
   const name = manifest.name;
   const fresh = buildModule({ name, kind, manifests: { [stack]: manifest } });
-  const at = copy.modules.findIndex((m) => m.name === name);
-  if (at < 0) copy.modules.push({ ...fresh, swapped: [stack] });
-  else {
-    const old = copy.modules[at];
-    // Keep the other stack's rows out: the swapped module is checked as its candidate declares it.
-    copy.modules[at] = { ...fresh, kind: old.kind, swapped: [...new Set([...(old.swapped ?? []), stack])] };
+  const old = copy.modules.find((m) => m.name === name);
+  if (!old) {
+    copy.modules.push({ ...fresh, swapped: [stack] });
+    return copy;
   }
+  const rows = new Map();
+  for (const o of old.operations) {
+    const rest = o.in.filter((s) => s !== stack);
+    if (rest.length) rows.set(opKey(o), { ...o, in: rest });
+  }
+  for (const o of fresh.operations) {
+    const k = opKey(o);
+    if (rows.has(k)) rows.get(k).in.push(stack);
+    else rows.set(k, o);
+  }
+  const union = (a, b) => [...new Set([...a, ...b])].sort();
+  Object.assign(old, {
+    versions: { ...old.versions, ...fresh.versions },
+    operations: [...rows.values()].sort((x, y) => (x.path + x.method + x.operationId).localeCompare(y.path + y.method + y.operationId)),
+    permissions: union(old.permissions, fresh.permissions),
+    events: union(old.events, fresh.events),
+    errors: union(old.errors, fresh.errors),
+    swapped: [...new Set([...(old.swapped ?? []), stack])],
+  });
   return copy;
 }
 
@@ -132,6 +152,11 @@ export function checkList(list, reserved) {
   global("event", (m) => m.events);
   global("error code", (m) => m.errors);
 
+  for (const m of list.modules) {
+    const ids = m.operations.map((o) => o.operationId);
+    for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) problems.push(`operationId "${id}" is declared more than once in ${m.name}`);
+  }
+
   // 4: .NET against Kotlin
   for (const m of list.modules) {
     if (m.swapped?.length) continue;
@@ -176,7 +201,7 @@ export function renderMarkdown(list) {
     "",
     "Every API operation of the kernel modules and the catalogued add-ons, in one table. **Generated** by `scripts/registry/generate.mjs` from `modules/registry-inputs.json` (the pinned versions below); do not edit it by hand. The same rows, machine-readable, are in [`modules/operations.json`](../modules/operations.json). The plan is [docs/plans/api-path-registry.md](plans/api-path-registry.md).",
     "",
-    `Kernel version: \`${list.inputs.kernel}\`. Add-ons: ${Object.entries(list.inputs.addOns).map(([n, v]) => `${n} \`${v}\``).join(", ")}.`,
+    `Kernel version: \`${list.inputs.kernel}\` (a kernel module's own version is older when it did not change since). Add-ons: ${Object.entries(list.inputs.addOns).map(([n, v]) => `${n} \`${v}\``).join(", ")}.`,
     "",
   ];
   for (const m of list.modules) {
