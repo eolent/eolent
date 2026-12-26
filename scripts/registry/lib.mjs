@@ -28,6 +28,10 @@ const row = (o) => ({
   tenancy: o.tenancy ?? "tenantScoped", // the schema default
 });
 
+// Names are kept with the stacks that declare them, so a swap can replace one stack's names exactly.
+const names = (map) => [...map].map(([name, stacks]) => ({ name, in: stacks })).sort((a, b) => a.name.localeCompare(b.name));
+const nameList = (entries) => entries.map((e) => e.name);
+
 /**
  * One module of the list from its manifests.
  * @param {{name: string, kind: "kernel"|"add-on", manifests: Record<string, object>}} input manifests by stack
@@ -36,9 +40,10 @@ export function buildModule({ name, kind, manifests }) {
   const stacks = STACKS.filter((s) => manifests[s]);
   const versions = Object.fromEntries(stacks.map((s) => [s, manifests[s].version]));
   const ops = new Map();
-  const perm = new Set();
-  const ev = new Set();
-  const err = new Set();
+  const perm = new Map();
+  const ev = new Map();
+  const err = new Map();
+  const note = (map, v, stack) => map.set(v, [...(map.get(v) ?? []), stack]);
   for (const s of stacks) {
     const m = manifests[s];
     if (m.name !== name) throw new Error(`the ${s} manifest of "${name}" names itself "${m.name}"`);
@@ -47,9 +52,9 @@ export function buildModule({ name, kind, manifests }) {
       if (!ops.has(k)) ops.set(k, { ...row(o), in: [] });
       ops.get(k).in.push(s);
     }
-    for (const p of m.permissions ?? []) perm.add(p.name);
-    for (const e of m.events ?? []) if (e.direction === "publishes") ev.add(e.name);
-    for (const e of m.errors ?? []) err.add(e.code);
+    for (const p of m.permissions ?? []) note(perm, p.name, s);
+    for (const e of m.events ?? []) if (e.direction === "publishes") note(ev, e.name, s);
+    for (const e of m.errors ?? []) note(err, e.code, s);
   }
   const byRoute = (a, b) => (a.path + a.method + a.operationId).localeCompare(b.path + b.method + b.operationId);
   return {
@@ -57,9 +62,9 @@ export function buildModule({ name, kind, manifests }) {
     kind,
     versions,
     operations: [...ops.values()].sort(byRoute),
-    permissions: [...perm].sort(),
-    events: [...ev].sort(),
-    errors: [...err].sort(),
+    permissions: names(perm),
+    events: names(ev),
+    errors: names(err),
   };
 }
 
@@ -94,13 +99,21 @@ export function swapManifest(list, manifest, stack, kind = "add-on") {
     if (rows.has(k)) rows.get(k).in.push(stack);
     else rows.set(k, o);
   }
-  const union = (a, b) => [...new Set([...a, ...b])].sort();
+  const merge = (oldNames, freshNames) => {
+    const m = new Map();
+    for (const e of oldNames) {
+      const rest = e.in.filter((x) => x !== stack);
+      if (rest.length) m.set(e.name, rest);
+    }
+    for (const e of freshNames) m.set(e.name, [...(m.get(e.name) ?? []), stack]);
+    return names(m);
+  };
   Object.assign(old, {
     versions: { ...old.versions, ...fresh.versions },
     operations: [...rows.values()].sort((x, y) => (x.path + x.method + x.operationId).localeCompare(y.path + y.method + y.operationId)),
-    permissions: union(old.permissions, fresh.permissions),
-    events: union(old.events, fresh.events),
-    errors: union(old.errors, fresh.errors),
+    permissions: merge(old.permissions, fresh.permissions),
+    events: merge(old.events, fresh.events),
+    errors: merge(old.errors, fresh.errors),
     swapped: [...new Set([...(old.swapped ?? []), stack])],
   });
   return copy;
@@ -148,9 +161,9 @@ export function checkList(list, reserved) {
     }
   };
   global("operationId", (m) => m.operations.map((o) => o.operationId));
-  global("permission", (m) => m.permissions);
-  global("event", (m) => m.events);
-  global("error code", (m) => m.errors);
+  global("permission", (m) => nameList(m.permissions));
+  global("event", (m) => nameList(m.events));
+  global("error code", (m) => nameList(m.errors));
 
   for (const m of list.modules) {
     const ids = m.operations.map((o) => o.operationId);

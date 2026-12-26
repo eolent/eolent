@@ -140,3 +140,11 @@ test("generate refuses a catalogued add-on without a pin, and a manifest that is
   await assert.rejects(generate({ kernel: { version: "1", modules: [] }, addOns: {} }, catalog, async () => "{}"), /no pinned version/);
   await assert.rejects(generate({ kernel: { version: "1", modules: [] }, addOns: { a: { version: "2.0.0" } } }, catalog, async () => JSON.stringify(manifest("a", []))), /says version 1.0.0/);
 });
+
+test("a swap drops a name the swapped stack no longer declares and keeps the other stack's", () => {
+  const m = buildModule({ name: "a", kind: "add-on", manifests: { dotnet: manifest("a", [], { permissions: [{ name: "P.Old" }, { name: "P.Both" }] }), kotlin: manifest("a", [], { permissions: [{ name: "P.Both" }, { name: "P.Kt" }] }) } });
+  const swapped = swapManifest(list(m), manifest("a", [], { permissions: [{ name: "P.Both" }] }), "dotnet");
+  assert.deepEqual(swapped.modules[0].permissions.map((p) => p.name), ["P.Both", "P.Kt"]);
+  const clash = list(swapped.modules[0], mod("b", "add-on", [], { permissions: [{ name: "P.Old" }] }));
+  assert.deepEqual(checkList(clash, reserved), []);
+});

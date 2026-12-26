@@ -23,8 +23,14 @@ for (let i = 0; i < args.length; i++) {
   if (args[i] === "--list") opts.list = args[++i];
   else if (args[i] === "--reserved") opts.reserved = args[++i];
   else if (args[i] === "--manifest") opts.swaps.push({ file: args[++i], stack: null, kernel: false });
-  else if (args[i] === "--stack") opts.swaps.at(-1).stack = args[++i];
-  else if (args[i] === "--kernel") opts.swaps.at(-1).kernel = true;
+  else if (args[i] === "--stack" || args[i] === "--kernel") {
+    if (!opts.swaps.length) {
+      console.error(`${args[i]} comes after the --manifest it belongs to`);
+      process.exit(2);
+    }
+    if (args[i] === "--stack") opts.swaps.at(-1).stack = args[++i];
+    else opts.swaps.at(-1).kernel = true;
+  }
   else {
     console.error(`unknown argument ${args[i]}`);
     process.exit(2);

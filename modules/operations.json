@@ -45,12 +45,36 @@
         }
       ],
       "permissions": [
-        "Audit.AuditLogs",
-        "Audit.AuditLogs.Read"
+        {
+          "name": "Audit.AuditLogs",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Audit.AuditLogs.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "events": [
-        "audit.entry.recorded",
-        "audit.host-entry.recorded"
+        {
+          "name": "audit.entry.recorded",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "audit.host-entry.recorded",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "errors": []
     },
@@ -64,14 +88,50 @@
       "operations": [],
       "permissions": [],
       "events": [
-        "files.file.added",
-        "files.file.removed"
+        {
+          "name": "files.file.added",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "files.file.removed",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "errors": [
-        "Files.Upload.ContentMismatch",
-        "Files.Upload.Empty",
-        "Files.Upload.Rejected",
-        "Files.Upload.TypeNotAllowed"
+        {
+          "name": "Files.Upload.ContentMismatch",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Files.Upload.Empty",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Files.Upload.Rejected",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Files.Upload.TypeNotAllowed",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ]
     },
     {
@@ -524,61 +584,367 @@
         }
       ],
       "permissions": [
-        "Identity.Departments",
-        "Identity.Departments.Create",
-        "Identity.Departments.Read",
-        "Identity.Departments.Update",
-        "Identity.GroupMapping",
-        "Identity.GroupMapping.Read",
-        "Identity.HostOperators",
-        "Identity.HostOperators.Manage",
-        "Identity.HostRoles",
-        "Identity.HostRoles.Manage",
-        "Identity.People.Read",
-        "Identity.Roles",
-        "Identity.Roles.Create",
-        "Identity.Roles.Delete",
-        "Identity.Roles.Grant",
-        "Identity.Roles.Read",
-        "Identity.Roles.Update",
-        "Identity.TenantAdministrators",
-        "Identity.TenantAdministrators.Invite",
-        "Identity.Users",
-        "Identity.Users.AssignRoles",
-        "Identity.Users.Disable",
-        "Identity.Users.Invite",
-        "Identity.Users.Read",
-        "Identity.Users.ResetSignIn",
-        "Identity.Users.ResetSignIn.NewAddress",
-        "Identity.Users.Update"
+        {
+          "name": "Identity.Departments",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Departments.Create",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Departments.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Departments.Update",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.GroupMapping",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.GroupMapping.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.HostOperators",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.HostOperators.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.HostRoles",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.HostRoles.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.People.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Roles",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Roles.Create",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Roles.Delete",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Roles.Grant",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Roles.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Roles.Update",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.TenantAdministrators",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.TenantAdministrators.Invite",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Users",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Users.AssignRoles",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Users.Disable",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Users.Invite",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Users.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Users.ResetSignIn",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Users.ResetSignIn.NewAddress",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Users.Update",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "events": [
-        "identity.role.assigned",
-        "identity.role.created",
-        "identity.role.deleted",
-        "identity.role.grants-changed",
-        "identity.role.unassigned",
-        "identity.user.activated",
-        "identity.user.disabled",
-        "identity.user.enabled",
-        "identity.user.invited",
-        "identity.user.moved",
-        "identity.user.sign-in-reset"
+        {
+          "name": "identity.role.assigned",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "identity.role.created",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "identity.role.deleted",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "identity.role.grants-changed",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "identity.role.unassigned",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "identity.user.activated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "identity.user.disabled",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "identity.user.enabled",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "identity.user.invited",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "identity.user.moved",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "identity.user.sign-in-reset",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "errors": [
-        "Identity.Departments.NameTaken",
-        "Identity.HostOperators.AlreadyExists",
-        "Identity.HostRoles.InUse",
-        "Identity.HostRoles.LastAdministrator",
-        "Identity.HostRoles.NameTaken",
-        "Identity.HostRoles.SystemRole",
-        "Identity.Roles.InUse",
-        "Identity.Roles.LastAdministrator",
-        "Identity.Roles.NameTaken",
-        "Identity.Roles.SystemRole",
-        "Identity.Users.EmailTaken",
-        "Identity.Users.ResetDisabled",
-        "Identity.Users.ResetSelf"
+        {
+          "name": "Identity.Departments.NameTaken",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.HostOperators.AlreadyExists",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.HostRoles.InUse",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.HostRoles.LastAdministrator",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.HostRoles.NameTaken",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.HostRoles.SystemRole",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Roles.InUse",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Roles.LastAdministrator",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Roles.NameTaken",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Roles.SystemRole",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Users.EmailTaken",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Users.ResetDisabled",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Identity.Users.ResetSelf",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ]
     },
     {
@@ -756,26 +1122,120 @@
         }
       ],
       "permissions": [
-        "Jobs.Calendars",
-        "Jobs.Calendars.Manage",
-        "Jobs.HostRuns",
-        "Jobs.HostRuns.Prune",
-        "Jobs.HostRuns.Read",
-        "Jobs.HostSchedules",
-        "Jobs.HostSchedules.Manage",
-        "Jobs.HostSoftDelete",
-        "Jobs.HostSoftDelete.Purge",
-        "Jobs.Runs",
-        "Jobs.Runs.Read",
-        "Jobs.Schedules",
-        "Jobs.Schedules.Manage"
+        {
+          "name": "Jobs.Calendars",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Jobs.Calendars.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Jobs.HostRuns",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Jobs.HostRuns.Prune",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Jobs.HostRuns.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Jobs.HostSchedules",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Jobs.HostSchedules.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Jobs.HostSoftDelete",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Jobs.HostSoftDelete.Purge",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Jobs.Runs",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Jobs.Runs.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Jobs.Schedules",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Jobs.Schedules.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "events": [
-        "jobs.host-run.failed",
-        "jobs.run.failed"
+        {
+          "name": "jobs.host-run.failed",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "jobs.run.failed",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "errors": [
-        "Jobs.Runs.AlreadyRunning"
+        {
+          "name": "Jobs.Runs.AlreadyRunning",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ]
     },
     {
@@ -811,14 +1271,50 @@
       },
       "operations": [],
       "permissions": [
-        "Mail.HostMessages",
-        "Mail.HostMessages.Prune"
+        {
+          "name": "Mail.HostMessages",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Mail.HostMessages.Prune",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "events": [
-        "mail.host-message.failed",
-        "mail.host-message.sent",
-        "mail.message.failed",
-        "mail.message.sent"
+        {
+          "name": "mail.host-message.failed",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "mail.host-message.sent",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "mail.message.failed",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "mail.message.sent",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "errors": []
     },
@@ -920,12 +1416,48 @@
         }
       ],
       "permissions": [
-        "Settings.HostSettings",
-        "Settings.HostSettings.Manage",
-        "Settings.HostSettings.Read",
-        "Settings.Settings",
-        "Settings.Settings.Manage",
-        "Settings.Settings.Read"
+        {
+          "name": "Settings.HostSettings",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Settings.HostSettings.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Settings.HostSettings.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Settings.Settings",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Settings.Settings.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Settings.Settings.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "events": [],
       "errors": []
@@ -1006,21 +1538,87 @@
         }
       ],
       "permissions": [
-        "Tenants.Tenants",
-        "Tenants.Tenants.Create",
-        "Tenants.Tenants.Read",
-        "Tenants.Tenants.Suspend",
-        "Tenants.Tenants.Switch",
-        "Tenants.Tenants.Update"
+        {
+          "name": "Tenants.Tenants",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Tenants.Tenants.Create",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Tenants.Tenants.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Tenants.Tenants.Suspend",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Tenants.Tenants.Switch",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Tenants.Tenants.Update",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "events": [
-        "tenants.tenant.created",
-        "tenants.tenant.reactivated",
-        "tenants.tenant.suspended",
-        "tenants.tenant.updated"
+        {
+          "name": "tenants.tenant.created",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "tenants.tenant.reactivated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "tenants.tenant.suspended",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "tenants.tenant.updated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "errors": [
-        "Tenants.Tenants.SlugTaken"
+        {
+          "name": "Tenants.Tenants.SlugTaken",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ]
     },
     {
@@ -1187,16 +1785,62 @@
         }
       ],
       "permissions": [
-        "Webhooks.HostDeliveries",
-        "Webhooks.HostDeliveries.Prune",
-        "Webhooks.HostSubscriptions",
-        "Webhooks.HostSubscriptions.Manage",
-        "Webhooks.Subscriptions",
-        "Webhooks.Subscriptions.Manage"
+        {
+          "name": "Webhooks.HostDeliveries",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Webhooks.HostDeliveries.Prune",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Webhooks.HostSubscriptions",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Webhooks.HostSubscriptions.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Webhooks.Subscriptions",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Webhooks.Subscriptions.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "events": [
-        "webhooks.host-subscription.paused",
-        "webhooks.subscription.paused"
+        {
+          "name": "webhooks.host-subscription.paused",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "webhooks.subscription.paused",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "errors": []
     },
@@ -1573,42 +2217,246 @@
         }
       ],
       "permissions": [
-        "Parties.Companies",
-        "Parties.Companies.Create",
-        "Parties.Companies.Deactivate",
-        "Parties.Companies.Read",
-        "Parties.Companies.Update",
-        "Parties.Erase",
-        "Parties.Memberships",
-        "Parties.Memberships.Create",
-        "Parties.Memberships.End",
-        "Parties.Memberships.Read",
-        "Parties.Memberships.Update",
-        "Parties.Migration",
-        "Parties.Migration.Resolve",
-        "Parties.People",
-        "Parties.People.ConfirmDistinct",
-        "Parties.People.Create",
-        "Parties.People.Deactivate",
-        "Parties.People.Read",
-        "Parties.People.Update",
-        "Parties.RelationshipNames",
-        "Parties.RelationshipNames.Manage"
+        {
+          "name": "Parties.Companies",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Companies.Create",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Companies.Deactivate",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Companies.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Companies.Update",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Erase",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Memberships",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Memberships.Create",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Memberships.End",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Memberships.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Memberships.Update",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Migration",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.Migration.Resolve",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.People",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.People.ConfirmDistinct",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.People.Create",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.People.Deactivate",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.People.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.People.Update",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.RelationshipNames",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Parties.RelationshipNames.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "events": [
-        "parties.company.created",
-        "parties.company.deactivated",
-        "parties.company.erased",
-        "parties.company.reactivated",
-        "parties.company.updated",
-        "parties.membership.created",
-        "parties.membership.ended",
-        "parties.membership.updated",
-        "parties.person.created",
-        "parties.person.deactivated",
-        "parties.person.erased",
-        "parties.person.reactivated",
-        "parties.person.updated"
+        {
+          "name": "parties.company.created",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.company.deactivated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.company.erased",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.company.reactivated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.company.updated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.membership.created",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.membership.ended",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.membership.updated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.person.created",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.person.deactivated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.person.erased",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.person.reactivated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "parties.person.updated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "errors": []
     },
@@ -2293,28 +3141,148 @@
         }
       ],
       "permissions": [
-        "Invoicing.Catalog",
-        "Invoicing.Catalog.Manage",
-        "Invoicing.Catalog.Read",
-        "Invoicing.Invoices",
-        "Invoicing.Invoices.Confirm",
-        "Invoicing.Invoices.Create",
-        "Invoicing.Invoices.Delete",
-        "Invoicing.Invoices.Read",
-        "Invoicing.Invoices.Update",
-        "Invoicing.Migration",
-        "Invoicing.Migration.Resolve",
-        "Invoicing.Sellers",
-        "Invoicing.Sellers.Manage"
+        {
+          "name": "Invoicing.Catalog",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Catalog.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Catalog.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Invoices",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Invoices.Confirm",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Invoices.Create",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Invoices.Delete",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Invoices.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Invoices.Update",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Migration",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Migration.Resolve",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Sellers",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Invoicing.Sellers.Manage",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "events": [
-        "invoicing.invoice.confirmed",
-        "invoicing.invoice.created",
-        "invoicing.invoice.deleted",
-        "invoicing.invoice.payment-state-changed",
-        "invoicing.invoice.updated",
-        "invoicing.seller.deactivated",
-        "invoicing.seller.reactivated"
+        {
+          "name": "invoicing.invoice.confirmed",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "invoicing.invoice.created",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "invoicing.invoice.deleted",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "invoicing.invoice.payment-state-changed",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "invoicing.invoice.updated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "invoicing.seller.deactivated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "invoicing.seller.reactivated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "errors": []
     },
@@ -2350,10 +3318,34 @@
         }
       ],
       "permissions": [
-        "Rates.Jobs",
-        "Rates.Jobs.Run",
-        "Rates.Rates",
-        "Rates.Rates.Read"
+        {
+          "name": "Rates.Jobs",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Rates.Jobs.Run",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Rates.Rates",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "Rates.Rates.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "events": [],
       "errors": []
@@ -2401,14 +3393,50 @@
         }
       ],
       "permissions": [
-        "PartyChecks.Checks",
-        "PartyChecks.Checks.Read",
-        "PartyChecks.Checks.Run",
-        "PartyChecks.Jobs",
-        "PartyChecks.Jobs.Run"
+        {
+          "name": "PartyChecks.Checks",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "PartyChecks.Checks.Read",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "PartyChecks.Checks.Run",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "PartyChecks.Jobs",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        },
+        {
+          "name": "PartyChecks.Jobs.Run",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "events": [
-        "party-checks.check.invalidated"
+        {
+          "name": "party-checks.check.invalidated",
+          "in": [
+            "dotnet",
+            "kotlin"
+          ]
+        }
       ],
       "errors": []
     },
@@ -2521,35 +3549,160 @@
         }
       ],
       "permissions": [
-        "Approvals.Delegations",
-        "Approvals.Delegations.Manage",
-        "Approvals.Flows",
-        "Approvals.Flows.Read",
-        "Approvals.Reminders",
-        "Approvals.Reminders.Run",
-        "Approvals.Requests",
-        "Approvals.Requests.Read",
-        "Approvals.Requests.Submit"
+        {
+          "name": "Approvals.Delegations",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Delegations.Manage",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Flows",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Flows.Read",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Reminders",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Reminders.Run",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Requests",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Requests.Read",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Requests.Submit",
+          "in": [
+            "dotnet"
+          ]
+        }
       ],
       "events": [
-        "approvals.request.approved",
-        "approvals.request.cancelled",
-        "approvals.request.rejected",
-        "approvals.request.submitted",
-        "approvals.request.withdrawn",
-        "approvals.step.decided",
-        "approvals.step.escalated"
+        {
+          "name": "approvals.request.approved",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "approvals.request.cancelled",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "approvals.request.rejected",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "approvals.request.submitted",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "approvals.request.withdrawn",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "approvals.step.decided",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "approvals.step.escalated",
+          "in": [
+            "dotnet"
+          ]
+        }
       ],
       "errors": [
-        "Approvals.AgentsCannotDecide",
-        "Approvals.Delegations.Invalid",
-        "Approvals.Flows.Unknown",
-        "Approvals.Requests.AlreadyDecided",
-        "Approvals.Requests.AlreadyPending",
-        "Approvals.Requests.NoApprover",
-        "Approvals.Requests.NotPending",
-        "Approvals.Requests.OwnRequest",
-        "Approvals.Requests.StepChanged"
+        {
+          "name": "Approvals.AgentsCannotDecide",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Delegations.Invalid",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Flows.Unknown",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Requests.AlreadyDecided",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Requests.AlreadyPending",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Requests.NoApprover",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Requests.NotPending",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Requests.OwnRequest",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Approvals.Requests.StepChanged",
+          "in": [
+            "dotnet"
+          ]
+        }
       ]
     },
     {
@@ -2631,18 +3784,68 @@
         }
       ],
       "permissions": [
-        "Payments.Payments",
-        "Payments.Payments.Read",
-        "Payments.Payments.Record",
-        "Payments.Payments.Refund",
-        "Payments.Payments.Reverse"
+        {
+          "name": "Payments.Payments",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Payments.Payments.Read",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Payments.Payments.Record",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Payments.Payments.Refund",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Payments.Payments.Reverse",
+          "in": [
+            "dotnet"
+          ]
+        }
       ],
       "events": [
-        "payments.invoice.balance-changed",
-        "payments.invoice.paid",
-        "payments.payment.received",
-        "payments.payment.refunded",
-        "payments.payment.reversed"
+        {
+          "name": "payments.invoice.balance-changed",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "payments.invoice.paid",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "payments.payment.received",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "payments.payment.refunded",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "payments.payment.reversed",
+          "in": [
+            "dotnet"
+          ]
+        }
       ],
       "errors": []
     },
@@ -3445,120 +4648,670 @@
         }
       ],
       "permissions": [
-        "Crm.Activities",
-        "Crm.Activities.Create",
-        "Crm.Activities.Delete",
-        "Crm.Activities.Read",
-        "Crm.Activities.Update",
-        "Crm.Consent",
-        "Crm.Consent.Manage",
-        "Crm.Consent.Read",
-        "Crm.Email",
-        "Crm.Email.Read",
-        "Crm.Email.Send",
-        "Crm.Email.Templates",
-        "Crm.Email.Templates.Manage",
-        "Crm.Erase",
-        "Crm.Leads",
-        "Crm.Leads.Capture",
-        "Crm.Leads.Convert",
-        "Crm.Leads.Create",
-        "Crm.Leads.Import",
-        "Crm.Leads.Merge",
-        "Crm.Leads.Read",
-        "Crm.Leads.Update",
-        "Crm.Mail",
-        "Crm.Mail.MoveBodies",
-        "Crm.Mail.Retention",
-        "Crm.Mail.Retention.Run",
-        "Crm.Mailboxes",
-        "Crm.Mailboxes.Manage",
-        "Crm.Mailboxes.Poll",
-        "Crm.Nurture",
-        "Crm.Nurture.Send",
-        "Crm.Nurture.Send.Run",
-        "Crm.Opportunities",
-        "Crm.Opportunities.Create",
-        "Crm.Opportunities.Read",
-        "Crm.Opportunities.Reopen",
-        "Crm.Opportunities.Update",
-        "Crm.Options",
-        "Crm.Options.Manage",
-        "Crm.Pipelines",
-        "Crm.Pipelines.Manage",
-        "Crm.Profiles",
-        "Crm.Profiles.Read",
-        "Crm.Profiles.Update",
-        "Crm.Reminders",
-        "Crm.Reminders.Run",
-        "Crm.Reports",
-        "Crm.Reports.Read",
-        "Crm.Rules",
-        "Crm.Rules.Manage",
-        "Crm.Scores",
-        "Crm.Scores.Expire",
-        "Crm.Scores.Expire.Run",
-        "Crm.Signals",
-        "Crm.Signals.Read",
-        "Crm.Signals.Record"
+        {
+          "name": "Crm.Activities",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Activities.Create",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Activities.Delete",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Activities.Read",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Activities.Update",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Consent",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Consent.Manage",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Consent.Read",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Email",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Email.Read",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Email.Send",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Email.Templates",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Email.Templates.Manage",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Erase",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads.Capture",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads.Convert",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads.Create",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads.Import",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads.Merge",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads.Read",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads.Update",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Mail",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Mail.MoveBodies",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Mail.Retention",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Mail.Retention.Run",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Mailboxes",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Mailboxes.Manage",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Mailboxes.Poll",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Nurture",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Nurture.Send",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Nurture.Send.Run",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Opportunities",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Opportunities.Create",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Opportunities.Read",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Opportunities.Reopen",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Opportunities.Update",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Options",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Options.Manage",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Pipelines",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Pipelines.Manage",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Profiles",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Profiles.Read",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Profiles.Update",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Reminders",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Reminders.Run",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Reports",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Reports.Read",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Rules",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Rules.Manage",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Scores",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Scores.Expire",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Scores.Expire.Run",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Signals",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Signals.Read",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Signals.Record",
+          "in": [
+            "dotnet"
+          ]
+        }
       ],
       "events": [
-        "crm.activity.created",
-        "crm.activity.deleted",
-        "crm.activity.updated",
-        "crm.email.received",
-        "crm.email.sent",
-        "crm.lead.assigned",
-        "crm.lead.converted",
-        "crm.lead.created",
-        "crm.lead.erased",
-        "crm.lead.merged",
-        "crm.lead.status-changed",
-        "crm.lead.updated",
-        "crm.mailbox.failed",
-        "crm.opportunity.created",
-        "crm.opportunity.erased",
-        "crm.opportunity.stage-changed",
-        "crm.opportunity.updated",
-        "crm.party.erased",
-        "crm.profile.owner-changed",
-        "crm.profile.stage-changed",
-        "crm.signal.recorded"
+        {
+          "name": "crm.activity.created",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.activity.deleted",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.activity.updated",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.email.received",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.email.sent",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.lead.assigned",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.lead.converted",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.lead.created",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.lead.erased",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.lead.merged",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.lead.status-changed",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.lead.updated",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.mailbox.failed",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.opportunity.created",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.opportunity.erased",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.opportunity.stage-changed",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.opportunity.updated",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.party.erased",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.profile.owner-changed",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.profile.stage-changed",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "crm.signal.recorded",
+          "in": [
+            "dotnet"
+          ]
+        }
       ],
       "errors": [
-        "Crm.Activities.DeleteForbidden",
-        "Crm.Activities.EmailLocked",
-        "Crm.Activities.ModuleEntryLocked",
-        "Crm.Activities.NotATask",
-        "Crm.Activities.RecordInvalid",
-        "Crm.Capture.Processing",
-        "Crm.Contacts.Erased",
-        "Crm.Email.FieldInvalid",
-        "Crm.Email.NotPending",
-        "Crm.Email.RecipientNoAddress",
-        "Crm.Email.TemplateNameTaken",
-        "Crm.Email.Unavailable",
-        "Crm.Leads.Duplicate",
-        "Crm.Leads.Erased",
-        "Crm.Leads.Final",
-        "Crm.Leads.StatusInvalid",
-        "Crm.Mail.Processing",
-        "Crm.Opportunities.Closed",
-        "Crm.Opportunities.PartyInvalid",
-        "Crm.Opportunities.ReopenForbidden",
-        "Crm.Opportunities.StageInvalid",
-        "Crm.Options.CodeTaken",
-        "Crm.Options.Unknown",
-        "Crm.Owner.Invalid",
-        "Crm.Pipelines.Kinds",
-        "Crm.Pipelines.NameTaken",
-        "Crm.Profiles.Erased",
-        "Crm.Request.Conflict",
-        "Crm.Rules.NameTaken",
-        "Crm.Signals.UnknownSubject",
-        "Crm.Stages.InUse",
-        "Crm.Stages.NameTaken",
-        "Crm.Tags.Limit"
+        {
+          "name": "Crm.Activities.DeleteForbidden",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Activities.EmailLocked",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Activities.ModuleEntryLocked",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Activities.NotATask",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Activities.RecordInvalid",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Capture.Processing",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Contacts.Erased",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Email.FieldInvalid",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Email.NotPending",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Email.RecipientNoAddress",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Email.TemplateNameTaken",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Email.Unavailable",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads.Duplicate",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads.Erased",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads.Final",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Leads.StatusInvalid",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Mail.Processing",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Opportunities.Closed",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Opportunities.PartyInvalid",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Opportunities.ReopenForbidden",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Opportunities.StageInvalid",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Options.CodeTaken",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Options.Unknown",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Owner.Invalid",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Pipelines.Kinds",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Pipelines.NameTaken",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Profiles.Erased",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Request.Conflict",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Rules.NameTaken",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Signals.UnknownSubject",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Stages.InUse",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Stages.NameTaken",
+          "in": [
+            "dotnet"
+          ]
+        },
+        {
+          "name": "Crm.Tags.Limit",
+          "in": [
+            "dotnet"
+          ]
+        }
       ]
     }
   ]
