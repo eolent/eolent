@@ -189,6 +189,30 @@
           "module": "crmModule"
         }
       }
+    },
+    {
+      "name": "fiscal-cz",
+      "displayName": "Fiscal CZ (EET 2.0)",
+      "summary": "Report Czech contact payments to the tax authority (EET 2.0): decides which payments are registered sales, keeps them in an outbox, sends each with retries until the authority answers, and shows what was acknowledged, rejected or overdue. A sidecar with its own database, fed by payment events.",
+      "keywords": ["EET", "EET 2.0", "fiscal", "cash register", "registration of sales", "tax authority", "Czech Republic", "receipts", "POK", "contact payments"],
+      "contract": { "prd": "docs/prd/fiscal-cz.md" },
+      "licence": "Apache-2.0",
+      "settings": ["FiscalCz.Payments.BaseAddress", "FiscalCz.Payments.ApiToken"],
+      "implementations": {
+        "dotnet": {
+          "repository": "https://github.com/eolent/eolent-fiscal-cz-dotnet",
+          "package": "Eolent.FiscalCz",
+          "kernel": ">=0.2.0-alpha.14 <0.3.0",
+          "module": "Eolent.FiscalCz.Api.FiscalCzModule",
+          "endpoints": "MapEolentFiscalCz"
+        },
+        "react": {
+          "repository": "https://github.com/eolent/eolent-fiscal-cz-react",
+          "package": "@eolent/fiscal-cz",
+          "kernel": ">=0.2.0-alpha.7 <0.3.0",
+          "module": "fiscalCzModule"
+        }
+      }
     }
   ]
 }
