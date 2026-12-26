@@ -28,6 +28,7 @@ A release is a version tag of a repository (`eolent`, `eolent-dotnet`, `eolent-r
 - [ ] The conformance suite passes against the release on every database the release claims to support. The result is attached to the release notes.
 - [ ] The examples in `spec/examples/` validate, and `npm run validate` passes in `eolent`.
 - [ ] No pull request that changes the specification is open and unmerged for this release.
+- [ ] **The API path registry is green for the versions being released.** `modules/registry-inputs.json` pins the versions being released (the pull request that moved the pins is merged), and `npm run check:registry` passes in `eolent` ([plan](plans/api-path-registry.md)). The kernel's release pull request runs the same check with its candidate manifests.
 
 ## 4. Security and supply chain
 

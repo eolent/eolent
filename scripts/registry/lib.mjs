@@ -232,3 +232,22 @@ export function renderMarkdown(list) {
   }
   return out.join("\n");
 }
+
+const between = (md, tag) => {
+  const m = new RegExp(`<!-- ${tag}:start -->([\\s\\S]*?)<!-- ${tag}:end -->`).exec(md);
+  return m ? [...m[1].matchAll(/^\| `([^`]+)` \| `?([^`|]+?)`? \|$/gm)].map((r) => [r[1], r[2].trim()]) : null;
+};
+
+/** The spec's copy of the reserved names (spec/api-conventions.md, section 2a) equals modules/reserved-names.json. */
+export function checkSpecCopy(markdown, reserved) {
+  const problems = [];
+  const same = (tag, got, want) => {
+    if (!got) return problems.push(`spec/api-conventions.md: the "${tag}" table is missing`);
+    const a = got.map((r) => r.join(" ")).sort().join("\n");
+    const b = want.map((r) => r.join(" ")).sort().join("\n");
+    if (a !== b) problems.push(`spec/api-conventions.md: the "${tag}" table differs from modules/reserved-names.json`);
+  };
+  same("reserved-names", between(markdown, "reserved-names"), reserved.reserved.map((r) => [r.name, r.module]));
+  same("existing-names", between(markdown, "existing-names"), (reserved.existing ?? []).map((r) => [r.module, r.name]));
+  return problems;
+}

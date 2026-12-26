@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildList, buildModule, checkInputs, checkList, manifestPath, normalizePath, renderMarkdown, swapManifest } from "./lib.mjs";
+import { buildList, buildModule, checkInputs, checkList, checkSpecCopy, manifestPath, normalizePath, renderMarkdown, swapManifest } from "./lib.mjs";
 import { generate } from "./generate.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -151,4 +151,13 @@ test("a swap drops a name the swapped stack no longer declares and keeps the oth
 
 test("one manifest declaring an operation twice is rejected", () => {
   assert.throws(() => buildModule({ name: "a", kind: "add-on", manifests: { dotnet: manifest("a", [op("GET", "/api/v1/a/{x}", "aGet"), op("GET", "/api/v1/a/{y}", "aGet")]) } }), /twice/);
+});
+
+test("the spec's copy of the reserved names equals the data", () => {
+  const spec = readFileSync(join(root, "spec/api-conventions.md"), "utf8");
+  const data = json("modules/reserved-names.json");
+  assert.deepEqual(checkSpecCopy(spec, data), []);
+  const drift = { ...data, reserved: [...data.reserved, { name: "extra", module: "identity" }] };
+  assert.equal(checkSpecCopy(spec, drift).length, 1);
+  assert.equal(checkSpecCopy("no tables", data).length, 2);
 });

@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkInputs, checkList, swapManifest } from "./lib.mjs";
+import { checkInputs, checkList, checkSpecCopy, swapManifest } from "./lib.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -49,6 +49,7 @@ for (const s of opts.swaps) {
 
 const problems = checkList(list, reserved);
 if (opts.list === join(root, "modules/operations.json")) {
+  problems.push(...checkSpecCopy(readFileSync(join(root, "spec/api-conventions.md"), "utf8"), reserved));
   problems.push(...checkInputs(await load(join(root, "modules/registry-inputs.json")), await load(join(root, "modules/catalog.json"))));
 }
 if (problems.length) {
