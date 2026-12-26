@@ -29,6 +29,8 @@ Each module already writes down what it declares in its manifest (`module.json`:
 4. an operation that one implementation declares and another does not (.NET against Kotlin);
 5. a module that declares a path in a name the kernel reserves (section 3, decision 3). The reserved names are data of the check (`modules/reserved-names.json`, added in R1, so the check can enforce them from the first day); R2 writes them into the spec.
 
+**What a draft module changes.** A draft is outside the pinned inputs, so it is not part of the committed list, the nightly run, other modules' pull requests or any release check. It is checked only in two places: the pull request that adds or changes it (its manifest swapped into the list, as an add-on's CI does) and the hub's catalog pull request that adds it. Decision 5 says the same.
+
 **There is no waiver and no exception list for a clash.** Items 1 to 4 fail on any clash, old or new. The only clash that existed, the people lookup, is renamed before R1 (section 5), so the first run is clean; if it is not, the clash is fixed by a rename in the module that owns the newer path before R1 merges. Grandfathering applies only to item 5 (see decision 3).
 
 **The check runs where the damage would be done**, not only in the hub:
