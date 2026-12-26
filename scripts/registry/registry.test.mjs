@@ -161,3 +161,22 @@ test("the spec's copy of the reserved names equals the data", () => {
   assert.equal(checkSpecCopy(spec, drift).length, 1);
   assert.equal(checkSpecCopy("no tables", data).length, 2);
 });
+
+test("check-repo finds the manifests of each stack's layout and nothing else", async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { findManifests } = await import("./check-repo.mjs");
+  const d = mkdtempSync(join(tmpdir(), "reg-"));
+  const put = (p) => {
+    mkdirSync(join(d, dirname(p)), { recursive: true });
+    writeFileSync(join(d, p), "{}");
+  };
+  put("src/Eolent.Parties/Eolent.Parties.Api/module.json");
+  put("tests/Eolent.Parties.Tests/module.json");
+  put("src/Eolent.Parties/Eolent.Parties.Api/bin/module.json");
+  put("parties/eolent-parties-api/src/main/resources/META-INF/eolent/modules/parties/module.json");
+  put("parties/eolent-parties-api/src/test/resources/dotnet/module.json");
+  put("modules/jobs/eolent-jobs-api/src/main/resources/META-INF/eolent/modules/jobs/module.json");
+  assert.equal(findManifests(d, "dotnet").length, 1);
+  assert.equal(findManifests(d, "kotlin").length, 2);
+});
