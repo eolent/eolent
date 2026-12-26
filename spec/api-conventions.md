@@ -29,6 +29,56 @@ An operation path (method and path) MUST also be unique across all modules of a 
 
 The module part of an `operationId` is the manifest module name in `camelCase`: dots and hyphens are removed and the following letter is capitalised, and the first letter is lowercase (`identity` stays `identity`, `user-admin` becomes `userAdmin`, `billing.invoices` becomes `billingInvoices`). The resource and action parts are `PascalCase`, so the result is `<module><Resource><Action>`. Tags use the module name exactly as in the manifest. The conversion is not injective (for example `user-admin` and `user.admin` both give `userAdmin`), so two modules whose names convert to the same prefix MUST NOT be installed in the same application, and the uniqueness check in section 9 detects a collision.
 
+## 2a. Uniqueness across modules and reserved names
+
+Everything below is global to a host, because the modules of a host share one API. The registry check (`scripts/registry/check.mjs` in the hub, run on the kernel's and every add-on's pull requests; [docs/api-paths.md](../docs/api-paths.md) is the generated list of all operations) fails on:
+
+- the same method and path in two modules, after path parameters are normalised (`/people/{personId}` and `/people/{id}` are one route);
+- a static segment that shadows a parameter of another module (`/users/lookup` next to `/users/{userId}`);
+- the same `operationId`, permission name, published event name or error code in two modules;
+- an operation that one implementation of a module declares and another does not;
+- a path under a reserved name that the module does not own.
+
+**Reserved names.** The kernel reserves the first path segment, after `/api/v1/`, of each of its own resources and helper endpoints. A module other than the owner MUST NOT declare a path under one, with the exceptions listed after the table (paths that shipped before the rule). The table is a copy of [`modules/reserved-names.json`](../modules/reserved-names.json), which is the source of truth; the registry check fails when the two differ.
+
+<!-- reserved-names:start -->
+| Name | Owner |
+|---|---|
+| `audit-logs` | audit |
+| `departments` | identity |
+| `files` | files |
+| `group-mapping` | identity |
+| `holidays` | jobs |
+| `host` | identity |
+| `host-job-runs` | jobs |
+| `host-jobs` | jobs |
+| `host-settings` | settings |
+| `host-webhook-deliveries` | webhooks |
+| `host-webhook-subscriptions` | webhooks |
+| `job-runs` | jobs |
+| `jobs` | jobs |
+| `localization` | localization |
+| `me` | identity |
+| `permissions` | identity |
+| `roles` | identity |
+| `settings` | settings |
+| `tenants` | tenants |
+| `user-lookup` | identity |
+| `users` | identity |
+| `webhook-deliveries` | webhooks |
+| `webhook-subscriptions` | webhooks |
+<!-- reserved-names:end -->
+
+Existing exceptions, where a module declares a path under a name another module owns:
+
+<!-- existing-names:start -->
+| Module | Name |
+|---|---|
+| `identity` | `tenants` |
+<!-- existing-names:end -->
+
+A new module takes its own resource names, which are not on the list; a name the kernel adds later is added to the list in the same change, and the check then reports any module that already uses it.
+
 ## 3. Standard operations
 
 For a resource `users` in module `identity`:
