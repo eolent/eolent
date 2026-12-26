@@ -198,7 +198,7 @@ describe("everyone role: the permissions", { skip: skipPermissions }, () => {
     const { permissions, fromRoles, administrator } = await limitedUser();
     if (administrator || fromRoles.has(PEOPLE)) return t.skip(`tenantALimited holds ${PEOPLE} through a role of its own, so it cannot be shown to come from the Everyone role`);
     assert.ok(permissions.includes(PEOPLE), `the access endpoint of a user with no role must list ${PEOPLE}: ${JSON.stringify(permissions)}`);
-    const res = await request(cfg, { path: "/api/v1/people?limit=1", principal: "tenantALimited" });
+    const res = await request(cfg, { path: "/api/v1/user-lookup?limit=1", principal: "tenantALimited" });
     assert.equal(res.status, 200, `the operation that needs ${PEOPLE}: ${res.status} ${res.text.slice(0, 200)}`);
   });
 
@@ -213,7 +213,7 @@ describe("everyone role: the permissions", { skip: skipPermissions }, () => {
 
   // Case 2.
   test("a disabled user holds none of the Everyone permissions", { skip: needs(cfg, "pl.disabledMember") }, async () => {
-    const res = await request(cfg, { path: "/api/v1/people?limit=1", principal: "pl.disabledMember" });
+    const res = await request(cfg, { path: "/api/v1/user-lookup?limit=1", principal: "pl.disabledMember" });
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
   });
 
