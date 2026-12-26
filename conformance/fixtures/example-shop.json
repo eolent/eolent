@@ -36,7 +36,7 @@
     },
     "source": { "tokenEnv": "EOLENT_TOKEN_EXTERNAL", "subject": "conformance-external-member", "resource": "widgets", "verb": "create", "permission": "Widgets.Widgets.Create" },
     "reportPrincipal": "host",
-    "everyonePath": "/api/v1/people"
+    "everyonePath": "/api/v1/user-lookup"
   },
   "jobs": {
     "succeeds": "Conformance.Jobs.Touch",
