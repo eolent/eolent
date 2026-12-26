@@ -148,3 +148,7 @@ test("a swap drops a name the swapped stack no longer declares and keeps the oth
   const clash = list(swapped.modules[0], mod("b", "add-on", [], { permissions: [{ name: "P.Old" }] }));
   assert.deepEqual(checkList(clash, reserved), []);
 });
+
+test("one manifest declaring an operation twice is rejected", () => {
+  assert.throws(() => buildModule({ name: "a", kind: "add-on", manifests: { dotnet: manifest("a", [op("GET", "/api/v1/a/{x}", "aGet"), op("GET", "/api/v1/a/{y}", "aGet")]) } }), /twice/);
+});

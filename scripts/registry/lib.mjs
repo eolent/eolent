@@ -50,6 +50,7 @@ export function buildModule({ name, kind, manifests }) {
     for (const o of m.operations ?? []) {
       const k = opKey(o);
       if (!ops.has(k)) ops.set(k, { ...row(o), in: [] });
+      if (ops.get(k).in.includes(s)) throw new Error(`the ${s} manifest of "${name}" declares ${o.method} ${o.path} (${o.operationId}) twice`);
       ops.get(k).in.push(s);
     }
     for (const p of m.permissions ?? []) note(perm, p.name, s);
@@ -128,7 +129,9 @@ function overlaps(a, b) {
 const firstSegment = (path) => (path.startsWith(API_PREFIX) ? path.slice(API_PREFIX.length).split("/")[0] : null);
 
 /**
- * The checks of section 2 of the plan. Returns problems, empty when the list is clean.
+ * The checks of section 2 of the plan. Routes are compared across modules for shadowing (a static segment against a parameter);
+ * inside one module that is the module's own business, and a host's startup check covers it. Exact duplicates are reported everywhere.
+ * Returns problems, empty when the list is clean.
  * @param {object} list the generated list
  * @param {{reserved: {name: string, module: string}[], existing?: {name: string, module: string}[]}} reserved modules/reserved-names.json
  */
