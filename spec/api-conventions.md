@@ -25,6 +25,8 @@ The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-edi
 
 `operationId` values MUST be unique across the whole description, which is why they start with the module name. Generated clients use them as function names.
 
+An operation path (method and path) MUST also be unique across all modules of a host, so a module that offers a lookup or other helper under a name that another module uses for its own resource takes a different path (the identity module's names-only lookup is `/api/v1/user-lookup`); a module's own resources keep their name.
+
 The module part of an `operationId` is the manifest module name in `camelCase`: dots and hyphens are removed and the following letter is capitalised, and the first letter is lowercase (`identity` stays `identity`, `user-admin` becomes `userAdmin`, `billing.invoices` becomes `billingInvoices`). The resource and action parts are `PascalCase`, so the result is `<module><Resource><Action>`. Tags use the module name exactly as in the manifest. The conversion is not injective (for example `user-admin` and `user.admin` both give `userAdmin`), so two modules whose names convert to the same prefix MUST NOT be installed in the same application, and the uniqueness check in section 9 detects a collision.
 
 ## 3. Standard operations

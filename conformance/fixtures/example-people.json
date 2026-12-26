@@ -11,7 +11,7 @@
     "tenantALimited": { "tokenEnv": "EOLENT_TOKEN_TENANT_A_LIMITED" }
   },
   "resource": {
-    "collectionPath": "/api/v1/people",
+    "collectionPath": "/api/v1/user-lookup",
     "createBody": {},
     "permission": "Identity.People.Read"
   },
