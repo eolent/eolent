@@ -1,0 +1,16 @@
+{
+  "$comment": "The versions the API path registry is generated from (docs/plans/api-path-registry.md). A release enters the list through a reviewed pull request that moves its version here and runs `node scripts/registry/generate.mjs`.",
+  "kernel": {
+    "version": "0.2.0-alpha.17",
+    "modules": ["audit", "files", "identity", "jobs", "localization", "mail", "settings", "tenants", "webhooks"]
+  },
+  "addOns": {
+    "approvals": { "version": "0.2.0-alpha.15" },
+    "crm": { "version": "0.2.0-alpha.15" },
+    "invoicing": { "version": "0.2.0-alpha.15" },
+    "parties": { "version": "0.2.0-alpha.15" },
+    "party-checks": { "version": "0.2.0-alpha.15" },
+    "payments": { "version": "0.2.0-alpha.15" },
+    "rates": { "version": "0.2.0-alpha.15" }
+  }
+}

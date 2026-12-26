@@ -18,6 +18,7 @@ The language-neutral hub of Eolent: specification (`spec/`), conformance suite (
 - `docs/prd/`: one product requirements document per module (what it must do, who uses it, what is out of scope, which checks enforce it).
 - `docs/plans/`: plans for work that spans several repositories, written and merged before the work starts.
 - `modules/`: the module catalog (`catalog.json`, its schema and README): the add-on modules an application can install ([ADR 0013](docs/adr/0013-add-on-modules.md)).
+- `scripts/registry/`: the generator and the check of the API path registry (`modules/operations.json`, `docs/api-paths.md`; [plan](docs/plans/api-path-registry.md)). Both files are generated from `modules/registry-inputs.json`: never edit them by hand, run `node scripts/registry/generate.mjs`. `npm run check:registry` checks them against the published manifests.
 - `scripts/validate.mjs`: the validation run by `npm run validate` and by CI (`.github/workflows/validate.yml`).
 
 ## Rules
