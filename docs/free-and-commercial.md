@@ -20,13 +20,13 @@ This includes the ways a company usually connects its own accounts: **sign-in wi
 
 Eolentis Labs offers one thing today:
 
-- **Professional services:** workshops and training, studies, migration help, and building or setting up an application on Eolent, agreed for each customer.
+- **Professional services:** workshops and training, studies, migration help, and building or setting up an application on Eolent, agreed with one customer and made for that customer.
 
 It may offer the following separately, no earlier than the first release:
 
 - **Hosting:** a managed service that runs Eolent applications for you.
 - **Support:** support plans and service-level agreements.
-- **Premium themes and starter applications.**
+- **Premium themes and starter applications:** ready-made themes and applications, offered to many customers.
 - **Add-ons:** the optional modules in the list below.
 
 ### Planned commercial add-ons

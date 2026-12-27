@@ -13,7 +13,7 @@ Hosting, support plans and add-ons are different. They are products that custome
 ## Decision
 
 1. **Eolentis Labs may offer professional services for Eolent before the first release.** Professional services are work that people do for one customer, agreed in advance: workshops and training, studies, migration help, building an application on Eolent, and setting one up.
-2. **Everything else still waits for the first release:** hosting, support plans and service-level agreements, commercial add-ons, premium themes and starter applications.
+2. **Everything else still waits for the first release:** hosting, support plans and service-level agreements, commercial add-ons, premium themes and starter applications. A starter application is a ready-made application offered to many customers. An application built under point 1 is made for one customer, who orders it.
 3. **The alpha status does not change.** Buying services does not make Eolent more stable, and the offer says that Eolent is in alpha.
 
 ## Consequences

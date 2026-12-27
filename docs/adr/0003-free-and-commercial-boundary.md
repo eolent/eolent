@@ -15,7 +15,7 @@ Eolent is an open-source framework created by Eolentis Labs, which intends to fu
 - Eolentis Labs may offer hosting, support and consulting, optional enterprise extras (single sign-on federation and provisioning, compliance tooling, advanced agent governance and usage metering), and premium themes and starter applications.
 - Nothing released as open source moves to a commercial offering later.
 - Commercial code lives in separate repositories and packages. Contributions to the open-source repositories are never moved into commercial products.
-- No commercial offering is planned before the first release.
+- No commercial offering is planned before the first release. (Since 2026-12-27 professional services are the one exception: [ADR 0040](0040-professional-services-before-the-first-release.md).)
 
 The public statement of this boundary is [docs/free-and-commercial.md](../free-and-commercial.md).
 
