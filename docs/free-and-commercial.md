@@ -1,6 +1,6 @@
 # What is free and what is commercial
 
-Eolent is open source. This page states where the line is between what the project provides for free and what Eolentis Labs may offer commercially, so that anyone can build on Eolent knowing what to expect. The reasoning is recorded in [ADR 0003](adr/0003-free-and-commercial-boundary.md), [ADR 0028](adr/0028-commercial-features-and-contributions.md), [ADR 0031](adr/0031-crm-add-on-free-and-commercial-parts.md), [ADR 0033](adr/0033-own-records-and-group-mapped-departments.md) and [ADR 0036](adr/0036-helpdesk-add-on-free-and-commercial-parts.md).
+Eolent is open source. This page states where the line is between what the project provides for free and what Eolentis Labs may offer commercially, so that anyone can build on Eolent knowing what to expect. The reasoning is recorded in [ADR 0003](adr/0003-free-and-commercial-boundary.md), [ADR 0028](adr/0028-commercial-features-and-contributions.md), [ADR 0031](adr/0031-crm-add-on-free-and-commercial-parts.md), [ADR 0033](adr/0033-own-records-and-group-mapped-departments.md), [ADR 0036](adr/0036-helpdesk-add-on-free-and-commercial-parts.md) and [ADR 0040](adr/0040-professional-services-before-the-first-release.md).
 
 ## Always free (Apache License 2.0)
 
@@ -18,10 +18,14 @@ This includes the ways a company usually connects its own accounts: **sign-in wi
 
 ## Commercial offerings
 
-Eolentis Labs may offer the following separately:
+Eolentis Labs offers one thing today:
+
+- **Professional services:** workshops and training, studies, migration help, and building or setting up an application on Eolent, agreed for each customer.
+
+It may offer the following separately, no earlier than the first release:
 
 - **Hosting:** a managed service that runs Eolent applications for you.
-- **Support and consulting:** support plans, service-level agreements, training and migration help.
+- **Support:** support plans and service-level agreements.
 - **Premium themes and starter applications.**
 - **Add-ons:** the optional modules in the list below.
 
@@ -70,4 +74,4 @@ We do not merge a feature on this list into the open-source repositories. You ar
 
 ## Status
 
-Eolent is in alpha (versions `0.x.0-alpha.N`). No commercial offering exists yet. The one with a date is Oracle Database support, planned for 2027. The auth gateway has no date.
+Eolent is in alpha (versions `0.x.0-alpha.N`). Professional services are the only commercial offering, and they do not change the alpha status. Hosting, support plans and commercial add-ons do not exist yet. The one with a date is Oracle Database support, planned for 2027. The auth gateway has no date.
