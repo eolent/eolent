@@ -3,13 +3,13 @@
   "inputs": {
     "kernel": "0.2.0-alpha.17",
     "addOns": {
-      "approvals": "0.2.0-alpha.15",
-      "crm": "0.2.0-alpha.15",
-      "invoicing": "0.2.0-alpha.15",
-      "parties": "0.2.0-alpha.15",
-      "party-checks": "0.2.0-alpha.15",
-      "payments": "0.2.0-alpha.15",
-      "rates": "0.2.0-alpha.15"
+      "approvals": "0.2.0-alpha.17",
+      "crm": "0.2.0-alpha.17",
+      "invoicing": "0.2.0-alpha.17",
+      "parties": "0.2.0-alpha.17",
+      "party-checks": "0.2.0-alpha.17",
+      "payments": "0.2.0-alpha.17",
+      "rates": "0.2.0-alpha.17"
     }
   },
   "modules": [
@@ -1848,8 +1848,8 @@
       "name": "parties",
       "kind": "add-on",
       "versions": {
-        "dotnet": "0.2.0-alpha.15",
-        "kotlin": "0.2.0-alpha.15"
+        "dotnet": "0.2.0-alpha.17",
+        "kotlin": "0.2.0-alpha.17"
       },
       "operations": [
         {
@@ -2464,8 +2464,8 @@
       "name": "invoicing",
       "kind": "add-on",
       "versions": {
-        "dotnet": "0.2.0-alpha.15",
-        "kotlin": "0.2.0-alpha.15"
+        "dotnet": "0.2.0-alpha.17",
+        "kotlin": "0.2.0-alpha.17"
       },
       "operations": [
         {
@@ -3290,8 +3290,8 @@
       "name": "rates",
       "kind": "add-on",
       "versions": {
-        "dotnet": "0.2.0-alpha.15",
-        "kotlin": "0.2.0-alpha.15"
+        "dotnet": "0.2.0-alpha.17",
+        "kotlin": "0.2.0-alpha.17"
       },
       "operations": [
         {
@@ -3354,8 +3354,8 @@
       "name": "party-checks",
       "kind": "add-on",
       "versions": {
-        "dotnet": "0.2.0-alpha.15",
-        "kotlin": "0.2.0-alpha.15"
+        "dotnet": "0.2.0-alpha.17",
+        "kotlin": "0.2.0-alpha.17"
       },
       "operations": [
         {
@@ -3444,7 +3444,7 @@
       "name": "approvals",
       "kind": "add-on",
       "versions": {
-        "dotnet": "0.2.0-alpha.15"
+        "dotnet": "0.2.0-alpha.17"
       },
       "operations": [
         {
@@ -3709,7 +3709,7 @@
       "name": "payments",
       "kind": "add-on",
       "versions": {
-        "dotnet": "0.2.0-alpha.15"
+        "dotnet": "0.2.0-alpha.17"
       },
       "operations": [
         {
@@ -3853,7 +3853,7 @@
       "name": "crm",
       "kind": "add-on",
       "versions": {
-        "dotnet": "0.2.0-alpha.15"
+        "dotnet": "0.2.0-alpha.17"
       },
       "operations": [
         {

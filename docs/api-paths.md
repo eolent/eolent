@@ -2,7 +2,7 @@
 
 Every API operation of the kernel modules and the catalogued add-ons, in one table. **Generated** by `scripts/registry/generate.mjs` from `modules/registry-inputs.json` (the pinned versions below); do not edit it by hand. The same rows, machine-readable, are in [`modules/operations.json`](../modules/operations.json). The plan is [docs/plans/api-path-registry.md](plans/api-path-registry.md).
 
-Kernel version: `0.2.0-alpha.17` (a kernel module's own version is older when it did not change since). Add-ons: approvals `0.2.0-alpha.15`, crm `0.2.0-alpha.15`, invoicing `0.2.0-alpha.15`, parties `0.2.0-alpha.15`, party-checks `0.2.0-alpha.15`, payments `0.2.0-alpha.15`, rates `0.2.0-alpha.15`.
+Kernel version: `0.2.0-alpha.17` (a kernel module's own version is older when it did not change since). Add-ons: approvals `0.2.0-alpha.17`, crm `0.2.0-alpha.17`, invoicing `0.2.0-alpha.17`, parties `0.2.0-alpha.17`, party-checks `0.2.0-alpha.17`, payments `0.2.0-alpha.17`, rates `0.2.0-alpha.17`.
 
 ## audit
 
@@ -153,7 +153,7 @@ Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 ## parties
 
-Add-on; read from dotnet `0.2.0-alpha.15`, kotlin `0.2.0-alpha.15`.
+Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -193,7 +193,7 @@ Add-on; read from dotnet `0.2.0-alpha.15`, kotlin `0.2.0-alpha.15`.
 
 ## invoicing
 
-Add-on; read from dotnet `0.2.0-alpha.15`, kotlin `0.2.0-alpha.15`.
+Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -261,7 +261,7 @@ Add-on; read from dotnet `0.2.0-alpha.15`, kotlin `0.2.0-alpha.15`.
 
 ## rates
 
-Add-on; read from dotnet `0.2.0-alpha.15`, kotlin `0.2.0-alpha.15`.
+Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -270,7 +270,7 @@ Add-on; read from dotnet `0.2.0-alpha.15`, kotlin `0.2.0-alpha.15`.
 
 ## party-checks
 
-Add-on; read from dotnet `0.2.0-alpha.15`, kotlin `0.2.0-alpha.15`.
+Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -280,7 +280,7 @@ Add-on; read from dotnet `0.2.0-alpha.15`, kotlin `0.2.0-alpha.15`.
 
 ## approvals
 
-Add-on; read from dotnet `0.2.0-alpha.15`.
+Add-on; read from dotnet `0.2.0-alpha.17`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -297,7 +297,7 @@ Add-on; read from dotnet `0.2.0-alpha.15`.
 
 ## payments
 
-Add-on; read from dotnet `0.2.0-alpha.15`.
+Add-on; read from dotnet `0.2.0-alpha.17`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -311,7 +311,7 @@ Add-on; read from dotnet `0.2.0-alpha.15`.
 
 ## crm
 
-Add-on; read from dotnet `0.2.0-alpha.15`.
+Add-on; read from dotnet `0.2.0-alpha.17`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
