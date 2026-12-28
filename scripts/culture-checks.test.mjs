@@ -107,6 +107,7 @@ test("the released cultures are read from the Kotlin and the C# declaration", ()
   assert.deepEqual(releasedCultures('val RELEASED_CULTURES: Set<String> =\n    setOf(\n        "en",\n        "cs",\n        "de",\n    )\n\nval x = setOf("zz")'), ["en", "cs", "de"]);
   assert.deepEqual(releasedCultures('public static readonly string[] ReleasedCultures =\n[\n    "en",\n    "cs",\n];'), ["en", "cs"]);
   assert.deepEqual(releasedCultures('/** Held back: see [RELEASED_CULTURES], and <see cref="ReleasedCultures"/> = x. */\nval RELEASED_CULTURES = setOf("en", "cs")'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf("a[", "cs")'), ["a[", "cs"]);
   assert.equal(releasedCultures('val RELEASED_CULTURES = setOf("en", "cs"'), undefined);
   assert.equal(releasedCultures("nothing here"), undefined);
 });

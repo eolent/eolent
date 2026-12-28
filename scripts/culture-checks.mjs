@@ -208,10 +208,15 @@ export function releasedCultures(source) {
   const open = /[([]/.exec(rest);
   if (open === null) return undefined;
   // From the opening bracket to its closing one, over as many lines as the formatter made of it; a list that is never closed is no declaration.
+  // Brackets inside a quoted code are not counted.
   let depth = 0;
+  let quoted = false;
   for (let i = open.index; i < rest.length; i++) {
-    if ("([".includes(rest[i])) depth++;
-    else if (")]".includes(rest[i]) && --depth === 0) return [...rest.slice(open.index, i).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    const c = rest[i];
+    if (c === '"') quoted = !quoted;
+    else if (quoted) continue;
+    else if ("([".includes(c)) depth++;
+    else if (")]".includes(c) && --depth === 0) return [...rest.slice(open.index, i).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   }
   return undefined;
 }
