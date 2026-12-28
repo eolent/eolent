@@ -2,11 +2,11 @@
 
 Every API operation of the kernel modules and the catalogued add-ons, in one table. **Generated** by `scripts/registry/generate.mjs` from `modules/registry-inputs.json` (the pinned versions below); do not edit it by hand. The same rows, machine-readable, are in [`modules/operations.json`](../modules/operations.json). The plan is [docs/plans/api-path-registry.md](plans/api-path-registry.md).
 
-Kernel version: `0.2.0-alpha.17` (a kernel module's own version is older when it did not change since). Add-ons: approvals `0.2.0-alpha.17`, crm `0.2.0-alpha.17`, invoicing `0.2.0-alpha.17`, parties `0.2.0-alpha.17`, party-checks `0.2.0-alpha.17`, payments `0.2.0-alpha.17`, rates `0.2.0-alpha.17`.
+Kernel version: `0.2.0-alpha.18` (a kernel module's own version is older when it did not change since). Add-ons: approvals `0.2.0-alpha.18`, crm `0.2.0-alpha.18`, helpdesk `0.2.0-alpha.18`, invoicing `0.2.0-alpha.18`, parties `0.2.0-alpha.18`, party-checks `0.2.0-alpha.18`, payments `0.2.0-alpha.18`, rates `0.2.0-alpha.18`.
 
 ## audit
 
-Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -15,13 +15,13 @@ Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 ## files
 
-Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 No operations.
 
 ## identity
 
-Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 ## jobs
 
-Kernel module; read from dotnet `0.2.0-alpha.5`, kotlin `0.2.0-alpha.17`.
+Kernel module; read from dotnet `0.2.0-alpha.5`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ Kernel module; read from dotnet `0.2.0-alpha.5`, kotlin `0.2.0-alpha.17`.
 
 ## localization
 
-Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -98,13 +98,13 @@ Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 ## mail
 
-Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 No operations.
 
 ## settings
 
-Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -119,7 +119,7 @@ Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 ## tenants
 
-Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -132,7 +132,7 @@ Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 ## webhooks
 
-Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -153,7 +153,7 @@ Kernel module; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 ## parties
 
-Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -193,7 +193,7 @@ Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 ## invoicing
 
-Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -261,7 +261,7 @@ Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 ## rates
 
-Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -270,7 +270,7 @@ Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 ## party-checks
 
-Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
+Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -280,7 +280,7 @@ Add-on; read from dotnet `0.2.0-alpha.17`, kotlin `0.2.0-alpha.17`.
 
 ## approvals
 
-Add-on; read from dotnet `0.2.0-alpha.17`.
+Add-on; read from dotnet `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -297,7 +297,7 @@ Add-on; read from dotnet `0.2.0-alpha.17`.
 
 ## payments
 
-Add-on; read from dotnet `0.2.0-alpha.17`.
+Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -311,7 +311,7 @@ Add-on; read from dotnet `0.2.0-alpha.17`.
 
 ## crm
 
-Add-on; read from dotnet `0.2.0-alpha.17`.
+Add-on; read from dotnet `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -394,4 +394,96 @@ Add-on; read from dotnet `0.2.0-alpha.17`.
 | POST | `/api/v1/crm/tags/{recordKind}/{recordId}` | `crmTagsAdd` | `Crm.Profiles.Update` | tenantScoped |
 | GET | `/api/v1/crm/tags` | `crmTagsList` | `Crm.Profiles.Read` | tenantScoped |
 | GET | `/api/v1/crm/timeline` | `crmTimelineList` | `Crm.Activities.Read` | tenantScoped |
+
+## helpdesk
+
+Add-on; read from dotnet `0.2.0-alpha.18`.
+
+| Method | Path | operationId | Permission | Tenancy |
+| --- | --- | --- | --- | --- |
+| GET | `/api/v1/helpdesk/article-categories/{categoryId}` | `helpdeskArticleCategoriesGet` |  | tenantScoped |
+| PATCH | `/api/v1/helpdesk/article-categories/{categoryId}` | `helpdeskArticleCategoriesUpdate` | `Helpdesk.Articles.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/article-categories` | `helpdeskArticleCategoriesList` |  | tenantScoped |
+| POST | `/api/v1/helpdesk/article-categories` | `helpdeskArticleCategoriesCreate` | `Helpdesk.Articles.Manage` | tenantScoped |
+| POST | `/api/v1/helpdesk/articles/{articleId}/actions/opened` | `helpdeskArticlesOpened` |  | tenantScoped |
+| POST | `/api/v1/helpdesk/articles/{articleId}/actions/publish` | `helpdeskArticlesPublish` | `Helpdesk.Articles.Manage` | tenantScoped |
+| POST | `/api/v1/helpdesk/articles/{articleId}/actions/rate` | `helpdeskArticlesRate` |  | tenantScoped |
+| POST | `/api/v1/helpdesk/articles/{articleId}/actions/unpublish` | `helpdeskArticlesUnpublish` | `Helpdesk.Articles.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/articles/{articleId}/versions/{versionId}` | `helpdeskArticlesVersionGet` | `Helpdesk.Articles.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/articles/{articleId}/versions` | `helpdeskArticlesVersions` | `Helpdesk.Articles.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/articles/{articleId}` | `helpdeskArticlesGet` |  | tenantScoped |
+| PATCH | `/api/v1/helpdesk/articles/{articleId}` | `helpdeskArticlesUpdate` | `Helpdesk.Articles.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/articles/by-slug/{language}/{slug}` | `helpdeskArticlesGetBySlug` |  | tenantScoped |
+| GET | `/api/v1/helpdesk/articles/suggestions` | `helpdeskArticlesSuggest` |  | tenantScoped |
+| GET | `/api/v1/helpdesk/articles` | `helpdeskArticlesList` |  | tenantScoped |
+| POST | `/api/v1/helpdesk/articles` | `helpdeskArticlesCreate` | `Helpdesk.Articles.Manage` | tenantScoped |
+| DELETE | `/api/v1/helpdesk/blocked-senders/{senderId}` | `helpdeskBlockedSendersDelete` | `Helpdesk.Tickets.Update` | tenantScoped |
+| GET | `/api/v1/helpdesk/blocked-senders` | `helpdeskBlockedSendersList` | `Helpdesk.Tickets.Read` | tenantScoped |
+| POST | `/api/v1/helpdesk/blocked-senders` | `helpdeskBlockedSendersCreate` | `Helpdesk.Tickets.Update` | tenantScoped |
+| PATCH | `/api/v1/helpdesk/option-values/{optionId}` | `helpdeskOptionsUpdate` | `Helpdesk.Options.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/options/{kind}` | `helpdeskOptionsList` |  | tenantScoped |
+| POST | `/api/v1/helpdesk/options/{kind}` | `helpdeskOptionsCreate` | `Helpdesk.Options.Manage` | tenantScoped |
+| POST | `/api/v1/helpdesk/portal/tickets/{ticketId}/actions/solve` | `helpdeskPortalTicketsSolve` | `Helpdesk.Requester` | tenantScoped |
+| GET | `/api/v1/helpdesk/portal/tickets/{ticketId}/messages` | `helpdeskPortalTicketsMessages` | `Helpdesk.Requester` | tenantScoped |
+| POST | `/api/v1/helpdesk/portal/tickets/{ticketId}/messages` | `helpdeskPortalTicketsAnswer` | `Helpdesk.Requester` | tenantScoped |
+| GET | `/api/v1/helpdesk/portal/tickets/{ticketId}` | `helpdeskPortalTicketsGet` | `Helpdesk.Requester` | tenantScoped |
+| GET | `/api/v1/helpdesk/portal/tickets` | `helpdeskPortalTicketsList` | `Helpdesk.Requester` | tenantScoped |
+| POST | `/api/v1/helpdesk/portal/tickets` | `helpdeskPortalTicketsOpen` | `Helpdesk.Requester` | tenantScoped |
+| GET | `/api/v1/helpdesk/reports/backlog` | `helpdeskReportsBacklog` | `Helpdesk.Reports.Read` | tenantScoped |
+| GET | `/api/v1/helpdesk/reports/due` | `helpdeskReportsDue` | `Helpdesk.Reports.Read` | tenantScoped |
+| GET | `/api/v1/helpdesk/reports/satisfaction` | `helpdeskReportsSatisfaction` | `Helpdesk.Reports.Read` | tenantScoped |
+| GET | `/api/v1/helpdesk/reports/time` | `helpdeskReportsTime` | `Helpdesk.Reports.Read` | tenantScoped |
+| GET | `/api/v1/helpdesk/reports/times` | `helpdeskReportsTimes` | `Helpdesk.Reports.Read` | tenantScoped |
+| GET | `/api/v1/helpdesk/reports/volume` | `helpdeskReportsVolume` | `Helpdesk.Reports.Read` | tenantScoped |
+| GET | `/api/v1/helpdesk/saved-replies/{replyId}` | `helpdeskSavedRepliesGet` | `Helpdesk.Tickets.Read` | tenantScoped |
+| PATCH | `/api/v1/helpdesk/saved-replies/{replyId}` | `helpdeskSavedRepliesUpdate` | `Helpdesk.Replies.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/saved-replies` | `helpdeskSavedRepliesList` | `Helpdesk.Tickets.Read` | tenantScoped |
+| POST | `/api/v1/helpdesk/saved-replies` | `helpdeskSavedRepliesCreate` | `Helpdesk.Replies.Manage` | tenantScoped |
+| DELETE | `/api/v1/helpdesk/support-addresses/{addressId}` | `helpdeskSupportAddressesDelete` | `Helpdesk.Teams.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/support-addresses` | `helpdeskSupportAddressesList` | `Helpdesk.Teams.Manage` | tenantScoped |
+| POST | `/api/v1/helpdesk/support-addresses` | `helpdeskSupportAddressesCreate` | `Helpdesk.Teams.Manage` | tenantScoped |
+| POST | `/api/v1/helpdesk/teams/{teamId}/actions/set-my-away` | `helpdeskTeamsSetMyAway` | `Helpdesk.Tickets.Update` | tenantScoped |
+| POST | `/api/v1/helpdesk/teams/{teamId}/members/{userId}/actions/set-away` | `helpdeskTeamsSetAway` | `Helpdesk.Teams.Manage` | tenantScoped |
+| DELETE | `/api/v1/helpdesk/teams/{teamId}/members/{userId}` | `helpdeskTeamsRemoveMember` | `Helpdesk.Teams.Manage` | tenantScoped |
+| POST | `/api/v1/helpdesk/teams/{teamId}/members` | `helpdeskTeamsAddMember` | `Helpdesk.Teams.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/teams/{teamId}` | `helpdeskTeamsGet` | `Helpdesk.Teams` | tenantScoped |
+| PATCH | `/api/v1/helpdesk/teams/{teamId}` | `helpdeskTeamsUpdate` | `Helpdesk.Teams.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/teams` | `helpdeskTeamsList` | `Helpdesk.Teams` | tenantScoped |
+| POST | `/api/v1/helpdesk/teams` | `helpdeskTeamsCreate` | `Helpdesk.Teams.Manage` | tenantScoped |
+| POST | `/api/v1/helpdesk/tickets/{ticketId}/actions/erase` | `helpdeskTicketsErase` | `Helpdesk.Erase` | tenantScoped |
+| POST | `/api/v1/helpdesk/tickets/{ticketId}/actions/mark-spam` | `helpdeskTicketsMarkSpam` | `Helpdesk.Tickets.Update` | tenantScoped |
+| POST | `/api/v1/helpdesk/tickets/{ticketId}/actions/merge` | `helpdeskTicketsMerge` | `Helpdesk.Tickets.Merge` | tenantScoped |
+| POST | `/api/v1/helpdesk/tickets/{ticketId}/actions/set-status` | `helpdeskTicketsSetStatus` | `Helpdesk.Tickets.Update` | tenantScoped |
+| GET | `/api/v1/helpdesk/tickets/{ticketId}/article-suggestions` | `helpdeskTicketsArticleSuggestions` | `Helpdesk.Tickets.Read` | tenantScoped |
+| GET | `/api/v1/helpdesk/tickets/{ticketId}/history` | `helpdeskTicketsHistory` | `Helpdesk.Tickets.Read` | tenantScoped |
+| DELETE | `/api/v1/helpdesk/tickets/{ticketId}/links/{linkId}` | `helpdeskTicketsLinksDelete` | `Helpdesk.Tickets.Update` | tenantScoped |
+| GET | `/api/v1/helpdesk/tickets/{ticketId}/links` | `helpdeskTicketsLinks` | `Helpdesk.Tickets.Read` | tenantScoped |
+| POST | `/api/v1/helpdesk/tickets/{ticketId}/links` | `helpdeskTicketsLinksCreate` | `Helpdesk.Tickets.Update` | tenantScoped |
+| GET | `/api/v1/helpdesk/tickets/{ticketId}/messages` | `helpdeskTicketsMessages` | `Helpdesk.Tickets.Read` | tenantScoped |
+| POST | `/api/v1/helpdesk/tickets/{ticketId}/messages` | `helpdeskTicketsReply` | `Helpdesk.Tickets.Reply` | tenantScoped |
+| POST | `/api/v1/helpdesk/tickets/{ticketId}/notes` | `helpdeskTicketsNote` | `Helpdesk.Tickets.Update` | tenantScoped |
+| GET | `/api/v1/helpdesk/tickets/{ticketId}/rating` | `helpdeskTicketsRatingGet` | `Helpdesk.Tickets.Read` | tenantScoped |
+| PUT | `/api/v1/helpdesk/tickets/{ticketId}/rating` | `helpdeskTicketsRatingPut` | `Helpdesk.Requester` | tenantScoped |
+| DELETE | `/api/v1/helpdesk/tickets/{ticketId}/tags/{label}` | `helpdeskTicketsTagsRemove` | `Helpdesk.Tickets.Update` | tenantScoped |
+| GET | `/api/v1/helpdesk/tickets/{ticketId}/tags` | `helpdeskTicketsTags` | `Helpdesk.Tickets.Read` | tenantScoped |
+| POST | `/api/v1/helpdesk/tickets/{ticketId}/tags` | `helpdeskTicketsTagsAdd` | `Helpdesk.Tickets.Update` | tenantScoped |
+| GET | `/api/v1/helpdesk/tickets/{ticketId}/time-entries` | `helpdeskTicketsTimeList` | `Helpdesk.Tickets.Read` | tenantScoped |
+| POST | `/api/v1/helpdesk/tickets/{ticketId}/time-entries` | `helpdeskTicketsTimeCreate` | `Helpdesk.Tickets.Update` | tenantScoped |
+| GET | `/api/v1/helpdesk/tickets/{ticketId}` | `helpdeskTicketsGet` | `Helpdesk.Tickets.Read` | tenantScoped |
+| PATCH | `/api/v1/helpdesk/tickets/{ticketId}` | `helpdeskTicketsUpdate` | `Helpdesk.Tickets.Update` | tenantScoped |
+| GET | `/api/v1/helpdesk/tickets` | `helpdeskTicketsList` | `Helpdesk.Tickets.Read` | tenantScoped |
+| POST | `/api/v1/helpdesk/tickets` | `helpdeskTicketsCreate` | `Helpdesk.Tickets.Create` | tenantScoped |
+| DELETE | `/api/v1/helpdesk/time-entries/{entryId}` | `helpdeskTimeDelete` | `Helpdesk.Tickets.Update` | tenantScoped |
+| GET | `/api/v1/helpdesk/time-entries/{entryId}` | `helpdeskTimeGet` | `Helpdesk.Tickets.Read` | tenantScoped |
+| PATCH | `/api/v1/helpdesk/time-entries/{entryId}` | `helpdeskTimeUpdate` | `Helpdesk.Tickets.Update` | tenantScoped |
+| GET | `/api/v1/helpdesk/time-entries` | `helpdeskTimeList` | `Helpdesk.Tickets.Read` | tenantScoped |
+| GET | `/api/v1/helpdesk/triggers/{triggerId}` | `helpdeskTriggersGet` | `Helpdesk.Rules.Manage` | tenantScoped |
+| PATCH | `/api/v1/helpdesk/triggers/{triggerId}` | `helpdeskTriggersUpdate` | `Helpdesk.Rules.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/triggers` | `helpdeskTriggersList` | `Helpdesk.Rules.Manage` | tenantScoped |
+| POST | `/api/v1/helpdesk/triggers` | `helpdeskTriggersCreate` | `Helpdesk.Rules.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/views/{viewId}/tickets` | `helpdeskViewsTickets` | `Helpdesk.Tickets.Read` | tenantScoped |
+| GET | `/api/v1/helpdesk/views/{viewId}` | `helpdeskViewsGet` | `Helpdesk.Tickets.Read` | tenantScoped |
+| PATCH | `/api/v1/helpdesk/views/{viewId}` | `helpdeskViewsUpdate` | `Helpdesk.Views.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/views` | `helpdeskViewsList` | `Helpdesk.Tickets.Read` | tenantScoped |
+| POST | `/api/v1/helpdesk/views` | `helpdeskViewsCreate` | `Helpdesk.Views.Manage` | tenantScoped |
 
