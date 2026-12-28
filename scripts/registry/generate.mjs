@@ -12,19 +12,55 @@ import { buildList, buildModule, checkInputs, manifestPath, renderMarkdown, STAC
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const readJson = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
 
-async function fetchText(url) {
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch(url);
-    if (res.ok) return res.text();
-    if (res.status === 404 || attempt === 4) throw new Error(`${url}: HTTP ${res.status}`);
-    await new Promise((r) => setTimeout(r, 1000 * attempt));
+// raw.githubusercontent.com answers 429 and 5xx now and then, and this script asks for about fifty files at once. So: at most
+// MAX_CONCURRENT requests at a time, a timeout on each, and up to ATTEMPTS tries with a growing wait (1, 2, 4, 8, 16 seconds
+// with some jitter, or the server's Retry-After when it is longer) for a network error, a timeout, 408, 429 and 5xx. Any other
+// answer (404 above all: the tag or the file is wrong) fails at once.
+const ATTEMPTS = 6;
+const MAX_CONCURRENT = 6;
+const TIMEOUT_MS = 20_000;
+const RETRIED = (status) => status === 408 || status === 429 || status >= 500;
+
+let running = 0;
+const waiting = [];
+async function limited(task) {
+  if (running >= MAX_CONCURRENT) await new Promise((resolve) => waiting.push(resolve));
+  running++;
+  try {
+    return await task();
+  } finally {
+    running--;
+    waiting.shift()?.();
   }
 }
+
+/** @param {{ fetchFn?: typeof fetch, sleep?: (ms: number) => Promise<void>, attempts?: number }} [deps] */
+export async function fetchText(url, { fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), attempts = ATTEMPTS } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    let failure;
+    let waitMs = 1000 * 2 ** (attempt - 1) + Math.floor(Math.random() * 250);
+    try {
+      const res = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (res.ok) return await res.text();
+      if (!RETRIED(res.status)) throw new Error(`${url}: HTTP ${res.status}`);
+      failure = `HTTP ${res.status}`;
+      const retryAfter = Number(res.headers?.get?.("retry-after"));
+      if (Number.isFinite(retryAfter) && retryAfter > 0) waitMs = Math.max(waitMs, Math.min(retryAfter, 30) * 1000);
+    } catch (e) {
+      if (e instanceof Error && e.message.startsWith(`${url}: HTTP `)) throw e;
+      failure = e instanceof Error ? e.message : String(e);
+    }
+    if (attempt >= attempts) throw new Error(`${url}: ${failure} (after ${attempt} attempts)`);
+    await sleep(waitMs);
+  }
+}
+
+const fetchLimited = (url) => limited(() => fetchText(url));
 
 const raw = (repo, tag, path) => `https://raw.githubusercontent.com/eolent/${repo}/v${tag}/${path}`;
 
 /** @param {(url: string) => Promise<string>} fetcher */
-export async function generate(inputs, catalog, fetcher = fetchText) {
+export async function generate(inputs, catalog, fetcher = fetchLimited) {
   const pins = checkInputs(inputs, catalog);
   if (pins.length) throw new Error(pins.join("\n"));
   const jobs = [];
