@@ -15,7 +15,11 @@ const readJson = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
 // raw.githubusercontent.com answers 429 and 5xx now and then, and this script asks for about fifty files at once. So: at most
 // MAX_CONCURRENT requests at a time, a timeout on each, and up to ATTEMPTS tries with a growing wait (1, 2, 4, 8, 16 seconds
 // with some jitter, or the server's Retry-After when it is longer) for a network error, a timeout, 408, 429 and 5xx. Any other
-// answer (404 above all: the tag or the file is wrong) fails at once.
+// answer (404 above all: the tag or the file is wrong) fails at once. A request holds its slot while it waits to retry, on
+// purpose: a server that answers 5xx or 429 gets fewer new requests, not the same number again. Retry-After is honoured up to
+// 30 seconds; a longer wait would only stall a CI job, which fails with the answer it got instead. The limit is one per
+// process (module state), which is right for this script, the only caller; a caller that runs several generates at once
+// shares it.
 const ATTEMPTS = 6;
 const MAX_CONCURRENT = 6;
 const TIMEOUT_MS = 20_000;
@@ -34,6 +38,7 @@ async function limited(task) {
   }
 }
 
+/** Exported for the tests, which pass a scripted `fetchFn` and a `sleep` that does not wait. */
 /** @param {{ fetchFn?: typeof fetch, sleep?: (ms: number) => Promise<void>, attempts?: number }} [deps] */
 export async function fetchText(url, { fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), attempts = ATTEMPTS } = {}) {
   for (let attempt = 1; ; attempt++) {
