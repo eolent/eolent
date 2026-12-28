@@ -13,7 +13,7 @@
 //   sdFilesLostOnDelete, sdRestoreNewId, sdRestoreNotAudited, sdRestoreNotDeleted, sdRestoreOpen, sdDeletedListOpen,
 //   sdPurgeOpen, sdPurgeAllowsRestore, sdRestorerPurges, sdDeletedListAll, sdNoStamp, sdOtherTenantRestore,
 //   sdOtherTenantList, sdUniqueFreed, sdUniqueNamesRecord, sdPurgeKeepsRow, sdPurgeNoAction, sdPurgeLive,
-//   sdJobPurgesRecent, sdJobNeverPurges, sdHardDeleteKept, sdStampsUser
+//   sdJobPurgesRecent, sdJobNeverPurges, sdHardDeleteKept, sdStampsUser (the agent's delete names the user it acts for; a user's delete is unchanged)
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes } from "node:crypto";
@@ -42,6 +42,12 @@ export function createSoftDeleteStub({ fault, auditDelayMs = 50 } = {}) {
 
   const record = (entry) => {
     const e = { id: randomUUID(), occurredAt: new Date().toISOString(), ...entry };
+    // An agent's entry names the user it acted for next to the actor, not inside it (spec/audit.md section 4).
+    if (e.actor?.onBehalfOf) {
+      const { onBehalfOf, ...actor } = e.actor;
+      e.actor = actor;
+      e.onBehalfOf = onBehalfOf;
+    }
     setTimeout(() => audit.push(e), auditDelayMs);
   };
   const show = (n, deleted = false) => ({ id: n.id, title: n.title, ...(n.code === undefined ? {} : { code: n.code }), version: String(n.version), ...(deleted ? { deletedAt: fault === "sdNoStamp" ? undefined : n.deletedAt, deletedBy: n.deletedBy } : {}) });

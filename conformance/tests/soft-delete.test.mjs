@@ -206,11 +206,14 @@ describe("soft delete", { skip: needs(cfg, "cap:softDelete") }, () => {
 
   test("the list of deleted records names the caller itself as deletedBy: a user, and an agent, which is not the user it acts for", { skip: needs(cfg, "sd.agent") || (!sd.agent && "the fixtures have no agent") }, async () => {
     // tenantA's user deletes one record and the agent, which acts for that user, deletes another.
-    const byUser = await create();
-    const byAgent = await create();
-    await deleted(byUser);
-    await deleted(byAgent, "agent");
+    const made = [];
     try {
+      const byUser = await create();
+      made.push(byUser);
+      const byAgent = await create();
+      made.push(byAgent);
+      await deleted(byUser);
+      await deleted(byAgent, "agent");
       const list = await deletedList();
       const user = list.items.find((x) => x.id === byUser.id);
       const agent = list.items.find((x) => x.id === byAgent.id);
@@ -219,7 +222,7 @@ describe("soft delete", { skip: needs(cfg, "cap:softDelete") }, () => {
       assert.notEqual(agent.deletedBy, sd.agent.onBehalfOf, "a record that an agent deleted names the user it acts for as deletedBy: the agent is the caller");
       assert.equal(agent.deletedBy, sd.agent.id, "a record that an agent deleted does not name the agent as deletedBy");
     } finally {
-      await cleanup(byUser, byAgent);
+      await cleanup(...made);
     }
   });
 
