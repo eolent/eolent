@@ -198,9 +198,9 @@ export function checkPrintReleased(list, markdown, released) {
   return problems;
 }
 
-// The cultures a source file releases for printing: the quoted codes after the "=" of its line that declares ReleasedCultures (Kotlin setOf("en", "cs"), C# ["en", "cs"]); undefined without such a line.
+// The cultures a source file releases for printing: the quoted codes after the "=" of its line that declares ReleasedCultures or RELEASED_CULTURES (Kotlin setOf("en", "cs"), C# ["en", "cs"]); undefined without such a line.
 export function releasedCultures(source) {
-  const line = source.split(/\r?\n/).find((l) => /\bReleasedCultures\b[^=]*=/.test(l));
+  const line = source.split(/\r?\n/).find((l) => /\breleased_?cultures\b[^=]*=/i.test(l));
   if (line === undefined) return undefined;
   return [...line.slice(line.indexOf("=") + 1).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 }

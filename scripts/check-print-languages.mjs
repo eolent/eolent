@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // The invoice print of a repository against docs/languages.md (strategy LANGUAGES-PLAN.md, LQ7, step L6).
 //
-//   node scripts/check-print-languages.mjs <source file with ReleasedCultures> [<source file> ...]
+//   node scripts/check-print-languages.mjs <source file with the ReleasedCultures line> [<source file> ...]
 //
-// Each file holds one line that declares the cultures released for printing, as the Kotlin and C# modules do:
-//   val ReleasedCultures: Set<String> = setOf("en", "cs")
+// Each file holds one line that declares the cultures released for printing, as the Kotlin and C# modules do (the name is case-insensitive, with or without the underscore):
+//   val RELEASED_CULTURES: Set<String> = setOf("en", "cs")
 //   public static readonly string[] ReleasedCultures = ["en", "cs"];
 // The list is compared with the column "Invoice print" of docs/languages.md of this repository (see culture-checks.mjs, checkPrintReleased). Exit code 1 when they disagree.
 

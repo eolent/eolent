@@ -97,5 +97,6 @@ test("the print column and the released cultures of a repository must agree", ()
 test("the released cultures are read from the Kotlin and the C# declaration", () => {
   assert.deepEqual(releasedCultures('internal val ReleasedCultures: Set<String> = setOf("en", "cs")'), ["en", "cs"]);
   assert.deepEqual(releasedCultures('    public static readonly string[] ReleasedCultures = ["en", "cs", "pt-BR"];'), ["en", "cs", "pt-BR"]);
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES: Set<String> = setOf("en", "cs")'), ["en", "cs"]);
   assert.equal(releasedCultures("nothing here"), undefined);
 });
