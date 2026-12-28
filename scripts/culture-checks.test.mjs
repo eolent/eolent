@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { checkCultureList, checkCultureMessages, checkLanguagesDoc, negotiateCulture, pluralBlocks, pluralCategories } from "./culture-checks.mjs";
+import { checkCultureList, checkCultureMessages, checkLanguagesDoc, checkPrintReleased, negotiateCulture, releasedCultures, pluralBlocks, pluralCategories } from "./culture-checks.mjs";
 
 const list = JSON.parse(readFileSync(new URL("../spec/supported-cultures.json", import.meta.url), "utf8"));
 const source = {
@@ -79,4 +79,23 @@ test("a browser language is matched to the list", () => {
   assert.equal(n("zh-Hant-TW"), null);
   assert.equal(n("ru"), null);
   assert.equal(n("not_a_tag"), null);
+});
+
+test("the print column and the released cultures of a repository must agree", () => {
+  const doc = readFileSync(new URL("../docs/languages.md", import.meta.url), "utf8");
+  assert.deepEqual(checkPrintReleased(list, doc, ["en", "cs"]), []);
+  // a culture released for printing while its row does not say it was read
+  assert.match(checkPrintReleased(list, doc, ["en", "cs", "de"]).join("\n"), /"de" is released for printing/);
+  // a row that says reviewed while the code holds the culture back
+  const reviewed = doc.replace(/(\| `pl` \|.*\| )[^|]*\|\s*$/m, "$1reviewed (Anna Nowak, accountant, 2027-01-10) |");
+  assert.match(checkPrintReleased(list, reviewed, ["en", "cs"]).join("\n"), /"pl" is marked reviewed/);
+  assert.deepEqual(checkPrintReleased(list, reviewed, ["en", "cs", "pl"]), []);
+  assert.match(checkPrintReleased(list, doc, ["en", "xx"]).join("\n"), /"xx" is not in the list/);
+  assert.match(checkPrintReleased(list, "| `en` | English | source | x | the source |", ["en"]).join("\n"), /no row for "cs"/);
+});
+
+test("the released cultures are read from the Kotlin and the C# declaration", () => {
+  assert.deepEqual(releasedCultures('internal val ReleasedCultures: Set<String> = setOf("en", "cs")'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('    public static readonly string[] ReleasedCultures = ["en", "cs", "pt-BR"];'), ["en", "cs", "pt-BR"]);
+  assert.equal(releasedCultures("nothing here"), undefined);
 });

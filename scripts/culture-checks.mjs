@@ -172,6 +172,39 @@ export function checkLanguagesDoc(list, markdown) {
     .map((c) => `docs/languages.md has no row for "${c.code}"`);
 }
 
+// The invoice print (LANGUAGES-PLAN.md, LQ7): the cultures a repository releases for printing (the list in its code) against the column "Invoice print" of docs/languages.md.
+// A released culture needs "the source" (English), "reviewed ..." or the old "unreviewed (in use ...)" of Czech; a culture whose cell says "reviewed ..." must be released, and every held culture must not say it.
+export function checkPrintReleased(list, markdown, released) {
+  const rows = new Map();
+  for (const line of markdown.split(/\r?\n/)) {
+    const cells = line.split("|").map((c) => c.trim());
+    const match = /^`([^`]+)`$/.exec(cells[1] ?? "");
+    if (match && cells.length >= 6) rows.set(match[1], cells[cells.length - 2]);
+  }
+  const problems = [];
+  const codes = new Set(list.cultures.map((c) => c.code));
+  for (const code of released) if (!codes.has(code)) problems.push(`the released print culture "${code}" is not in the list of supported cultures`);
+  for (const culture of list.cultures) {
+    const cell = rows.get(culture.code);
+    if (cell === undefined) {
+      problems.push(`docs/languages.md has no row for "${culture.code}"`);
+      continue;
+    }
+    const isReleased = released.includes(culture.code);
+    const readOrGrandfathered = /^(the source|reviewed\b|unreviewed \(in use)/.test(cell);
+    if (isReleased && !readOrGrandfathered) problems.push(`"${culture.code}" is released for printing, but its "Invoice print" cell says "${cell}", not that a native speaker or accountant has read it`);
+    if (!isReleased && /^reviewed\b/.test(cell)) problems.push(`"${culture.code}" is marked reviewed for printing in docs/languages.md, but the code does not release it`);
+  }
+  return problems;
+}
+
+// The cultures a source file releases for printing: the quoted codes after the "=" of its line that declares ReleasedCultures (Kotlin setOf("en", "cs"), C# ["en", "cs"]); undefined without such a line.
+export function releasedCultures(source) {
+  const line = source.split(/\r?\n/).find((l) => /\bReleasedCultures\b[^=]*=/.test(l));
+  if (line === undefined) return undefined;
+  return [...line.slice(line.indexOf("=") + 1).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+}
+
 // The culture of the list that a browser language is served in, or null for the default culture (spec/supported-cultures.json, negotiation).
 export function negotiateCulture(list, tag) {
   let canonical;
