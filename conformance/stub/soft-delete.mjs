@@ -13,7 +13,7 @@
 //   sdFilesLostOnDelete, sdRestoreNewId, sdRestoreNotAudited, sdRestoreNotDeleted, sdRestoreOpen, sdDeletedListOpen,
 //   sdPurgeOpen, sdPurgeAllowsRestore, sdRestorerPurges, sdDeletedListAll, sdNoStamp, sdOtherTenantRestore,
 //   sdOtherTenantList, sdUniqueFreed, sdUniqueNamesRecord, sdPurgeKeepsRow, sdPurgeNoAction, sdPurgeLive,
-//   sdJobPurgesRecent, sdJobNeverPurges, sdHardDeleteKept
+//   sdJobPurgesRecent, sdJobNeverPurges, sdHardDeleteKept, sdStampsUser (the agent's delete names the user it acts for; a user's delete is unchanged)
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes } from "node:crypto";
@@ -30,6 +30,7 @@ export const SD_TOKENS = {
   "token-sd-restorer": { id: id(2), tenant: SD_TENANT_A, permissions: [...base, "Notes.Notes.Restore"] },
   "token-sd-purger": { id: id(3), tenant: SD_TENANT_A, permissions: [...base, "Notes.Notes.Purge"] },
   "token-sd-plain": { id: id(4), tenant: SD_TENANT_A, permissions: base },
+  "token-sd-agent": { id: id(6), onBehalfOf: id(1), tenant: SD_TENANT_A, permissions: base },
   "token-sd-b": { id: id(5), tenant: SD_TENANT_B, permissions: [...base, "Notes.Notes.Restore", "Notes.Notes.Purge", "Audit.AuditLogs.Read"] }
 };
 
@@ -41,6 +42,12 @@ export function createSoftDeleteStub({ fault, auditDelayMs = 50 } = {}) {
 
   const record = (entry) => {
     const e = { id: randomUUID(), occurredAt: new Date().toISOString(), ...entry };
+    // An agent's entry names the user it acted for next to the actor, not inside it (spec/audit.md section 4).
+    if (e.actor?.onBehalfOf) {
+      const { onBehalfOf, ...actor } = e.actor;
+      e.actor = actor;
+      e.onBehalfOf = onBehalfOf;
+    }
     setTimeout(() => audit.push(e), auditDelayMs);
   };
   const show = (n, deleted = false) => ({ id: n.id, title: n.title, ...(n.code === undefined ? {} : { code: n.code }), version: String(n.version), ...(deleted ? { deletedAt: fault === "sdNoStamp" ? undefined : n.deletedAt, deletedBy: n.deletedBy } : {}) });
@@ -93,7 +100,7 @@ export function createSoftDeleteStub({ fault, auditDelayMs = 50 } = {}) {
         if (given !== etagOf(version)) return problem(412, "Eolent.PreconditionFailed", "Precondition failed"), false;
         return true;
       };
-      const actor = { type: "user", id: p.id };
+      const actor = p.onBehalfOf ? { type: "agent", id: p.id, onBehalfOf: { type: "user", id: p.onBehalfOf } } : { type: "user", id: p.id };
       const page = (items, extra = {}) => json(200, { items, nextCursor: null, ...extra });
       const mine = (r) => r.tenantId === p.tenant;
 
@@ -231,7 +238,7 @@ export function createSoftDeleteStub({ fault, auditDelayMs = 50 } = {}) {
       if (req.method === "DELETE") {
         target.isDeleted = true;
         target.deletedAt = new Date().toISOString();
-        target.deletedBy = p.id;
+        target.deletedBy = fault === "sdStampsUser" ? (p.onBehalfOf ?? p.id) : p.id;
         target.version++;
         if (fault === "sdFilesLostOnDelete") for (let i = files.length - 1; i >= 0; i--) if (files[i].recordId === target.id) files.splice(i, 1);
         record({ actor, tenantId: p.tenant, kind: "delete", outcome: "succeeded", resource: { type: "Notes.Note", id: target.id }, traceId });
