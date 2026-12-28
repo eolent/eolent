@@ -191,18 +191,29 @@ export function checkPrintReleased(list, markdown, released) {
       continue;
     }
     const isReleased = released.includes(culture.code);
-    const readOrGrandfathered = /^(the source|reviewed\b|unreviewed \(in use)/.test(cell);
+    // The two exemptions belong to their codes: English is the source, Czech was in use before the review rule existed. Every other language needs "reviewed".
+    const readOrGrandfathered = culture.code === "en" ? /^the source/.test(cell) : culture.code === "cs" ? /^(reviewed\b|unreviewed \(in use)/.test(cell) : /^reviewed\b/.test(cell);
     if (isReleased && !readOrGrandfathered) problems.push(`"${culture.code}" is released for printing, but its "Invoice print" cell says "${cell}", not that a native speaker or accountant has read it`);
     if (!isReleased && /^reviewed\b/.test(cell)) problems.push(`"${culture.code}" is marked reviewed for printing in docs/languages.md, but the code does not release it`);
   }
   return problems;
 }
 
-// The cultures a source file releases for printing: the quoted codes after the "=" of its line that declares ReleasedCultures or RELEASED_CULTURES (Kotlin setOf("en", "cs"), C# ["en", "cs"]); undefined without such a line.
+// The cultures a source file releases for printing: the quoted codes in the list after the "=" of the declaration of ReleasedCultures or RELEASED_CULTURES (Kotlin setOf("en", "cs"), C# ["en", "cs"]); undefined without such a line.
 export function releasedCultures(source) {
-  const line = source.split(/\r?\n/).find((l) => /\breleased_?cultures\b[^=]*=/i.test(l));
-  if (line === undefined) return undefined;
-  return [...line.slice(line.indexOf("=") + 1).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  // The declaration is code, not a comment that names the list: its line starts with a word, and has no slash or star before the name.
+  const match = /^[ \t]*[^\s/*][^\n/*]*?\breleased_?cultures\b[^=\n]*=/im.exec(source);
+  if (match === null) return undefined;
+  const rest = source.slice(match.index + match[0].length);
+  const open = /[([]/.exec(rest);
+  if (open === null) return undefined;
+  // From the opening bracket to its closing one, over as many lines as the formatter made of it; a list that is never closed is no declaration.
+  let depth = 0;
+  for (let i = open.index; i < rest.length; i++) {
+    if ("([".includes(rest[i])) depth++;
+    else if (")]".includes(rest[i]) && --depth === 0) return [...rest.slice(open.index, i).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  }
+  return undefined;
 }
 
 // The culture of the list that a browser language is served in, or null for the default culture (spec/supported-cultures.json, negotiation).

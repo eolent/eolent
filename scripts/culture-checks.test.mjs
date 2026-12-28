@@ -90,6 +90,12 @@ test("the print column and the released cultures of a repository must agree", ()
   const reviewed = doc.replace(/(\| `pl` \|.*\| )[^|]*\|\s*$/m, "$1reviewed (Anna Nowak, accountant, 2027-01-10) |");
   assert.match(checkPrintReleased(list, reviewed, ["en", "cs"]).join("\n"), /"pl" is marked reviewed/);
   assert.deepEqual(checkPrintReleased(list, reviewed, ["en", "cs", "pl"]), []);
+  // the exemptions belong to their codes: another language cannot pass by copying "the source" or "unreviewed (in use)"
+  const copied = doc.replace(/(\| `fr` \|.*\| )[^|]*\|\s*$/m, "$1the source |").replace(/(\| `it` \|.*\| )[^|]*\|\s*$/m, "$1unreviewed (in use) |");
+  const bad = checkPrintReleased(list, copied, ["en", "cs", "fr", "it"]).join("\n");
+  assert.match(bad, /"fr" is released for printing/);
+  assert.match(bad, /"it" is released for printing/);
+  assert.match(checkPrintReleased(list, doc.replace(/(\| `en` \|.*\| )[^|]*\|\s*$/m, "$1reviewed |"), ["en", "cs"]).join("\n"), /"en" is released for printing/);
   assert.match(checkPrintReleased(list, doc, ["en", "xx"]).join("\n"), /"xx" is not in the list/);
   assert.match(checkPrintReleased(list, "| `en` | English | source | x | the source |", ["en"]).join("\n"), /no row for "cs"/);
 });
@@ -98,5 +104,9 @@ test("the released cultures are read from the Kotlin and the C# declaration", ()
   assert.deepEqual(releasedCultures('internal val ReleasedCultures: Set<String> = setOf("en", "cs")'), ["en", "cs"]);
   assert.deepEqual(releasedCultures('    public static readonly string[] ReleasedCultures = ["en", "cs", "pt-BR"];'), ["en", "cs", "pt-BR"]);
   assert.deepEqual(releasedCultures('val RELEASED_CULTURES: Set<String> = setOf("en", "cs")'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES: Set<String> =\n    setOf(\n        "en",\n        "cs",\n        "de",\n    )\n\nval x = setOf("zz")'), ["en", "cs", "de"]);
+  assert.deepEqual(releasedCultures('public static readonly string[] ReleasedCultures =\n[\n    "en",\n    "cs",\n];'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('/** Held back: see [RELEASED_CULTURES], and <see cref="ReleasedCultures"/> = x. */\nval RELEASED_CULTURES = setOf("en", "cs")'), ["en", "cs"]);
+  assert.equal(releasedCultures('val RELEASED_CULTURES = setOf("en", "cs"'), undefined);
   assert.equal(releasedCultures("nothing here"), undefined);
 });

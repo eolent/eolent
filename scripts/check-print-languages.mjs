@@ -3,7 +3,7 @@
 //
 //   node scripts/check-print-languages.mjs <source file with the ReleasedCultures line> [<source file> ...]
 //
-// Each file holds one line that declares the cultures released for printing, as the Kotlin and C# modules do (the name is case-insensitive, with or without the underscore):
+// Each file holds a declaration, on one line or wrapped by a formatter, of the cultures released for printing, as the Kotlin and C# modules do (the name is case-insensitive, with or without the underscore):
 //   val RELEASED_CULTURES: Set<String> = setOf("en", "cs")
 //   public static readonly string[] ReleasedCultures = ["en", "cs"];
 // The list is compared with the column "Invoice print" of docs/languages.md of this repository (see culture-checks.mjs, checkPrintReleased). Exit code 1 when they disagree.
