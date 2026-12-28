@@ -204,6 +204,25 @@ describe("soft delete", { skip: needs(cfg, "cap:softDelete") }, () => {
     }
   });
 
+  test("the list of deleted records names the caller itself as deletedBy: a user, and an agent, which is not the user it acts for", { skip: needs(cfg, "sd.agent") || (!sd.agent && "the fixtures have no agent") }, async () => {
+    // tenantA's user deletes one record and the agent, which acts for that user, deletes another.
+    const byUser = await create();
+    const byAgent = await create();
+    await deleted(byUser);
+    await deleted(byAgent, "agent");
+    try {
+      const list = await deletedList();
+      const user = list.items.find((x) => x.id === byUser.id);
+      const agent = list.items.find((x) => x.id === byAgent.id);
+      assert.ok(user && agent, "a deleted record is not in the list of deleted records");
+      assert.equal(user.deletedBy, sd.agent.onBehalfOf, "a record that a user deleted does not name that user as deletedBy");
+      assert.notEqual(agent.deletedBy, sd.agent.onBehalfOf, "a record that an agent deleted names the user it acts for as deletedBy: the agent is the caller");
+      assert.equal(agent.deletedBy, sd.agent.id, "a record that an agent deleted does not name the agent as deletedBy");
+    } finally {
+      await cleanup(byUser, byAgent);
+    }
+  });
+
   test("another tenant cannot list, restore or purge a deleted record", { skip: multiOnly(cfg) || needs(cfg, "tenantB") }, async () => {
     const r = await create();
     await deleted(r);

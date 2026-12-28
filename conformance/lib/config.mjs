@@ -118,6 +118,12 @@ export function loadConfig(env = process.env) {
       if (!token) throw new Error(`softDelete principal "${key}": environment variable ${p.tokenEnv} is not set`);
       tokens[`sd.${key}`] = token;
     }
+    // The optional agent of the category: its token is kept as sd.agent.
+    if (fixtures.softDelete.agent) {
+      const token = env[fixtures.softDelete.agent.tokenEnv];
+      if (!token) throw new Error(`softDelete agent: environment variable ${fixtures.softDelete.agent.tokenEnv} is not set`);
+      tokens["sd.agent"] = token;
+    }
   }
   if (claims("everyoneRole")) {
     if (!fixtures.everyoneRole?.userId) throw new Error('the deployment claims "everyoneRole" but the fixtures have no "everyoneRole.userId"');

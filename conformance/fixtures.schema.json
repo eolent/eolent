@@ -347,6 +347,17 @@
             "runPath": { "description": "POST with no body: runs the retention job once, over every tenant, and answers 204 when it is done.", "type": "string", "pattern": "^/" }
           }
         },
+        "agent": {
+          "description": "Optional. An agent of tenant A acting for tenantA's user, which holds the ordinary permissions of the entity (create, read, change and delete). With it the suite checks that deletedBy is the caller's own id: the agent's for the agent, the user's for the user (spec/soft-delete.md section 2).",
+          "type": "object",
+          "required": ["tokenEnv", "id", "onBehalfOf"],
+          "additionalProperties": false,
+          "properties": {
+            "tokenEnv": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+            "id": { "description": "The id of the agent principal (the sub of its token).", "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+            "onBehalfOf": { "description": "The id of the user the agent acts for: the id of tenantA's principal (the sub of its token).", "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+          }
+        },
         "principals": {
           "description": "Users of tenant A. restorer holds Restore and not Purge, purger holds Purge and not Restore, plain holds the entity's ordinary permissions and neither. Each holds the ordinary permissions to create, read, change and delete.",
           "type": "object",
