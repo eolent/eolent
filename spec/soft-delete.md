@@ -14,7 +14,7 @@ The manifest SHOULD declare two permissions for the entity, both with scope `ten
 
 ## 2. What is stored
 
-A soft-deletable record has three more values, kept by the implementation and never written by a client: `isDeleted` (false by default), `deletedAt` (a UTC timestamp, absent while not deleted) and `deletedBy` (the id of the caller that deleted it, absent while not deleted; the system for a deletion with no person). A representation of a deleted record, where this contract allows one (section 4), carries `deletedAt` and `deletedBy`.
+A soft-deletable record has three more values, kept by the implementation and never written by a client: `isDeleted` (false by default), `deletedAt` (a UTC timestamp, absent while not deleted) and `deletedBy` (the id of the principal whose token made the request that deleted it, absent while not deleted; the system for a deletion with no request principal, such as a job). The principal is the caller itself: for a user it is the user, for an agent it is the agent and not the user it acts for, and for a host principal it is that principal. The user an agent acts for is in the audit entry of the delete (`onBehalfOf`, [audit](audit.md) section 4), so the record never shows a delete as a person's own that an agent made. A representation of a deleted record, where this contract allows one (section 4), carries `deletedAt` and `deletedBy`.
 
 ## 3. What a delete does, and what is hidden
 

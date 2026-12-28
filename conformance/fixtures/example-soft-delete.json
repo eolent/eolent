@@ -28,6 +28,11 @@
       "backdatePath": "/conformance/soft-delete/backdate",
       "runPath": "/conformance/soft-delete/run-retention"
     },
+    "agent": {
+      "tokenEnv": "EOLENT_TOKEN_SD_AGENT",
+      "id": "00000000-0000-4000-8000-000000000006",
+      "onBehalfOf": "00000000-0000-4000-8000-000000000001"
+    },
     "principals": {
       "restorer": { "tokenEnv": "EOLENT_TOKEN_SD_RESTORER" },
       "purger": { "tokenEnv": "EOLENT_TOKEN_SD_PURGER" },
