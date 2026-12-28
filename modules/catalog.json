@@ -162,6 +162,12 @@
           "kernel": ">=0.2.0-alpha.15 <0.3.0",
           "module": "Eolent.Payments.Api.PaymentsModule",
           "endpoints": "MapEolentPayments"
+        },
+        "kotlin": {
+          "repository": "https://github.com/eolent/eolent-payments-kotlin",
+          "package": "com.eolentislabs.eolent:eolent-payments",
+          "kernel": ">=0.2.0-alpha.17 <0.3.0",
+          "module": "com.eolentislabs.eolent.payments.api.PaymentsAutoConfiguration"
         }
       }
     },
