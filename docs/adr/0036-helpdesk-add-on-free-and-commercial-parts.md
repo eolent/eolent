@@ -25,7 +25,7 @@ The market comparison is in the strategy plan for the helpdesk (`HELPDESK-PLAN.m
 2. **The Helpdesk add-on, `helpdesk`, is open source and complete for a support or service-desk team.** It requires the CRM add-on and stays free, under the Apache License 2.0:
    - tickets, public messages and internal notes, merge and links to records of any module ([ADR 0009](0009-cross-module-references.md));
    - e-mail in and out, a web form, and API and MCP tools to open, read and answer tickets;
-   - the shared inbox with views, rule-based assignment (the trigger action `assignNext` over the CRM's round-robin), saved replies and teams;
+   - the shared inbox with views, rule-based assignment, saved replies and teams;
    - a portal for employees, for customers with an account, and for outside requesters through a signed, expiring link to one ticket;
    - a knowledge base with public, signed-in and internal articles, and suggestions of articles by text match, for a requester and for an agent;
    - triggers and time-based rules;
