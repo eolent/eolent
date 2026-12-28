@@ -19,7 +19,8 @@ const readJson = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
 // purpose: a server that answers 5xx or 429 gets fewer new requests, not the same number again. Retry-After is honoured up to
 // 30 seconds; a longer wait would only stall a CI job, which fails with the answer it got instead. The limit is one per
 // process (module state), which is right for this script, the only caller; a caller that runs several generates at once
-// shares it.
+// shares it. Worst case for one request: six timeouts of 20 seconds and the waits between them (31 seconds, or up to 30 seconds
+// each when the server asks), so a host that stays down stalls the job for several minutes before it fails.
 const ATTEMPTS = 6;
 const MAX_CONCURRENT = 6;
 const TIMEOUT_MS = 20_000;
@@ -43,8 +44,19 @@ export function createLimiter(max) {
 }
 const limited = createLimiter(MAX_CONCURRENT);
 
-/** Exported for the tests, which pass a scripted `fetchFn` and a `sleep` that does not wait. */
-/** @param {{ fetchFn?: typeof fetch, sleep?: (ms: number) => Promise<void>, attempts?: number }} [deps] */
+/** Retry-After is a number of seconds or an HTTP date; anything else (or a date in the past) is no wait. */
+function retryAfterSeconds(value) {
+  if (!value) return 0;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return seconds;
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? 0 : Math.max(0, (at - Date.now()) / 1000);
+}
+
+/**
+ * Exported for the tests, which pass a scripted `fetchFn` and a `sleep` that does not wait.
+ * @param {{ fetchFn?: typeof fetch, sleep?: (ms: number) => Promise<void>, attempts?: number }} [deps]
+ */
 export async function fetchText(url, { fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), attempts = ATTEMPTS } = {}) {
   for (let attempt = 1; ; attempt++) {
     let failure;
@@ -54,8 +66,8 @@ export async function fetchText(url, { fetchFn = fetch, sleep = (ms) => new Prom
       if (res.ok) return await res.text();
       if (!RETRIED(res.status)) throw new Error(`${url}: HTTP ${res.status}`);
       failure = `HTTP ${res.status}`;
-      const retryAfter = Number(res.headers?.get?.("retry-after"));
-      if (Number.isFinite(retryAfter) && retryAfter > 0) waitMs = Math.max(waitMs, Math.min(retryAfter, 30) * 1000);
+      const retryAfter = retryAfterSeconds(res.headers?.get?.("retry-after"));
+      if (retryAfter > 0) waitMs = Math.max(waitMs, Math.min(retryAfter, 30) * 1000);
     } catch (e) {
       if (e instanceof Error && e.message.startsWith(`${url}: HTTP `)) throw e;
       failure = e instanceof Error ? e.message : String(e);

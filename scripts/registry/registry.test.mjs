@@ -246,3 +246,24 @@ test("the limiter never runs more tasks than its limit, however the tasks arrive
   assert.ok(peak <= 3, `${peak} tasks ran at once`);
   assert.equal(inFlight, 0);
 });
+
+test("fetchText reads Retry-After given as an HTTP date, and ignores one it cannot read", async () => {
+  const at = new Date(Date.now() + 9000).toUTCString();
+  const dated = script(answer(503, "", { "retry-after": at }), answer(200, "ok"));
+  assert.equal(await fetchText("https://example.test/e", dated), "ok");
+  assert.ok(dated.sleeps[0] >= 7000 && dated.sleeps[0] <= 9000, `waited ${dated.sleeps[0]} ms`);
+
+  const unreadable = script(answer(503, "", { "retry-after": "soon" }), answer(200, "ok"));
+  assert.equal(await fetchText("https://example.test/f", unreadable), "ok");
+  assert.ok(unreadable.sleeps[0] < 2000);
+});
+
+test("fetchText gives each attempt a timeout signal", async () => {
+  let signal;
+  const fetchFn = async (_url, init) => {
+    signal = init.signal;
+    return answer(200, "ok");
+  };
+  await fetchText("https://example.test/g", { fetchFn });
+  assert.ok(signal instanceof AbortSignal);
+});
