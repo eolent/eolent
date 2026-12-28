@@ -227,8 +227,13 @@ function readList(text) {
       else return undefined;
     } else if (c === "/" && text[i + 1] === "/") i = text.indexOf("\n", i) < 0 ? text.length : text.indexOf("\n", i);
     else if (c === "/" && text[i + 1] === "*") i = text.indexOf("*/", i + 2) < 0 ? text.length : text.indexOf("*/", i + 2) + 1;
-    else if ("([".includes(c)) depth++;
-    else if (")]".includes(c) && depth > 0 && --depth === 0) return codes.filter((x) => x.length > 0);
+    else if (c === "[" && text[i + 1] === "]") i++; // the empty brackets of an array type, string[]
+    else if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c) && depth > 0 && --depth === 0) {
+      // new() { "en" } and new string[0] { "en" }: empty brackets followed by an initializer are the constructor, not the list.
+      if (codes.length === 0 && /^\s*[{[]/.test(text.slice(i + 1))) continue;
+      return codes.filter((x) => x.length > 0);
+    }
   }
   return undefined;
 }

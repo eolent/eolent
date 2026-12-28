@@ -112,6 +112,10 @@ test("the released cultures are read from the Kotlin and the C# declaration", ()
   assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf("a[", "cs")'), ["a[", "cs"]);
   assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf(\n    "en", // the source )\n    /* "xx" ] */ "cs",\n)'), ["en", "cs"]);
   assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf()'), []);
+  // the C# forms with a typed array and a collection initializer
+  assert.deepEqual(releasedCultures('public static readonly string[] ReleasedCultures = new string[] { "en", "cs" };'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('public static readonly List<string> ReleasedCultures = new() { "en", "cs" };'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('public static IReadOnlyList<string> ReleasedCultures { get; } = ["en", "cs"];'), ["en", "cs"]);
   // a first mention that never closes does not hide the real declaration below it
   assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf(\n    "en"\nval RELEASED_CULTURES = setOf("cs")'), ["cs"]);
   assert.equal(releasedCultures('val RELEASED_CULTURES = setOf("en", "cs"'), undefined);
