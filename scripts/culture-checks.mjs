@@ -183,6 +183,7 @@ export function checkPrintReleased(list, markdown, released) {
   }
   const problems = [];
   const codes = new Set(list.cultures.map((c) => c.code));
+  for (const code of new Set(released.filter((c, i) => released.indexOf(c) !== i))) problems.push(`the released print culture "${code}" is listed more than once`);
   for (const code of released) if (!codes.has(code)) problems.push(`the released print culture "${code}" is not in the list of supported cultures`);
   for (const culture of list.cultures) {
     const cell = rows.get(culture.code);
@@ -201,22 +202,33 @@ export function checkPrintReleased(list, markdown, released) {
 
 // The cultures a source file releases for printing: the quoted codes in the list after the "=" of the declaration of ReleasedCultures or RELEASED_CULTURES (Kotlin setOf("en", "cs"), C# ["en", "cs"]); undefined without such a line.
 export function releasedCultures(source) {
-  // The declaration is code, not a comment that names the list: its line starts with a word, and has no slash or star before the name.
-  const match = /^[ \t]*[^\s/*][^\n/*]*?\breleased_?cultures\b[^=\n]*=/im.exec(source);
-  if (match === null) return undefined;
-  const rest = source.slice(match.index + match[0].length);
-  const open = /[([]/.exec(rest);
-  if (open === null) return undefined;
-  // From the opening bracket to its closing one, over as many lines as the formatter made of it; a list that is never closed is no declaration.
-  // Brackets inside a quoted code are not counted.
+  // A declaration is code, not a comment that names the list: its line starts with a word and has no slash or star before the name. The first one that closes wins.
+  for (const match of source.matchAll(/^[ \t]*[^\s/*][^\n/*]*?\breleased_?cultures\b[^=\n]*=/gim)) {
+    const codes = readList(source.slice(match.index + match[0].length));
+    if (codes !== undefined) return codes;
+  }
+  return undefined;
+}
+
+// The quoted codes from the first opening bracket to its closing one, over as many lines as a formatter made of it. Brackets inside a quoted code and inside // and /* */ comments are not counted, and a commented-out code is not a code.
+function readList(text) {
   let depth = 0;
-  let quoted = false;
-  for (let i = open.index; i < rest.length; i++) {
-    const c = rest[i];
-    if (c === '"') quoted = !quoted;
-    else if (quoted) continue;
+  let code = null;
+  const codes = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (code !== null) {
+      if (c === '"') {
+        codes.push(code);
+        code = null;
+      } else code += c;
+    } else if (c === '"') {
+      if (depth > 0) code = "";
+      else return undefined;
+    } else if (c === "/" && text[i + 1] === "/") i = text.indexOf("\n", i) < 0 ? text.length : text.indexOf("\n", i);
+    else if (c === "/" && text[i + 1] === "*") i = text.indexOf("*/", i + 2) < 0 ? text.length : text.indexOf("*/", i + 2) + 1;
     else if ("([".includes(c)) depth++;
-    else if (")]".includes(c) && --depth === 0) return [...rest.slice(open.index, i).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    else if (")]".includes(c) && depth > 0 && --depth === 0) return codes.filter((x) => x.length > 0);
   }
   return undefined;
 }

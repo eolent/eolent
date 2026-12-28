@@ -96,6 +96,8 @@ test("the print column and the released cultures of a repository must agree", ()
   assert.match(bad, /"fr" is released for printing/);
   assert.match(bad, /"it" is released for printing/);
   assert.match(checkPrintReleased(list, doc.replace(/(\| `en` \|.*\| )[^|]*\|\s*$/m, "$1reviewed |"), ["en", "cs"]).join("\n"), /"en" is released for printing/);
+  assert.match(checkPrintReleased(list, doc, ["en", "cs", "cs"]).join("\n"), /"cs" is listed more than once/);
+  assert.deepEqual(checkPrintReleased(list, doc, []), []);
   assert.match(checkPrintReleased(list, doc, ["en", "xx"]).join("\n"), /"xx" is not in the list/);
   assert.match(checkPrintReleased(list, "| `en` | English | source | x | the source |", ["en"]).join("\n"), /no row for "cs"/);
 });
@@ -108,6 +110,10 @@ test("the released cultures are read from the Kotlin and the C# declaration", ()
   assert.deepEqual(releasedCultures('public static readonly string[] ReleasedCultures =\n[\n    "en",\n    "cs",\n];'), ["en", "cs"]);
   assert.deepEqual(releasedCultures('/** Held back: see [RELEASED_CULTURES], and <see cref="ReleasedCultures"/> = x. */\nval RELEASED_CULTURES = setOf("en", "cs")'), ["en", "cs"]);
   assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf("a[", "cs")'), ["a[", "cs"]);
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf(\n    "en", // the source )\n    /* "xx" ] */ "cs",\n)'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf()'), []);
+  // a first mention that never closes does not hide the real declaration below it
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf(\n    "en"\nval RELEASED_CULTURES = setOf("cs")'), ["cs"]);
   assert.equal(releasedCultures('val RELEASED_CULTURES = setOf("en", "cs"'), undefined);
   assert.equal(releasedCultures("nothing here"), undefined);
 });

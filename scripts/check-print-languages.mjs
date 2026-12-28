@@ -23,8 +23,8 @@ if (files.length === 0) {
 let failed = false;
 for (const file of files) {
   const released = releasedCultures(readFileSync(file, "utf8"));
-  if (released === undefined || released.length === 0) {
-    console.error(`${file}: no line that declares ReleasedCultures with quoted cultures`);
+  if (released === undefined) {
+    console.error(`${file}: no declaration of ReleasedCultures with a closed list`);
     failed = true;
     continue;
   }
