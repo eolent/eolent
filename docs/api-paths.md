@@ -2,11 +2,11 @@
 
 Every API operation of the kernel modules and the catalogued add-ons, in one table. **Generated** by `scripts/registry/generate.mjs` from `modules/registry-inputs.json` (the pinned versions below); do not edit it by hand. The same rows, machine-readable, are in [`modules/operations.json`](../modules/operations.json). The plan is [docs/plans/api-path-registry.md](plans/api-path-registry.md).
 
-Kernel version: `0.2.0-alpha.18` (a kernel module's own version is older when it did not change since). Add-ons: approvals `0.2.0-alpha.18`, crm `0.2.0-alpha.18`, helpdesk `0.2.0-alpha.18`, invoicing `0.2.0-alpha.18`, parties `0.2.0-alpha.18`, party-checks `0.2.0-alpha.18`, payments `0.2.0-alpha.18`, rates `0.2.0-alpha.18`.
+Kernel version: `0.2.0-alpha.19` (a kernel module's own version is older when it did not change since). Add-ons: approvals `0.2.0-alpha.19`, crm `0.2.0-alpha.19`, helpdesk `0.2.0-alpha.19`, invoicing `0.2.0-alpha.19`, parties `0.2.0-alpha.19`, party-checks `0.2.0-alpha.19`, payments `0.2.0-alpha.19`, rates `0.2.0-alpha.19`.
 
 ## audit
 
-Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Kernel module; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -15,13 +15,13 @@ Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 ## files
 
-Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Kernel module; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 No operations.
 
 ## identity
 
-Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Kernel module; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 ## jobs
 
-Kernel module; read from dotnet `0.2.0-alpha.5`, kotlin `0.2.0-alpha.18`.
+Kernel module; read from dotnet `0.2.0-alpha.5`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ Kernel module; read from dotnet `0.2.0-alpha.5`, kotlin `0.2.0-alpha.18`.
 
 ## localization
 
-Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Kernel module; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -98,13 +98,13 @@ Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 ## mail
 
-Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Kernel module; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 No operations.
 
 ## settings
 
-Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Kernel module; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -119,7 +119,7 @@ Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 ## tenants
 
-Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Kernel module; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -132,7 +132,7 @@ Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 ## webhooks
 
-Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Kernel module; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -153,7 +153,7 @@ Kernel module; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 ## parties
 
-Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Add-on; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -193,7 +193,7 @@ Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 ## invoicing
 
-Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Add-on; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -261,7 +261,7 @@ Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 ## rates
 
-Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Add-on; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -270,7 +270,7 @@ Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 ## party-checks
 
-Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Add-on; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -280,7 +280,7 @@ Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 ## approvals
 
-Add-on; read from dotnet `0.2.0-alpha.18`.
+Add-on; read from dotnet `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -297,7 +297,7 @@ Add-on; read from dotnet `0.2.0-alpha.18`.
 
 ## payments
 
-Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
+Add-on; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -311,7 +311,7 @@ Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 ## crm
 
-Add-on; read from dotnet `0.2.0-alpha.18`.
+Add-on; read from dotnet `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -397,7 +397,7 @@ Add-on; read from dotnet `0.2.0-alpha.18`.
 
 ## helpdesk
 
-Add-on; read from dotnet `0.2.0-alpha.18`.
+Add-on; read from dotnet `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
@@ -420,6 +420,11 @@ Add-on; read from dotnet `0.2.0-alpha.18`.
 | DELETE | `/api/v1/helpdesk/blocked-senders/{senderId}` | `helpdeskBlockedSendersDelete` | `Helpdesk.Tickets.Update` | tenantScoped |
 | GET | `/api/v1/helpdesk/blocked-senders` | `helpdeskBlockedSendersList` | `Helpdesk.Tickets.Read` | tenantScoped |
 | POST | `/api/v1/helpdesk/blocked-senders` | `helpdeskBlockedSendersCreate` | `Helpdesk.Tickets.Update` | tenantScoped |
+| DELETE | `/api/v1/helpdesk/mailboxes/{mailboxId}` | `helpdeskMailboxesRemove` | `Helpdesk.Mailboxes.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/mailboxes/{mailboxId}` | `helpdeskMailboxesGet` | `Helpdesk.Mailboxes.Manage` | tenantScoped |
+| PATCH | `/api/v1/helpdesk/mailboxes/{mailboxId}` | `helpdeskMailboxesUpdate` | `Helpdesk.Mailboxes.Manage` | tenantScoped |
+| GET | `/api/v1/helpdesk/mailboxes` | `helpdeskMailboxesList` | `Helpdesk.Mailboxes.Manage` | tenantScoped |
+| POST | `/api/v1/helpdesk/mailboxes` | `helpdeskMailboxesCreate` | `Helpdesk.Mailboxes.Manage` | tenantScoped |
 | PATCH | `/api/v1/helpdesk/option-values/{optionId}` | `helpdeskOptionsUpdate` | `Helpdesk.Options.Manage` | tenantScoped |
 | GET | `/api/v1/helpdesk/options/{kind}` | `helpdeskOptionsList` |  | tenantScoped |
 | POST | `/api/v1/helpdesk/options/{kind}` | `helpdeskOptionsCreate` | `Helpdesk.Options.Manage` | tenantScoped |
