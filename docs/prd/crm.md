@@ -228,7 +228,7 @@ Lists with filters for **leads**, **opportunities** and **activities**; the **pi
 
 ## 10. Open questions
 
-1. **Outgoing connections that are not HTTP.** ADR 0025 (private networks for outgoing calls) is written for the kernel's outgoing HTTP calls. Whether the same address check applies to an IMAP connection, or the mailbox needs its own, is **to verify** before step R2e. Until it is settled a mailbox may not name a private address.
+1. **Outgoing connections that are not HTTP.** ADR 0025 (private networks for outgoing calls) is written for the kernel's outgoing HTTP calls. Settled by the Helpdesk's mailbox step: the same address check applies to an IMAP connection, through the kernel's outgoing-address guard under the mailbox's own client name, with the same `AllowedNetworks` list and the same floor (see the Helpdesk PRD, section 10, question 1). A mailbox names a private address only when the operator lists its network for that client.
 2. **Writing to Parties.** The shape is decided (2026-12-17): L5 uses `IPartyWriter` of the Parties Contracts (Parties K5, K6), idempotent by the id the caller chooses. Whether the Parties write joins the caller's unit of work is **to verify** against the Parties implementation; X3 is written so that the answer changes only the code, not the behaviour.
 3. **The import component.** I1 says the kit's import comes later; if the user-benefits work has built it by step R3, this module uses it, otherwise the API form ships first.
 4. **Language of a message.** E2 uses the recipient's preferred language where Parties has one, and the tenant's default otherwise. A lead has its own language field (L1).

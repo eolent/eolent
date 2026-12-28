@@ -241,7 +241,7 @@ The **inbox** with views; the **ticket page** with the conversation, internal no
 
 ## 10. Open questions
 
-1. **IMAP and private networks.** As in the CRM (its section 10, question 1): whether the address check of ADR 0025 applies to an IMAP connection is to verify before the mailbox step. Until then a mailbox may not name a private address.
+1. **IMAP and private networks.** Settled in the mailbox step (eolent-helpdesk-dotnet#46): the address check of ADR 0025 applies to the IMAP connection. The reader asks the kernel's outgoing-address guard, under the outgoing client name `helpdesk-imap` that the module registers, for the allowed addresses and connects to them over its own socket, not through the HTTP client. A private address is reachable only when the operator lists its network for that client (`AllowedNetworks`, ADR 0025); loopback, link-local, unspecified, multicast and the cloud metadata addresses stay refused whatever the list says. The CRM's question 1 is the same and is settled the same way (its own step).
 2. **Own records for support users.** Whether v1 restricts support users to their teams' tickets with the own-records rule, or reads all as written in section 6, is decided when the rule has been built in both kernels.
 3. **The form's abuse limit.** CH6 relies on a rate limit without a captcha; whether the kernel's rate limiting is enough for a public form is checked in the build step of the form.
 
