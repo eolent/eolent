@@ -121,3 +121,9 @@ test("the released cultures are read from the Kotlin and the C# declaration", ()
   assert.equal(releasedCultures('val RELEASED_CULTURES = setOf("en", "cs"'), undefined);
   assert.equal(releasedCultures("nothing here"), undefined);
 });
+
+test("a usage line that names the list is not a declaration", () => {
+  const src = 'if (ReleasedCultures.Contains(tag)) x = 1;\nvar y = ReleasedCultures;\nbool b = z == ReleasedCultures;\npublic static IReadOnlyList<string> ReleasedCultures { get; } = ["en", "cs"];';
+  assert.deepEqual(releasedCultures(src), ["en", "cs"]);
+  assert.equal(releasedCultures('if (ReleasedCultures.Contains(tag)) x = ["de"];'), undefined);
+});

@@ -202,8 +202,8 @@ export function checkPrintReleased(list, markdown, released) {
 
 // The cultures a source file releases for printing: the quoted codes in the list after the "=" of the declaration of ReleasedCultures or RELEASED_CULTURES (Kotlin setOf("en", "cs"), C# ["en", "cs"]); undefined without such a line.
 export function releasedCultures(source) {
-  // A declaration is code, not a comment that names the list: its line starts with a word and has no slash or star before the name. The first one that closes wins.
-  for (const match of source.matchAll(/^[ \t]*[^\s/*][^\n/*]*?\breleased_?cultures\b[^=\n]*=/gim)) {
+  // A declaration is code, not a comment or a usage that names the list: its line starts with a word, has no slash, star or equals sign before the name, and the name is followed directly by an optional type or { get; } and then the single "=". The first one that closes wins.
+  for (const match of source.matchAll(/^[ \t]*[^\s/*][^\n/*=]*?\breleased_?cultures\b\s*(?::[^=\n(]*|\{[^}\n]*\}\s*)?=(?![=>])/gim)) {
     const codes = readList(source.slice(match.index + match[0].length));
     if (codes !== undefined) return codes;
   }
