@@ -48,7 +48,7 @@ Example:
 | `403` | The tenant claim, header and host name identify different tenants, or the resolved tenant is suspended | `Eolent.TenantMismatch`, `Eolent.TenantSuspended` |
 | `403` | The operation is gated by a feature that is off for the tenant (see the [permission contract](permissions.md)) | `Eolent.FeatureDisabled` |
 | `403` | The caller may call the operation but asks it to give a permission, or a role with a permission, that the caller does not hold ([ADR 0011](../docs/adr/0011-grants-within-the-callers-permissions.md); see the [permission contract](permissions.md), section 2) | `Eolent.PermissionNotHeld` |
-| `403` | A business rule of a module refuses a caller who holds the permission, for example a four-eyes rule or a ban on agents. Not for a missing permission, which is `Eolent.Forbidden` | module code |
+| `403` | A business rule of a module refuses a caller who holds the permission, for example a four-eyes rule or a ban on agents. Not for a missing permission (`Eolent.Forbidden`) and not for a feature that is off for the tenant (`Eolent.FeatureDisabled`): those two are platform conditions, this is a rule the module's own code decides | module code |
 | `404` | The resource or route does not exist, or is not visible to the caller (section 6) | `Eolent.NotFound` |
 | `404` | A tenant identified by header or host name does not exist (see the [tenancy contract](tenancy.md)) | `Eolent.TenantNotFound` |
 | `405` | The path exists but not for this method. The response carries an `Allow` header | `Eolent.MethodNotAllowed` |
