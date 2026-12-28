@@ -232,7 +232,8 @@ function readList(text) {
     else if (")]}".includes(c) && depth > 0 && --depth === 0) {
       // new() { "en" } and new string[0] { "en" }: empty brackets followed by an initializer are the constructor, not the list.
       if (codes.length === 0 && /^\s*[{[]/.test(text.slice(i + 1))) continue;
-      return codes.filter((x) => x.length > 0);
+      // An empty quoted code is a mistake in the list, not something to drop: the list is unreadable.
+      return codes.includes("") ? undefined : codes;
     }
   }
   return undefined;

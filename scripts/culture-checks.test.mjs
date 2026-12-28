@@ -127,3 +127,7 @@ test("a usage line that names the list is not a declaration", () => {
   assert.deepEqual(releasedCultures(src), ["en", "cs"]);
   assert.equal(releasedCultures('if (ReleasedCultures.Contains(tag)) x = ["de"];'), undefined);
 });
+
+test("an empty quoted code makes the list unreadable", () => {
+  assert.equal(releasedCultures('val RELEASED_CULTURES = setOf("en", "")'), undefined);
+});
