@@ -29,7 +29,7 @@ const marker = `cfx${randomUUID().replaceAll("-", "").slice(0, 10)}`;
 const PEOPLE = "Identity.People.Read";
 
 const admin = (method, path, body, headers) => request(cfg, { method, path, principal: "tenantA", body, headers });
-const people = (principal, query = "") => request(cfg, { path: `/api/v1/people${query}`, principal });
+const people = (principal, query = "") => request(cfg, { path: `/api/v1/user-lookup${query}`, principal });
 const q = (text) => `?q=${encodeURIComponent(text)}`;
 
 async function ok(res, status, what) {
@@ -39,7 +39,7 @@ async function ok(res, status, what) {
 
 // Every person the caller may pick, by following the cursor with the largest page.
 async function everyone(principal, query = "") {
-  const { res, items, truncated } = await listAll(cfg, `/api/v1/people${query}`, principal);
+  const { res, items, truncated } = await listAll(cfg, `/api/v1/user-lookup${query}`, principal);
   assert.ok(!truncated, "the people list does not end");
   assert.equal(res?.status, 200, `listing people: ${res?.status} ${res?.text.slice(0, 300)}`);
   return items;
@@ -158,7 +158,7 @@ describe("people lookup", { skip }, () => {
   });
 
   test("an unauthenticated request is 401", async () => {
-    assertProblem(await request(cfg, { path: "/api/v1/people" }), { status: 401, code: "Eolent.Unauthenticated" });
+    assertProblem(await request(cfg, { path: "/api/v1/user-lookup" }), { status: 401, code: "Eolent.Unauthenticated" });
   });
 
   test("an invited user and an agent without an explicit grant are refused with 403 Eolent.Forbidden", { skip: "not expressible over HTTP in this suite: an invited user has no token, and the fixtures give tokens of users, so the suite has no way to make an agent or to grant it a permission (the backends' own tests cover both)" }, () => {});

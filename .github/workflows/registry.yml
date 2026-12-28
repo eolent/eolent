@@ -1,0 +1,35 @@
+name: Registry
+
+# The API path registry (docs/plans/api-path-registry.md): the committed list equals what the pinned
+# versions produce, and nothing in it clashes. Nightly, because the check reads published manifests.
+
+on:
+  pull_request:
+    paths:
+      - "modules/**"
+      - "spec/**"
+      - "docs/api-paths.md"
+      - "scripts/registry/**"
+      - ".github/workflows/registry.yml"
+  push:
+    branches: [main]
+    paths:
+      - "modules/**"
+      - "scripts/registry/**"
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/registry/check.mjs
+      - run: node scripts/registry/generate.mjs --check

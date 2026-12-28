@@ -45,7 +45,9 @@ describe("audit", { skip: needs(cfg, "cap:audit") }, () => {
     const trace = newTrace();
     const res = await request(cfg, { method: "PATCH", path, principal: "tenantA", body: updateBody, headers: { "content-type": "application/merge-patch+json", "if-match": current.headers.get("etag"), traceparent: trace.header } });
     assert.equal(res.status, 200);
-    const entry = await findEntry(trace.traceId);
+    // The update entry of this resource: an operation may write more than one entry under the request's trace id (a module whose update is an action writes an `action` entry and an
+    // `update` entry with the same time), and which of them is returned first is not defined.
+    const entry = await findEntry(trace.traceId, (e) => e.kind === "update" && e.resource?.id === made.json.id);
     assert.ok(entry, "no audit entry appeared for the update");
     assert.equal(entry.kind, "update");
     const change = entry.changes?.find((c) => c.path === `/${Object.keys(updateBody)[0]}`);

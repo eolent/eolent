@@ -1,4 +1,4 @@
-// A stub of a deployment whose identity module offers the names-only lookup of people, GET /api/v1/people, with the
+// A stub of a deployment whose identity module offers the names-only lookup of people, GET /api/v1/user-lookup, with the
 // permission Identity.People.Read that the built-in Everyone role holds (spec/permissions.md section 2, the "Picking a
 // person" and Everyone bullets; plans people-picker and everyone-role), used only to prove the runner's categories
 // "people lookup" and "everyone role" (its part 2). Like the sign-in reset stub it is a separate server: the categories
@@ -130,7 +130,7 @@ export function createPeopleStub({ fault } = {}) {
       }
       if (path === "/api/v1/permissions" && req.method === "GET") return need("Identity.Roles.Read") ? json(200, { items: catalogue() }) : forbidden();
 
-      if (path === "/api/v1/people") {
+      if (path === "/api/v1/user-lookup") {
         if (req.method !== "GET") return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {});
         if (!need(PEOPLE)) return forbidden();
         return people(url, tenant);

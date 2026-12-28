@@ -174,7 +174,7 @@
             "permission": { "type": "string" }
           }
         },
-        "everyonePath": { "description": "Optional: a GET path whose permission every active user holds through the Everyone role, for example /api/v1/people. With it the suite checks that, while the source cannot answer, the external principal passes this path (200) and a check of a permission that comes from the source answers 503 (spec/permissions.md, section 2, the Everyone bullet, external grant source).", "type": "string", "pattern": "^/api/v1/" },
+        "everyonePath": { "description": "Optional: a GET path whose permission every active user holds through the Everyone role, for example /api/v1/user-lookup. With it the suite checks that, while the source cannot answer, the external principal passes this path (200) and a check of a permission that comes from the source answers 503 (spec/permissions.md, section 2, the Everyone bullet, external grant source).", "type": "string", "pattern": "^/api/v1/" },
         "reportPrincipal": { "description": "Optional: the name, in principals, of a host principal that holds Identity.GroupMapping.Read. Naming it says that the deployment serves the report of the mapping (spec/permissions.md, section 2, Checking the mapping), so an absent externalGrants part fails. With source, the suite checks that the row of the source's resource and verb shows when the source last allowed it.", "type": "string", "minLength": 1 }
       }
     },

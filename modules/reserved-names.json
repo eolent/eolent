@@ -1,0 +1,104 @@
+{
+  "$comment": "Path names the kernel reserves: the first segment after /api/v1/ of the kernel modules (docs/plans/api-path-registry.md, decision 3). An add-on must not declare a path under a reserved name, unless it is listed in existing. Read by scripts/registry/check.mjs.",
+  "reserved": [
+    {
+      "name": "audit-logs",
+      "module": "audit"
+    },
+    {
+      "name": "departments",
+      "module": "identity"
+    },
+    {
+      "name": "files",
+      "module": "files"
+    },
+    {
+      "name": "group-mapping",
+      "module": "identity"
+    },
+    {
+      "name": "holidays",
+      "module": "jobs"
+    },
+    {
+      "name": "host",
+      "module": "identity"
+    },
+    {
+      "name": "host-job-runs",
+      "module": "jobs"
+    },
+    {
+      "name": "host-jobs",
+      "module": "jobs"
+    },
+    {
+      "name": "host-settings",
+      "module": "settings"
+    },
+    {
+      "name": "host-webhook-deliveries",
+      "module": "webhooks"
+    },
+    {
+      "name": "host-webhook-subscriptions",
+      "module": "webhooks"
+    },
+    {
+      "name": "job-runs",
+      "module": "jobs"
+    },
+    {
+      "name": "jobs",
+      "module": "jobs"
+    },
+    {
+      "name": "localization",
+      "module": "localization"
+    },
+    {
+      "name": "me",
+      "module": "identity"
+    },
+    {
+      "name": "permissions",
+      "module": "identity"
+    },
+    {
+      "name": "roles",
+      "module": "identity"
+    },
+    {
+      "name": "settings",
+      "module": "settings"
+    },
+    {
+      "name": "tenants",
+      "module": "tenants"
+    },
+    {
+      "name": "user-lookup",
+      "module": "identity"
+    },
+    {
+      "name": "users",
+      "module": "identity"
+    },
+    {
+      "name": "webhook-deliveries",
+      "module": "webhooks"
+    },
+    {
+      "name": "webhook-subscriptions",
+      "module": "webhooks"
+    }
+  ],
+  "existing": [
+    {
+      "module": "identity",
+      "name": "tenants",
+      "reason": "Identity invites tenant administrators under /api/v1/tenants/{tenantId}/administrators; the Tenants module owns the name."
+    }
+  ]
+}

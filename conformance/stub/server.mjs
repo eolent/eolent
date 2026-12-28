@@ -44,7 +44,7 @@
 //   webhooks:     see webhooks.mjs (subscriptions, signed deliveries and an incoming endpoint)
 //   files:        see files.mjs (files on a widget)
 //   roles:        see roles.mjs (with --local-roles: the roles list and the built-in Everyone role)
-//   everyone:     GET /api/v1/people answers 200 with no people to any active user, standing in for a permission that the Everyone
+//   everyone:     GET /api/v1/user-lookup answers 200 with no people to any active user, standing in for a permission that the Everyone
 //                 role holds: it never asks the external grant source (the full lookup is people.mjs)
 
 import { createServer } from "node:http";
@@ -255,7 +255,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       const rolesPath = localRoles ? rolesRoute(path) : undefined;
       const roles = path === "/api/v1/roles" && !rolesPath;
       const users = path === "/api/v1/users";
-      const everyonePath = path === "/api/v1/people";
+      const everyonePath = path === "/api/v1/user-lookup";
 
       // The test token issuer's endpoint for tokens with a groups claim (lib/groups.mjs). Its iat only grows, so a
       // runner never waits for the next second.
