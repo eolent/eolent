@@ -195,6 +195,56 @@
           "module": "crmModule"
         }
       }
+    },
+    {
+      "name": "helpdesk",
+      "displayName": "Helpdesk",
+      "summary": "Tickets for support and service desks: e-mail in and out, teams and business hours, rules and time-based rules, a knowledge base, saved replies, time entries, satisfaction ratings, reports and a requester portal, on top of the CRM.",
+      "keywords": [
+        "helpdesk",
+        "help desk",
+        "support",
+        "tickets",
+        "service desk",
+        "customer support",
+        "knowledge base",
+        "portal",
+        "shared inbox"
+      ],
+      "contract": {
+        "prd": "docs/prd/helpdesk.md",
+        "erd": "docs/erd/helpdesk.md"
+      },
+      "dependencies": [
+        {
+          "name": "crm",
+          "versionRange": ">=0.2.0-alpha.18 <0.3.0"
+        }
+      ],
+      "licence": "Apache-2.0",
+      "settings": [
+        "Helpdesk.Mail.InboundSecret",
+        "Helpdesk.Close.Days",
+        "Helpdesk.Satisfaction.Enabled",
+        "Helpdesk.Portal.BaseUrl",
+        "Helpdesk.Mail.Language",
+        "Helpdesk.Mail.LoopLimit"
+      ],
+      "implementations": {
+        "dotnet": {
+          "repository": "https://github.com/eolent/eolent-helpdesk-dotnet",
+          "package": "Eolent.Helpdesk",
+          "kernel": ">=0.2.0-alpha.18 <0.3.0",
+          "module": "Eolent.Helpdesk.Api.HelpdeskModule",
+          "endpoints": "MapEolentHelpdesk"
+        },
+        "react": {
+          "repository": "https://github.com/eolent/eolent-helpdesk-react",
+          "package": "@eolent/helpdesk",
+          "kernel": ">=0.2.0-alpha.18 <0.3.0",
+          "module": "helpdeskModule"
+        }
+      }
     }
   ]
 }
