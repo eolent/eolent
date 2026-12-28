@@ -25,18 +25,23 @@ const MAX_CONCURRENT = 6;
 const TIMEOUT_MS = 20_000;
 const RETRIED = (status) => status === 408 || status === 429 || status >= 500;
 
-let running = 0;
-const waiting = [];
-async function limited(task) {
-  if (running >= MAX_CONCURRENT) await new Promise((resolve) => waiting.push(resolve));
-  running++;
-  try {
-    return await task();
-  } finally {
-    running--;
-    waiting.shift()?.();
-  }
+/** A limiter of `max` tasks at a time. A finished task hands its slot straight to the next waiter, so the count never dips while a slot is passed on. */
+export function createLimiter(max) {
+  let running = 0;
+  const waiting = [];
+  return async (task) => {
+    if (running < max) running++;
+    else await new Promise((resolve) => waiting.push(resolve));
+    try {
+      return await task();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else running--;
+    }
+  };
 }
+const limited = createLimiter(MAX_CONCURRENT);
 
 /** Exported for the tests, which pass a scripted `fetchFn` and a `sleep` that does not wait. */
 /** @param {{ fetchFn?: typeof fetch, sleep?: (ms: number) => Promise<void>, attempts?: number }} [deps] */

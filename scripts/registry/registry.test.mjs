@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildList, buildModule, checkInputs, checkList, checkSpecCopy, manifestPath, normalizePath, renderMarkdown, swapManifest } from "./lib.mjs";
-import { fetchText, generate } from "./generate.mjs";
+import { createLimiter, fetchText, generate } from "./generate.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const json = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
@@ -223,4 +223,26 @@ test("fetchText waits for the Retry-After of the server when it is longer than i
   const s = script(answer(429, "", { "retry-after": "7" }), answer(200, "ok"));
   assert.equal(await fetchText("https://example.test/d", s), "ok");
   assert.deepEqual(s.sleeps, [7000]);
+});
+
+test("the limiter never runs more tasks than its limit, however the tasks arrive", async () => {
+  const limit = createLimiter(3);
+  let inFlight = 0;
+  let peak = 0;
+  const task = async () => {
+    inFlight++;
+    peak = Math.max(peak, inFlight);
+    await new Promise((r) => setImmediate(r));
+    await Promise.resolve();
+    inFlight--;
+  };
+  // Tasks that start more tasks after an await, as `generate` does for the next stack of a module.
+  const chained = async () => {
+    await limit(task);
+    await Promise.resolve();
+    await limit(task);
+  };
+  await Promise.all([...Array.from({ length: 20 }, () => limit(task)), ...Array.from({ length: 20 }, chained)]);
+  assert.ok(peak <= 3, `${peak} tasks ran at once`);
+  assert.equal(inFlight, 0);
 });
