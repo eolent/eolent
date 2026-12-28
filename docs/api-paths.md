@@ -2,7 +2,7 @@
 
 Every API operation of the kernel modules and the catalogued add-ons, in one table. **Generated** by `scripts/registry/generate.mjs` from `modules/registry-inputs.json` (the pinned versions below); do not edit it by hand. The same rows, machine-readable, are in [`modules/operations.json`](../modules/operations.json). The plan is [docs/plans/api-path-registry.md](plans/api-path-registry.md).
 
-Kernel version: `0.2.0-alpha.17` (a kernel module's own version is older when it did not change since). Add-ons: approvals `0.2.0-alpha.17`, crm `0.2.0-alpha.17`, invoicing `0.2.0-alpha.17`, parties `0.2.0-alpha.17`, party-checks `0.2.0-alpha.17`, payments `0.2.0-alpha.17`, rates `0.2.0-alpha.17`.
+Kernel version: `0.2.0-alpha.17` (a kernel module's own version is older when it did not change since). Add-ons: approvals `0.2.0-alpha.17`, crm `0.2.0-alpha.17`, invoicing `0.2.0-alpha.17`, parties `0.2.0-alpha.17`, party-checks `0.2.0-alpha.17`, payments `0.2.0-alpha.18`, rates `0.2.0-alpha.17`.
 
 ## audit
 
@@ -297,7 +297,7 @@ Add-on; read from dotnet `0.2.0-alpha.17`.
 
 ## payments
 
-Add-on; read from dotnet `0.2.0-alpha.17`.
+Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |

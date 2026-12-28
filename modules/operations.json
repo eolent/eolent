@@ -8,7 +8,7 @@
       "invoicing": "0.2.0-alpha.17",
       "parties": "0.2.0-alpha.17",
       "party-checks": "0.2.0-alpha.17",
-      "payments": "0.2.0-alpha.17",
+      "payments": "0.2.0-alpha.18",
       "rates": "0.2.0-alpha.17"
     }
   },
@@ -3709,7 +3709,8 @@
       "name": "payments",
       "kind": "add-on",
       "versions": {
-        "dotnet": "0.2.0-alpha.17"
+        "dotnet": "0.2.0-alpha.18",
+        "kotlin": "0.2.0-alpha.18"
       },
       "operations": [
         {
@@ -3719,7 +3720,8 @@
           "permission": "Payments.Payments.Read",
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3729,7 +3731,8 @@
           "permission": "Payments.Payments.Read",
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3739,7 +3742,8 @@
           "permission": "Payments.Payments.Reverse",
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3749,7 +3753,8 @@
           "permission": "Payments.Payments.Refund",
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3759,7 +3764,8 @@
           "permission": "Payments.Payments.Read",
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3769,7 +3775,8 @@
           "permission": "Payments.Payments.Read",
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3779,7 +3786,8 @@
           "permission": "Payments.Payments.Record",
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         }
       ],
@@ -3787,31 +3795,36 @@
         {
           "name": "Payments.Payments",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Payments.Payments.Read",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Payments.Payments.Record",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Payments.Payments.Refund",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Payments.Payments.Reverse",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         }
       ],
@@ -3819,31 +3832,36 @@
         {
           "name": "payments.invoice.balance-changed",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "payments.invoice.paid",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "payments.payment.received",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "payments.payment.refunded",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "payments.payment.reversed",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         }
       ],

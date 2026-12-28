@@ -10,7 +10,7 @@
     "invoicing": { "version": "0.2.0-alpha.17" },
     "parties": { "version": "0.2.0-alpha.17" },
     "party-checks": { "version": "0.2.0-alpha.17" },
-    "payments": { "version": "0.2.0-alpha.17" },
+    "payments": { "version": "0.2.0-alpha.18" },
     "rates": { "version": "0.2.0-alpha.17" }
   }
 }
