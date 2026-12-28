@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildList, buildModule, checkInputs, checkList, checkSpecCopy, manifestPath, normalizePath, renderMarkdown, swapManifest } from "./lib.mjs";
-import { generate } from "./generate.mjs";
+import { createLimiter, fetchText, generate } from "./generate.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const json = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
@@ -185,4 +185,85 @@ test("check-repo finds the manifests of each stack's layout and nothing else", a
     "modules/jobs/eolent-jobs-api/src/main/resources/META-INF/eolent/modules/jobs/module.json",
     "parties/eolent-parties-api/src/main/resources/META-INF/eolent/modules/parties/module.json",
   ]);
+});
+
+// fetchText: the answers of raw.githubusercontent.com that a retry fixes, and the ones it does not.
+const answer = (status, body = "", headers = {}) => ({ ok: status >= 200 && status < 300, status, text: async () => body, headers: new Headers(headers) });
+const script = (...steps) => {
+  const calls = [];
+  const sleeps = [];
+  const fetchFn = async () => {
+    calls.push(1);
+    const step = steps[Math.min(calls.length, steps.length) - 1];
+    if (step instanceof Error) throw step;
+    return step;
+  };
+  return { fetchFn, sleep: async (ms) => void sleeps.push(ms), calls, sleeps };
+};
+
+test("fetchText retries a 503, a 429 and a network error, and returns the text of the first good answer", async () => {
+  const s = script(answer(503), new TypeError("fetch failed"), answer(429), answer(200, "ok"));
+  assert.equal(await fetchText("https://example.test/a", s), "ok");
+  assert.equal(s.calls.length, 4);
+  assert.equal(s.sleeps.length, 3);
+  assert.ok(s.sleeps[1] > s.sleeps[0] && s.sleeps[2] > s.sleeps[1], "the wait does not grow");
+});
+
+test("fetchText fails at once on a 404 and gives up after the attempts on a 503", async () => {
+  const notFound = script(answer(404));
+  await assert.rejects(fetchText("https://example.test/b", notFound), /HTTP 404/);
+  assert.equal(notFound.calls.length, 1);
+
+  const down = script(answer(503));
+  await assert.rejects(fetchText("https://example.test/c", { ...down, attempts: 3 }), /HTTP 503 \(after 3 attempts\)/);
+  assert.equal(down.calls.length, 3);
+});
+
+test("fetchText waits for the Retry-After of the server when it is longer than its own wait", async () => {
+  const s = script(answer(429, "", { "retry-after": "7" }), answer(200, "ok"));
+  assert.equal(await fetchText("https://example.test/d", s), "ok");
+  assert.deepEqual(s.sleeps, [7000]);
+});
+
+test("the limiter never runs more tasks than its limit, however the tasks arrive", async () => {
+  const limit = createLimiter(3);
+  let inFlight = 0;
+  let peak = 0;
+  const task = async () => {
+    inFlight++;
+    peak = Math.max(peak, inFlight);
+    await new Promise((r) => setImmediate(r));
+    await Promise.resolve();
+    inFlight--;
+  };
+  // Tasks that start more tasks after an await, as `generate` does for the next stack of a module.
+  const chained = async () => {
+    await limit(task);
+    await Promise.resolve();
+    await limit(task);
+  };
+  await Promise.all([...Array.from({ length: 20 }, () => limit(task)), ...Array.from({ length: 20 }, chained)]);
+  assert.ok(peak <= 3, `${peak} tasks ran at once`);
+  assert.equal(inFlight, 0);
+});
+
+test("fetchText reads Retry-After given as an HTTP date, and ignores one it cannot read", async () => {
+  const at = new Date(Date.now() + 9000).toUTCString();
+  const dated = script(answer(503, "", { "retry-after": at }), answer(200, "ok"));
+  assert.equal(await fetchText("https://example.test/e", dated), "ok");
+  assert.ok(dated.sleeps[0] >= 7000 && dated.sleeps[0] <= 9000, `waited ${dated.sleeps[0]} ms`);
+
+  const unreadable = script(answer(503, "", { "retry-after": "soon" }), answer(200, "ok"));
+  assert.equal(await fetchText("https://example.test/f", unreadable), "ok");
+  assert.ok(unreadable.sleeps[0] < 2000);
+});
+
+test("fetchText gives each attempt a timeout signal", async () => {
+  let signal;
+  const fetchFn = async (_url, init) => {
+    signal = init.signal;
+    return answer(200, "ok");
+  };
+  await fetchText("https://example.test/g", { fetchFn });
+  assert.ok(signal instanceof AbortSignal);
 });
