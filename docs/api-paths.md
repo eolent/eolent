@@ -297,7 +297,7 @@ Add-on; read from dotnet `0.2.0-alpha.18`.
 
 ## payments
 
-Add-on; read from dotnet `0.2.0-alpha.18`.
+Add-on; read from dotnet `0.2.0-alpha.18`, kotlin `0.2.0-alpha.18`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |
