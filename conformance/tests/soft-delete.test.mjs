@@ -221,6 +221,12 @@ describe("soft delete", { skip: needs(cfg, "cap:softDelete") }, () => {
       assert.equal(user.deletedBy, sd.agent.onBehalfOf, "a record that a user deleted does not name that user as deletedBy");
       assert.notEqual(agent.deletedBy, sd.agent.onBehalfOf, "a record that an agent deleted names the user it acts for as deletedBy: the agent is the caller");
       assert.equal(agent.deletedBy, sd.agent.id, "a record that an agent deleted does not name the agent as deletedBy");
+      // The user an agent acts for is in the audit entry, next to the actor (spec/audit.md section 4).
+      const audit = await entry(byAgent.id, (x) => x.kind === "delete" && x.outcome === "succeeded");
+      assert.ok(audit, "the delete by the agent is not in the audit log");
+      assert.equal(audit.actor?.type, "agent", "the audit entry of the agent's delete does not have the agent as actor");
+      assert.equal(audit.actor?.id, sd.agent.id, "the audit entry of the agent's delete names another actor");
+      assert.equal(audit.onBehalfOf?.id, sd.agent.onBehalfOf, "the audit entry of the agent's delete does not name the user it acted for");
     } finally {
       await cleanup(...made);
     }
