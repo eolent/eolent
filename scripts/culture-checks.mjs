@@ -172,6 +172,73 @@ export function checkLanguagesDoc(list, markdown) {
     .map((c) => `docs/languages.md has no row for "${c.code}"`);
 }
 
+// The invoice print (LANGUAGES-PLAN.md, LQ7): the cultures a repository releases for printing (the list in its code) against the column "Invoice print" of docs/languages.md.
+// A released culture needs "the source" (English), "reviewed ..." or the old "unreviewed (in use ...)" of Czech; a culture whose cell says "reviewed ..." must be released, and every held culture must not say it.
+export function checkPrintReleased(list, markdown, released) {
+  const rows = new Map();
+  for (const line of markdown.split(/\r?\n/)) {
+    const cells = line.split("|").map((c) => c.trim());
+    const match = /^`([^`]+)`$/.exec(cells[1] ?? "");
+    if (match && cells.length >= 6) rows.set(match[1], cells[cells.length - 2]);
+  }
+  const problems = [];
+  const codes = new Set(list.cultures.map((c) => c.code));
+  for (const code of new Set(released.filter((c, i) => released.indexOf(c) !== i))) problems.push(`the released print culture "${code}" is listed more than once`);
+  for (const code of released) if (!codes.has(code)) problems.push(`the released print culture "${code}" is not in the list of supported cultures`);
+  for (const culture of list.cultures) {
+    const cell = rows.get(culture.code);
+    if (cell === undefined) {
+      problems.push(`docs/languages.md has no row for "${culture.code}"`);
+      continue;
+    }
+    const isReleased = released.includes(culture.code);
+    // The two exemptions belong to their codes: English is the source, Czech was in use before the review rule existed. Every other language needs "reviewed".
+    const readOrGrandfathered = culture.code === "en" ? /^the source/.test(cell) : culture.code === "cs" ? /^(reviewed\b|unreviewed \(in use)/.test(cell) : /^reviewed\b/.test(cell);
+    if (isReleased && !readOrGrandfathered) problems.push(`"${culture.code}" is released for printing, but its "Invoice print" cell says "${cell}", not that a native speaker or accountant has read it`);
+    if (!isReleased && /^reviewed\b/.test(cell)) problems.push(`"${culture.code}" is marked reviewed for printing in docs/languages.md, but the code does not release it`);
+  }
+  return problems;
+}
+
+// The cultures a source file releases for printing: the quoted codes in the list after the "=" of the declaration of ReleasedCultures or RELEASED_CULTURES (Kotlin setOf("en", "cs"), C# ["en", "cs"]); undefined without such a line.
+export function releasedCultures(source) {
+  // A declaration is code, not a comment or a usage that names the list: its line starts with a word, has no slash, star or equals sign before the name, and the name is followed directly by an optional type or { get; } and then the single "=". The first one that closes wins.
+  for (const match of source.matchAll(/^[ \t]*[^\s/*][^\n/*=]*?\breleased_?cultures\b\s*(?::[^=\n(]*|\{[^}\n]*\}\s*)?=(?![=>])/gim)) {
+    const codes = readList(source.slice(match.index + match[0].length));
+    if (codes !== undefined) return codes;
+  }
+  return undefined;
+}
+
+// The quoted codes from the first opening bracket to its closing one, over as many lines as a formatter made of it. Brackets inside a quoted code and inside // and /* */ comments are not counted, and a commented-out code is not a code.
+function readList(text) {
+  let depth = 0;
+  let code = null;
+  const codes = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (code !== null) {
+      if (c === '"') {
+        codes.push(code);
+        code = null;
+      } else code += c;
+    } else if (c === '"') {
+      if (depth > 0) code = "";
+      else return undefined;
+    } else if (c === "/" && text[i + 1] === "/") i = text.indexOf("\n", i) < 0 ? text.length : text.indexOf("\n", i);
+    else if (c === "/" && text[i + 1] === "*") i = text.indexOf("*/", i + 2) < 0 ? text.length : text.indexOf("*/", i + 2) + 1;
+    else if (c === "[" && text[i + 1] === "]") i++; // the empty brackets of an array type, string[]
+    else if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c) && depth > 0 && --depth === 0) {
+      // new() { "en" } and new string[0] { "en" }: empty brackets followed by an initializer are the constructor, not the list.
+      if (codes.length === 0 && /^\s*[{[]/.test(text.slice(i + 1))) continue;
+      // An empty quoted code is a mistake in the list, not something to drop: the list is unreadable.
+      return codes.includes("") ? undefined : codes;
+    }
+  }
+  return undefined;
+}
+
 // The culture of the list that a browser language is served in, or null for the default culture (spec/supported-cultures.json, negotiation).
 export function negotiateCulture(list, tag) {
   let canonical;
