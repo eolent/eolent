@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { checkCultureList, checkCultureMessages, checkLanguagesDoc, negotiateCulture, pluralBlocks, pluralCategories } from "./culture-checks.mjs";
+import { checkCultureList, checkCultureMessages, checkLanguagesDoc, checkPrintReleased, negotiateCulture, releasedCultures, pluralBlocks, pluralCategories } from "./culture-checks.mjs";
 
 const list = JSON.parse(readFileSync(new URL("../spec/supported-cultures.json", import.meta.url), "utf8"));
 const source = {
@@ -79,4 +79,55 @@ test("a browser language is matched to the list", () => {
   assert.equal(n("zh-Hant-TW"), null);
   assert.equal(n("ru"), null);
   assert.equal(n("not_a_tag"), null);
+});
+
+test("the print column and the released cultures of a repository must agree", () => {
+  const doc = readFileSync(new URL("../docs/languages.md", import.meta.url), "utf8");
+  assert.deepEqual(checkPrintReleased(list, doc, ["en", "cs"]), []);
+  // a culture released for printing while its row does not say it was read
+  assert.match(checkPrintReleased(list, doc, ["en", "cs", "de"]).join("\n"), /"de" is released for printing/);
+  // a row that says reviewed while the code holds the culture back
+  const reviewed = doc.replace(/(\| `pl` \|.*\| )[^|]*\|\s*$/m, "$1reviewed (Anna Nowak, accountant, 2027-01-10) |");
+  assert.match(checkPrintReleased(list, reviewed, ["en", "cs"]).join("\n"), /"pl" is marked reviewed/);
+  assert.deepEqual(checkPrintReleased(list, reviewed, ["en", "cs", "pl"]), []);
+  // the exemptions belong to their codes: another language cannot pass by copying "the source" or "unreviewed (in use)"
+  const copied = doc.replace(/(\| `fr` \|.*\| )[^|]*\|\s*$/m, "$1the source |").replace(/(\| `it` \|.*\| )[^|]*\|\s*$/m, "$1unreviewed (in use) |");
+  const bad = checkPrintReleased(list, copied, ["en", "cs", "fr", "it"]).join("\n");
+  assert.match(bad, /"fr" is released for printing/);
+  assert.match(bad, /"it" is released for printing/);
+  assert.match(checkPrintReleased(list, doc.replace(/(\| `en` \|.*\| )[^|]*\|\s*$/m, "$1reviewed |"), ["en", "cs"]).join("\n"), /"en" is released for printing/);
+  assert.match(checkPrintReleased(list, doc, ["en", "cs", "cs"]).join("\n"), /"cs" is listed more than once/);
+  assert.deepEqual(checkPrintReleased(list, doc, []), []);
+  assert.match(checkPrintReleased(list, doc, ["en", "xx"]).join("\n"), /"xx" is not in the list/);
+  assert.match(checkPrintReleased(list, "| `en` | English | source | x | the source |", ["en"]).join("\n"), /no row for "cs"/);
+});
+
+test("the released cultures are read from the Kotlin and the C# declaration", () => {
+  assert.deepEqual(releasedCultures('internal val ReleasedCultures: Set<String> = setOf("en", "cs")'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('    public static readonly string[] ReleasedCultures = ["en", "cs", "pt-BR"];'), ["en", "cs", "pt-BR"]);
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES: Set<String> = setOf("en", "cs")'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES: Set<String> =\n    setOf(\n        "en",\n        "cs",\n        "de",\n    )\n\nval x = setOf("zz")'), ["en", "cs", "de"]);
+  assert.deepEqual(releasedCultures('public static readonly string[] ReleasedCultures =\n[\n    "en",\n    "cs",\n];'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('/** Held back: see [RELEASED_CULTURES], and <see cref="ReleasedCultures"/> = x. */\nval RELEASED_CULTURES = setOf("en", "cs")'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf("a[", "cs")'), ["a[", "cs"]);
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf(\n    "en", // the source )\n    /* "xx" ] */ "cs",\n)'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf()'), []);
+  // the C# forms with a typed array and a collection initializer
+  assert.deepEqual(releasedCultures('public static readonly string[] ReleasedCultures = new string[] { "en", "cs" };'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('public static readonly List<string> ReleasedCultures = new() { "en", "cs" };'), ["en", "cs"]);
+  assert.deepEqual(releasedCultures('public static IReadOnlyList<string> ReleasedCultures { get; } = ["en", "cs"];'), ["en", "cs"]);
+  // a first mention that never closes does not hide the real declaration below it
+  assert.deepEqual(releasedCultures('val RELEASED_CULTURES = setOf(\n    "en"\nval RELEASED_CULTURES = setOf("cs")'), ["cs"]);
+  assert.equal(releasedCultures('val RELEASED_CULTURES = setOf("en", "cs"'), undefined);
+  assert.equal(releasedCultures("nothing here"), undefined);
+});
+
+test("a usage line that names the list is not a declaration", () => {
+  const src = 'if (ReleasedCultures.Contains(tag)) x = 1;\nvar y = ReleasedCultures;\nbool b = z == ReleasedCultures;\npublic static IReadOnlyList<string> ReleasedCultures { get; } = ["en", "cs"];';
+  assert.deepEqual(releasedCultures(src), ["en", "cs"]);
+  assert.equal(releasedCultures('if (ReleasedCultures.Contains(tag)) x = ["de"];'), undefined);
+});
+
+test("an empty quoted code makes the list unreadable", () => {
+  assert.equal(releasedCultures('val RELEASED_CULTURES = setOf("en", "")'), undefined);
 });
