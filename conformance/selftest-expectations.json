@@ -848,12 +848,13 @@
     ]
   },
   "importFaults": {
+    "imUniqueCrashes": ["a row that breaks another unique rule is an error of that row"],
     "imSkipsBeforeChecking": ["a row that exists and is wrong is reported, not skipped"],
     "imCheckWrites": ["a check writes no record and no audit entry", "a check uses up no number"],
     "imCheckAudits": ["a check writes no record and no audit entry"],
     "imCheckUsesNumbers": ["a check uses up no number"],
-    "imStopsAtFirst": ["a check reports every wrong row with its position, field and code", "two rows with one key are errors of both"],
-    "imPartialWrite": ["with a wrong row nothing is created", "two rows with one key are errors of both"],
+    "imStopsAtFirst": ["a check reports every wrong row with its position, field and code", "two rows with one key are errors of both", "a row that breaks another unique rule is an error of that row"],
+    "imPartialWrite": ["with a wrong row nothing is created", "two rows with one key are errors of both", "a row that breaks another unique rule is an error of that row"],
     "imNoSkip": ["the same rows sent again are skipped"],
     "imRepeatedKeyAccepted": ["two rows with one key are errors of both"],
     "imNoEntry": ["a check writes no record and no audit entry", "right rows are created, each with its entry, and the import has one entry with the count"],
@@ -866,6 +867,6 @@
     "imNoPermissionCheck": ["a caller without the import permission is refused"],
     "imNoCreateCheck": ["a caller without the create permission is refused"],
     "imNoLimit": ["more rows than the limit, no rows and a missing dryRun are refused as a whole"],
-    "imRowNumbersFromZero": ["a check reports every wrong row with its position, field and code", "a row that exists and is wrong is reported, not skipped", "two rows with one key are errors of both", "a property the create request does not declare is an error of the row", "a name that two records have is ambiguous", "an id and a name for one reference together are an error", "a name that only another tenant has matches nothing"]
+    "imRowNumbersFromZero": ["a check reports every wrong row with its position, field and code", "a row that exists and is wrong is reported, not skipped", "two rows with one key are errors of both", "a property the create request does not declare is an error of the row", "a name that two records have is ambiguous", "an id and a name for one reference together are an error", "a name that only another tenant has matches nothing", "a row that breaks another unique rule is an error of that row"]
   }
 }

@@ -158,6 +158,19 @@ describe("import", { skip: needs(cfg, "cap:import") }, () => {
     assert.deepEqual(await withKeys(rows), []);
   });
 
+  test("a row that breaks another unique rule is an error of that row", { skip: !im.uniqueProperty && "the fixtures name no other unique property" }, async () => {
+    const p = await partner();
+    const taken = fresh();
+    await run([row(p.name, { [im.uniqueProperty]: taken })], { dryRun: false });
+    const twice = fresh();
+    const rows = [row(p.name, { [im.uniqueProperty]: taken }), row(p.name, { [im.uniqueProperty]: twice }), row(p.name, { [im.uniqueProperty]: twice }), row(fresh())];
+    for (const dryRun of [true, false]) {
+      const answer = await run(rows, { dryRun });
+      assert.deepEqual([...new Set(answer.errors.map((e) => e.row))].sort(), [1, 3, 4], "not exactly the wrong rows are reported");
+    }
+    assert.deepEqual(await withKeys(rows), []);
+  });
+
   test("a property the create request does not declare is an error of the row", async () => {
     const p = await partner();
     const answer = await run([row(p.name, { id: randomUUID() })]);

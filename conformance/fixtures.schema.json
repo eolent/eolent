@@ -327,6 +327,7 @@
         "keyProperty": { "description": "The string property that is the entity's unique key.", "type": "string" },
         "requiredProperty": { "description": "A required property of row.", "type": "string" },
         "serialProperty": { "description": "Optional. A number the server gives records, without gaps, that the list returns.", "type": "string" },
+        "uniqueProperty": { "description": "Optional. A string property, not the key, that is unique in the tenant; best one that only the database enforces.", "type": "string" },
         "resourceType": { "description": "The resource type of the entity in the audit log.", "type": "string" },
         "maxRows": { "description": "The deployment's limit of rows, kept low in the deployment under test.", "type": "integer", "minimum": 3, "maximum": 1000 },
         "reference": {

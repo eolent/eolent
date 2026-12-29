@@ -4,11 +4,11 @@
 //   node conformance/stub/import.mjs [--port 8083] [--fault <name>]
 //
 // Two tenants. Collections: /api/v1/partners (name unique) and /api/v1/contracts (number unique, partnerId a reference to
-// a partner, a gap-free serial the server writes, import true). IMPORT_MAX_ROWS is the deployment's limit.
+// a partner, an optional code that is unique too, a gap-free serial the server writes, import true). IMPORT_MAX_ROWS is the deployment's limit.
 //
 // Faults (each breaks one rule; selftest-expectations.json says which tests must fail):
 //   imCheckWrites, imCheckAudits, imCheckUsesNumbers, imStopsAtFirst, imPartialWrite, imNoSkip, imRepeatedKeyAccepted,
-//   imNoEntry, imNoCount, imNoRowEntry, imSkipsBeforeChecking, imOtherTenantMatch, imAmbiguousTakesFirst, imBothAccepted, imUnknownIgnored,
+//   imNoEntry, imNoCount, imNoRowEntry, imSkipsBeforeChecking, imUniqueCrashes, imOtherTenantMatch, imAmbiguousTakesFirst, imBothAccepted, imUnknownIgnored,
 //   imNoPermissionCheck, imNoCreateCheck, imNoLimit, imRowNumbersFromZero
 
 import { createServer } from "node:http";
@@ -45,7 +45,7 @@ export function createImportStub({ fault, auditDelayMs = 50 } = {}) {
     return n;
   };
   const key = (v) => String(v).trim().toLowerCase();
-  const known = ["title", "number", "partnerId", "partner"];
+  const known = ["title", "number", "code", "partnerId", "partner"];
 
   // The errors of one row, and the partner it names.
   function check(row, tenantId) {
@@ -138,18 +138,28 @@ export function createImportStub({ fault, auditDelayMs = 50 } = {}) {
         for (const r of rows) if (typeof r.number === "string") times.set(key(r.number), (times.get(key(r.number)) ?? 0) + 1);
         const errors = [];
         const fresh = [];
+        const codes = new Set(mine.map((c) => c.code).filter((c) => c !== undefined));
+        let crashed = false;
         let skipped = 0;
         rows.forEach((r, i) => {
           const { errors: found, partnerId } = check(r, p.tenant);
           if (typeof r.number === "string" && times.get(key(r.number)) > 1 && fault !== "imRepeatedKeyAccepted") found.push({ field: "number", code: "Eolent.Validation.Duplicate" });
           const exists = typeof r.number === "string" && mine.some((c) => key(c.number) === key(r.number));
           if (fault === "imSkipsBeforeChecking" && exists) return void skipped++;
+          if (r.code !== undefined && !exists) {
+            if (codes.has(r.code)) {
+              if (fault === "imUniqueCrashes") crashed = true;
+              found.push({ field: "code", code: "Contracts.Contracts.CodeTaken" });
+            }
+            codes.add(r.code);
+          }
           if (found.length === 0 && exists && fault !== "imNoSkip") skipped++;
-          else if (found.length === 0) fresh.push({ title: r.title, number: r.number, partnerId });
+          else if (found.length === 0) fresh.push({ title: r.title, number: r.number, code: r.code, partnerId });
           if (fault === "imStopsAtFirst" && errors.length) return;
           for (const e of found) errors.push({ row: fault === "imRowNumbersFromZero" ? i : i + 1, ...e });
         });
 
+        if (crashed) return problem(500, "Eolent.Internal", "Unexpected error");
         const before = serials.get(p.tenant) ?? 0;
         const count = fresh.length;
         const writes = errors.length === 0 ? !body.dryRun || fault === "imCheckWrites" : fault === "imPartialWrite" && !body.dryRun;
