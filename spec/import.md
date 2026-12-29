@@ -12,6 +12,8 @@ An entity declares `import: true` in its manifest ([module schema](module.schema
 
 An entity MUST NOT declare `import` when creating one of its records has an effect that the unit of work cannot undo, such as a call to an outside service made by the module's own code. A check (section 3) would cause that effect.
 
+**Not to be confused with an imported entity.** An *imported entity* ([ADR 0018](../docs/adr/0018-imported-entities.md)) is one mapped onto a table of an existing database. This contract is about creating records from rows, for any entity. An imported entity MAY declare `import` when it has a create operation, and everything here applies to it: its records belong to the bound tenant ([tenancy contract](tenancy.md) section 4), and what the database's own triggers do in the unit of work is undone with it. A trigger with an effect beyond the database falls under the rule above.
+
 ## 2. The operation
 
 `POST /api/v1/<things>/actions/import` is a custom action on the collection ([API conventions](api-conventions.md) section 3), with the `operationId` `<module><Plural>Import` and `x-eolent-permission` `Module.Plural.Import`.
@@ -56,7 +58,7 @@ An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, 
 
 ## 4. What a row carries
 
-A row carries the properties of the create request, and follows its validation, defaults and business rules. A property the create request does not declare (an id, a time stamp, a field only the module writes) is an error of the row, `Eolent.Validation.UnknownValue`; it is never ignored. The one exception is the text that names a linked record (below), such as `partner`. A secret value MUST NOT be imported: a property that holds one is refused the same way.
+A row carries the properties of the create request, and follows its validation, defaults and business rules. A property the create request does not declare (an id, a time stamp, a field only the module writes) is an error of the row, `Eolent.Validation.UnknownValue`; it is never ignored. The one exception is the text that names a linked record (below), such as `partner`. A secret value MUST NOT be imported: a property that holds a secret of the record ([settings contract](settings.md) section 2a), one that a request writes and no read returns, is refused the same way. A property that is only listed in `sensitiveProperties` is not a secret by that alone and is imported.
 
 **Linked records.** For a reference property whose name ends in `Id`, such as `partnerId`, a row carries either the id in that property or a text in the property without `Id`, `partner`. Both together are `Eolent.Validation.Invalid`. The server turns the text into the id:
 
@@ -72,11 +74,13 @@ A reference into another module follows the [cross-module reference rules](../do
 
 ## 5. Keys
 
-An entity with a unique key skips a row whose key belongs to a record the caller can see, and counts it in `skipped`. The record is not changed. A row is checked first: one with an error is reported and not skipped, also when its key exists, so that no mistake in a file passes unseen. Sending the same rows again therefore creates nothing.
+An entity with a unique key skips a row whose key belongs to a record the caller can see, and counts it in `skipped`. The record is not changed. A row is checked first: one with an error is reported and not skipped, also when its key exists, so that no mistake in a file passes unseen. Sending the same rows of a keyed entity again therefore creates nothing.
 
 - Two or more rows of one request with the same key are an error of **each** of them, `Eolent.Validation.Duplicate`. For a key that is unique within a parent, it is the same key in the same parent.
-- A key that belongs to a record the caller cannot see, or to a deleted one, is not skipped: the row is an error whose `code` is the module's code that a create would answer with for that duplicate, or `Eolent.Validation.Duplicate` where the module has none, with a message that names no record ([record access](record-access.md), [soft delete](soft-delete.md) section 6).
-- Whether two keys are the same is decided as the entity's unique rule decides it.
+- A key that belongs to a record of the same tenant that [record access](record-access.md) hides from the caller, or to a deleted one, is not skipped: the row is an error whose `code` is the module's code that a create would answer with for that duplicate, or `Eolent.Validation.Duplicate` where the module has none, with a message that names no record ([soft delete](soft-delete.md) section 6). A key that only another tenant has is no clash: keys are unique within a tenant.
+- Whether two keys are the same is decided as the entity's unique rule decides it: two keys are one exactly when a create would refuse the second as a duplicate. The trimming and the disregard of case that section 4 uses for linked names do not apply unless that rule has them.
+
+**Other unique rules.** A row that breaks a unique rule other than the key, against a record that exists or an earlier row of the request, is an error of that row with the same choice of `code` as a hidden key above. This holds for every unique rule of the entity, one enforced only by the database included: it MUST NOT make the request fail with a `5xx`, and MUST NOT keep the other rows from being checked.
 
 An entity without a key skips nothing: the same rows sent again are created again.
 
@@ -90,4 +94,4 @@ One value for the deployment, set by the operator, limits the number of rows of 
 
 ## 8. Conformance
 
-The category "Import" of the [conformance suite](conformance/README.md) is added with its own change. It will check: a check with right and wrong rows reports every one and leaves no record and no audit entry; the same rows without the wrong ones are created, with one `import` entry; the same request again creates none; two rows with one key; a name that exists only in another tenant is no match; a caller without the permission is `403`; more rows than the limit is `400`.
+The category "Import" of the [conformance suite](conformance/README.md) runs when the fixtures say `import` in `deployment.capabilities`. It checks: a check with right and wrong rows reports every one and leaves no record and no audit entry; the same rows without the wrong ones are created, with one `import` entry; the same request again creates none; two rows with one key; a row that breaks another unique rule; a name that exists only in another tenant is no match; a caller without the permission is `403`; more rows than the limit is `400`.
