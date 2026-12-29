@@ -43,7 +43,7 @@ Anything wrong **inside** a row is not an error of the request. The answer is `2
 | `dryRun` | always | As sent |
 | `wouldCreate` | `dryRun` `true` | Rows with no error that are not skipped |
 | `created` | `dryRun` `false` | Records written by this request: every row that is not skipped, or `0` when `errors` is not empty |
-| `skipped` | always | Rows left out because their record is already there (section 5) |
+| `skipped` | always | Rows left out because their record is already there; the business rules of the create did not run for them (section 5) |
 | `errors` | always | Empty when every row is right |
 | `errorsTruncated` | only when `true` | `errors` was capped. An implementation MUST NOT cap it below 1,000 items |
 
@@ -53,12 +53,12 @@ An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, 
 
 - **All or nothing.** With `dryRun` `false`, either every row that is not skipped is created, in one unit of work, or none is. With any error nothing is created.
 - **A check writes nothing.** After a request with `dryRun` `true`, or one whose answer has errors, no record, file, event, outgoing message, job or audit entry of a change exists because of it, and no number of a gap-free series or of a sequence the entity shows to people is used up: the next record gets the number it would have got before. A sequence or identity column that the database itself advances is the exception: databases do not take those back, so an imported entity ([ADR 0018](../docs/adr/0018-imported-entities.md)) whose table uses one MAY show a gap after a check. Denied entries of the [audit contract](audit.md) are written as for any request.
-- **Same rules.** A check and the create that follows apply the same rules. A check is not a promise: data can change between the two, and the second request reports what it finds.
+- **Same rules.** A check and the create that follows apply the same rules to every row, and leave the same ones out for a row that is skipped (section 5). A check is not a promise: data can change between the two, and the second request reports what it finds.
 - **Order.** Rows are created in the order of `rows`.
 
 ## 4. What a row carries
 
-A row carries the properties of the create request, and follows its validation, defaults and business rules. A property the create request does not declare (an id, a time stamp, a field only the module writes) is an error of the row, `Eolent.Validation.UnknownValue`; it is never ignored. The one exception is the text that names a linked record (below), such as `partner`. A secret value MUST NOT be imported: a property that holds a secret of the record ([settings contract](settings.md) section 2a), one that a request writes and no read returns, is refused the same way. A property that is only listed in `sensitiveProperties` is not a secret by that alone and is imported.
+A row carries the properties of the create request, and follows its validation, defaults and business rules; for a row that is skipped only the validation applies (section 5). A property the create request does not declare (an id, a time stamp, a field only the module writes) is an error of the row, `Eolent.Validation.UnknownValue`; it is never ignored. The one exception is the text that names a linked record (below), such as `partner`. A secret value MUST NOT be imported: a property that holds a secret of the record ([settings contract](settings.md) section 2a), one that a request writes and no read returns, is refused the same way. A property that is only listed in `sensitiveProperties` is not a secret by that alone and is imported.
 
 **Linked records.** For a reference property whose name ends in `Id`, such as `partnerId`, a row carries either the id in that property or a text in the property without `Id`, `partner`. Both together are `Eolent.Validation.Invalid`. The server turns the text into the id:
 
@@ -74,7 +74,9 @@ A reference into another module follows the [cross-module reference rules](../do
 
 ## 5. Keys
 
-An entity with a unique key skips a row whose key belongs to a record the caller can see, and counts it in `skipped`. The record is not changed. A row is checked first: one with an error is reported and not skipped, also when its key exists, so that no mistake in a file passes unseen. This check is the validation of the create request and the linked names; the business rules inside the create do not run for a row that is skipped, because nothing is created. Sending the same rows of a keyed entity again therefore creates nothing.
+An entity with a unique key skips a row whose key belongs to a record the caller can see, and counts it in `skipped`. The record is not changed. A row is checked first: one with an error is reported and not skipped, also when its key exists. This check covers the properties, the validation of the create request and the linked names.
+
+The **business rules** inside the create do not run for a row that is skipped, so a value that only such a rule would refuse is not reported there. This gap is accepted: those rules are written for a record that does not exist yet (the first of them refuses the key itself), and nothing of a skipped row is written, so the wrong value reaches no record. A person who wants to know whether an existing record is right reads the record. Sending the same rows of a keyed entity again therefore creates nothing.
 
 - Two or more rows of one request with the same key are an error of **each** of them, `Eolent.Validation.Duplicate`. For a key that is unique within a parent, it is the same key in the same parent.
 - A key that belongs to a record of the same tenant that [record access](record-access.md) hides from the caller, or to a deleted one, is not skipped: the row is an error whose `code` is the module's code that a create would answer with for that duplicate, or `Eolent.Validation.Duplicate` where the module has none, with a message that names no record ([soft delete](soft-delete.md) section 6). A key that only another tenant has is no clash: keys are unique within a tenant.
