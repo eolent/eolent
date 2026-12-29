@@ -81,7 +81,7 @@ The application makes the first address primary and moves the flag in two saves,
 
 ### CompanyNumber
 
-**Planned (C8).** `companyId` (foreign key with the tenant), `type` (text 20), `value` (text 50, stored as the other numbers are), `valueKey` (text 52: the value, or the comparison form of C6 for `vat`), `country` (text 2, null for `lei` and `gln`), `label` (text 100, only for `other`). Unique `(tenantId, type, country, valueKey)` and `(tenantId, companyId, type, country)`, both only for types other than `other` (the application writes a marker column that is null for `other`). Erasure deletes the rows.
+**Planned (C8).** `companyId` (foreign key with the tenant), `type` (text 20), `value` (text 50, stored as the other numbers are), `valueKey` (text 52: the value, or the comparison form of C6 for `vat`), `country` (text 2, null for `lei` and `gln`), `label` (text 100, only for `other`). `uniqueScope` (text, internal: `type:country`, with an empty country for `lei` and `gln`, null for `other`), because a unique index does not hold over a null country. Unique `(tenantId, uniqueScope, valueKey)` and `(tenantId, companyId, uniqueScope)`, each only where `uniqueScope` is not null. Erasure deletes the rows.
 
 ### Person
 

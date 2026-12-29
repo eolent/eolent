@@ -23,11 +23,11 @@ The [Invoicing PRD](../prd/invoicing.md) (PD1, PD2) needs a PDF made by the serv
 1. **.NET uses SkiaSharp, the JVM uses Apache PDFBox**, each behind an interface of the module, so no library type is public. The exit option is the other library behind the same interface.
 2. **The PDF is a package of its own** that the application adds (`Eolent.Invoicing.Pdf`, `eolent-invoicing-pdf`), so an application without it carries no PDF or native library. Without it the operations answer `409 Invoicing.Pdf.NotAvailable`.
 3. **The layout is written once per stack from the same data as the print**, not converted from HTML. The two need not look alike to the pixel; they carry the same facts.
-4. **The font is [Noto Sans](https://github.com/notofonts)** (SIL Open Font License 1.1), bundled and embedded as a subset. It covers Latin, Greek and Cyrillic. Fonts for Japanese and Chinese are large and are added by the deployment.
+4. **The font is [Noto Sans](https://github.com/notofonts)** (SIL Open Font License 1.1), bundled and embedded as a subset. [ADR 0005](0005-technology-choices-and-dependency-policy.md) does not accept that licence yet: the maintainer decides it, for font files only, in an amendment of its own, and no font is bundled before that. It covers Latin, Greek and Cyrillic. Fonts for Japanese and Chinese are large and are added by the deployment.
 5. The row of each library and font in the licence table of ADR 0005, including what the native binaries of SkiaSharp contain, is added by the pull request that adds the dependency. A package whose contents fail that check is not added, and this decision is reopened.
 
 ## Consequences
 
 - Page layout (columns, wrapping, page breaks) is code of the module, twice, and needs its own tests.
 - A linux deployment of the .NET package needs the matching native asset of SkiaSharp.
-- The SIL Open Font License is accepted for bundled fonts only.
+- The PDF cannot be released before the SIL Open Font License is accepted for bundled fonts.
