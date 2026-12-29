@@ -11,6 +11,7 @@ The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-edi
 An implementation MUST record an audit entry for each of these (section 1.1 says how entries are recorded):
 
 - a successful create, update, delete or restore of an entity whose manifest `auditing` is `true` (the default)
+- a [load](load.md) of old data, which has its own rule in place of the two above: no entry per record it creates or updates, and one `action` entry per entity and run with `action` `load` and `count` ([load contract](load.md) section 7)
 - any other successful mutating operation on such an entity, including custom actions ([API conventions](api-conventions.md)), recorded with `kind` `action`
 - every request, reads included, in which a host principal acts within a tenant by the tenant-switching permission (`Tenants.Tenants.Switch`), whichever way the tenant was resolved: header or host name. The trigger is a `tenantScoped` operation; a `none` operation never produces a `tenantSwitch` entry, even when tenant resolution succeeds. The entry has `kind` `tenantSwitch`, and a mutation made this way also produces its ordinary entry
 
@@ -45,7 +46,7 @@ An audit entry is a JSON object. Property names are `camelCase`.
 | Property | Type | Required | Description |
 |---|---|---|---|
 | `id` | string (UUID) | yes | Unique, never reused |
-| `occurredAt` | string (`date-time`, UTC) | yes | When the change was committed, or, for an entry with no change, when the action happened |
+| `occurredAt` | string (`date-time`, UTC) | yes | When the change was committed, or, for an entry with no change, when the action happened, or, for history carried by a [load](load.md), when the old change happened |
 | `tenantId` | string (UUID) or `null` | yes | The tenant the entry concerns. `null` only for changes to data that is not tenant-scoped, for a denied attempt on an operation with no tenant, and for a refused tenant switch that names a tenant that does not exist |
 | `actor` | object | yes | Who performed the action (section 3) |
 | `onBehalfOf` | object | when `actor.type` is `agent` | The user the agent acted for (section 4). Absent otherwise |
@@ -53,11 +54,11 @@ An audit entry is a JSON object. Property names are `camelCase`.
 | `outcome` | string | yes | `succeeded` or `denied`. For `tenantSwitch` it is `succeeded` when the switch was made, and the result of the request is not part of the entry, or `denied` for a refused switch |
 | `operation` | string | no | The `operationId` of the API operation, when the action came through the API |
 | `action` | string | for `kind` `action` | The custom action name as in its path. For another mutating operation, the `operationId`; for the purge of a deleted record ([soft delete contract](soft-delete.md)), `purge` on an entry of kind `delete` |
-| `resource` | object | for all kinds except `tenantSwitch` and the rate-limit summary entry (section 1), and for a `denied` entry other than that summary when the operation names an entity; the summary never carries one; a `denied` entry on an operation that names no entity (for example a `none` operation) omits it | `type` (the module's PascalCase name, a dot, then the manifest entity name, for example `Identity.User` for entity `User` in module `identity`) and `id`. `id` is absent for a `denied` create, which has no resource yet, for an action on a whole collection such as an [import](import.md), for a list, and when the request named an id that is not visible in the current tenant |
+| `resource` | object | for all kinds except `tenantSwitch` and the rate-limit summary entry (section 1), and for a `denied` entry other than that summary when the operation names an entity; the summary never carries one; a `denied` entry on an operation that names no entity (for example a `none` operation) omits it | `type` (the module's PascalCase name, a dot, then the manifest entity name, for example `Identity.User` for entity `User` in module `identity`) and `id`. `id` is absent for a `denied` create, which has no resource yet, for an action on a whole collection such as an [import](import.md) or a [load](load.md), for a list, and when the request named an id that is not visible in the current tenant |
 | `changes` | array | no | The change set (section 5) |
 | `changesTruncated` | boolean | no | `true` only when `changes` was capped and omits some items |
 | `suppressed` | integer | no | Only on a `denied` entry written at the end of a rate-limit window: the number of denied attempts of the actor that were counted and not recorded (section 1) |
-| `count` | integer | no | Only on the `action` entry of an [import](import.md): the number of records created |
+| `count` | integer | no | Only on the `action` entry of an [import](import.md), the number of records created, or of a [load](load.md), the number of records loaded |
 | `approval` | object | no | Reserved for agent actions that needed approval (section 4) |
 | `traceId` | string | yes | The W3C trace id of the request, or of the job that made the change. The same value appears in error responses and logs |
 | `client` | object | no | Optional request metadata: `ip` and `userAgent`. Implementations MAY omit it, for example for privacy reasons |
@@ -133,6 +134,7 @@ Rules:
 
 - for `create`, `changes` contains one item per property that has a value, with `new` only, except that a secret property is recorded with `redacted` `true` and no `new`
 - for `update`, `changes` contains one item per property whose value changed, and none for a property whose value did not change
+- history carried by a [load](load.md) holds only the fields its mapping names, by the rules of that contract (section 7.2)
 - for `delete` and `restore`, `changes` MAY be absent. A soft delete is recorded as `delete` and its restore as `restore`
 - a property MUST be recorded with `redacted` `true`, never with its value, when its name, compared without case, ends with `password`, `secret`, `token`, `apikey` or `privatekey`, and also when the entity lists it in `sensitiveProperties` in the manifest. The change of a setting whose `valueType` is `secret` is always recorded with `redacted` `true`, whatever its name: one item with no `old` and no `new`, for a first value, a replacement and a clear alike ([settings contract](settings.md), section 2). An implementation MAY treat more properties as secret
 - `path` uses the property names of the API representation, not storage names, so entries read the same in every implementation
