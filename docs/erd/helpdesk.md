@@ -136,7 +136,7 @@ Written once. Index `(tenantId, ticketId, changedAt)` and `(tenantId, field, toV
 
 ### SatisfactionRating
 
-`ticketId` (**unique `(tenantId, ticketId)`**, SA1, X3), `score` (`good`, `bad`), `comment` text(2000) (cleared by erasure), `ratedAt`, `requestSentAt`.
+`ticketId` (**unique `(tenantId, ticketId)`**, SA1, X3), `score` (`good`, `bad`; null until the requester has rated), `comment` text(2000) (cleared by erasure), `ratedAt` (null until rated), `requestSentAt`. The row is written when the request is made (SA1), so a ticket asked but not yet rated has a row with no score.
 
 ### Mailbox and MailboxFolder
 
