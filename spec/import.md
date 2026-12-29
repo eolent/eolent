@@ -52,7 +52,7 @@ An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, 
 ## 3. All or nothing, and the check
 
 - **All or nothing.** With `dryRun` `false`, either every row that is not skipped is created, in one unit of work, or none is. With any error nothing is created.
-- **A check writes nothing.** After a request with `dryRun` `true`, or one whose answer has errors, no record, file, event, outgoing message, job or audit entry of a change exists because of it, and no number of a gap-free series or of a sequence the entity shows to people is used up: the next record gets the number it would have got before. Denied entries of the [audit contract](audit.md) are written as for any request.
+- **A check writes nothing.** After a request with `dryRun` `true`, or one whose answer has errors, no record, file, event, outgoing message, job or audit entry of a change exists because of it, and no number of a gap-free series or of a sequence the entity shows to people is used up: the next record gets the number it would have got before. A sequence or identity column that the database itself advances is the exception: databases do not take those back, so an imported entity ([ADR 0018](../docs/adr/0018-imported-entities.md)) whose table uses one MAY show a gap after a check. Denied entries of the [audit contract](audit.md) are written as for any request.
 - **Same rules.** A check and the create that follows apply the same rules. A check is not a promise: data can change between the two, and the second request reports what it finds.
 - **Order.** Rows are created in the order of `rows`.
 
@@ -74,7 +74,7 @@ A reference into another module follows the [cross-module reference rules](../do
 
 ## 5. Keys
 
-An entity with a unique key skips a row whose key belongs to a record the caller can see, and counts it in `skipped`. The record is not changed. A row is checked first: one with an error is reported and not skipped, also when its key exists, so that no mistake in a file passes unseen. Sending the same rows of a keyed entity again therefore creates nothing.
+An entity with a unique key skips a row whose key belongs to a record the caller can see, and counts it in `skipped`. The record is not changed. A row is checked first: one with an error is reported and not skipped, also when its key exists, so that no mistake in a file passes unseen. This check is the validation of the create request and the linked names; the business rules inside the create do not run for a row that is skipped, because nothing is created. Sending the same rows of a keyed entity again therefore creates nothing.
 
 - Two or more rows of one request with the same key are an error of **each** of them, `Eolent.Validation.Duplicate`. For a key that is unique within a parent, it is the same key in the same parent.
 - A key that belongs to a record of the same tenant that [record access](record-access.md) hides from the caller, or to a deleted one, is not skipped: the row is an error whose `code` is the module's code that a create would answer with for that duplicate, or `Eolent.Validation.Duplicate` where the module has none, with a message that names no record ([soft delete](soft-delete.md) section 6). A key that only another tenant has is no clash: keys are unique within a tenant.
