@@ -188,7 +188,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "softDelete"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "softDelete", "load", "importedRecords"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -475,6 +475,195 @@
         "effectPath": { "description": "A list path, with {marker} in it, that returns the rows a message created.", "type": "string", "pattern": "^/api/v1/.*\\{marker\\}" },
         "basicPath": { "type": "string", "pattern": "^/" },
         "basicSecretEnv": { "description": "The environment variable that holds the Basic password, a test value.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+      }
+    },
+    "load": {
+      "description": "Required when the deployment claims the capability load (spec/load.md section 14): the test-only operation of a conformance host, and an audited, soft-deletable or deletable entity with a unique key, a writable text, an amount that a business rule keeps from being negative (and that the loading operation may mark), and a reference to an entity without a unique key. tenantA and tenantB hold the permissions of both collections and read the audit log.",
+      "type": "object",
+      "required": ["path", "keyEnv", "entity", "collectionPath", "createBody", "keyProperty", "textProperty", "amountProperty", "ruleCode", "reference"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "pattern": "^/(?!api/)" },
+        "keyEnv": { "description": "The environment variable that holds the test load key of the deployment.", "type": "string", "minLength": 1 },
+        "entity": { "type": "string" },
+        "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+        "createBody": { "description": "A valid create request without the key, the amount and the reference.", "type": "object" },
+        "keyProperty": { "type": "string" },
+        "textProperty": { "type": "string" },
+        "amountProperty": { "type": "string" },
+        "ruleCode": { "type": "string" },
+        "reference": {
+          "type": "object",
+          "required": ["entity", "idProperty", "collectionPath", "nameProperty"],
+          "additionalProperties": false,
+          "properties": {
+            "entity": { "type": "string" },
+            "idProperty": { "type": "string" },
+            "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+            "nameProperty": { "type": "string" }
+          }
+        }
+      }
+    },
+    "importedRecords": {
+      "description": "Optional. Records over several tables and a read-only imported entity (ADR 0018, decisions 13 and 14), bound to tenant A. Runs when deployment.capabilities claims importedRecords.",
+      "type": "object",
+      "required": [
+        "commandEnv",
+        "entity",
+        "directChanges",
+        "removeChosenPart",
+        "secondEntity",
+        "rootEntity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "commandEnv": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "The environment variable that holds the command that runs one statement against the database, as in importedModule.directUpdate."
+        },
+        "entity": {
+          "type": "object",
+          "required": [
+            "collectionPath",
+            "createBody",
+            "failingCreateBody",
+            "updateBody",
+            "nameProperty",
+            "tableKey",
+            "chooser",
+            "chosenProperty"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$",
+              "description": "A writable imported entity over a root, a required part and parts chosen by a value of the root, with list, create, get and update."
+            },
+            "createBody": {
+              "type": "object",
+              "description": "Creates a record that has the chosen part. It has a value for nameProperty that contains {marker}."
+            },
+            "failingCreateBody": {
+              "type": "object",
+              "description": "A body that the API accepts and the database refuses at the last insert, for example by a check constraint that the import does not translate. It has a value for nameProperty that contains {marker}."
+            },
+            "updateBody": {
+              "type": "object",
+              "description": "A merge patch that changes the root, the required part and the chosen part."
+            },
+            "nameProperty": {
+              "type": "string",
+              "description": "A string property of the root that all three entities have."
+            },
+            "tableKey": {
+              "type": "string",
+              "description": "The key column that the tables share; it must not appear in the API."
+            },
+            "chooser": {
+              "description": "The property of the root that chooses a part.",
+              "type": "object",
+              "required": [
+                "property",
+                "otherValue",
+                "unknownValue"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "property": {
+                  "type": "string"
+                },
+                "otherValue": {
+                  "type": "string",
+                  "description": "A valid value other than the one of createBody."
+                },
+                "unknownValue": {
+                  "type": "string",
+                  "description": "A value that is not one of the codes."
+                }
+              }
+            },
+            "chosenProperty": {
+              "type": "string",
+              "description": "A string property of the chosen part of createBody, which the database requires."
+            }
+          }
+        },
+        "directChanges": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "required": [
+              "table",
+              "property",
+              "value",
+              "statement"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "table": {
+                "type": "string"
+              },
+              "property": {
+                "type": "string"
+              },
+              "value": { "anyOf": [{ "type": "string" }, { "type": "number" }] },
+              "statement": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Statements that change one property of the record directly in the database, one for each of its tables; {id} is the record's id and {value} the new value."
+        },
+        "removeChosenPart": {
+          "type": "string",
+          "description": "A statement that deletes the record's row of the chosen part; {id} is the record's id."
+        },
+        "secondEntity": {
+          "description": "A writable imported entity with the same root and another required part.",
+          "type": "object",
+          "required": [
+            "collectionPath",
+            "createBody",
+            "addPart"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "createBody": {
+              "type": "object"
+            },
+            "addPart": {
+              "type": "string",
+              "description": "A statement that gives the record {id} the required part of this entity."
+            }
+          }
+        },
+        "rootEntity": {
+          "description": "The read-only imported entity over the root alone.",
+          "type": "object",
+          "required": [
+            "collectionPath",
+            "rowWithoutPart"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "rowWithoutPart": {
+              "type": "string",
+              "description": "The nameProperty of a seeded root row that has no part."
+            }
+          }
+        }
       }
     },
     "importedModule": {

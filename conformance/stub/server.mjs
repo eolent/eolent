@@ -36,6 +36,7 @@
 //   external:     externalNot409, external409BeforeForbidden, externalInvitationWithoutRoles409,
 //                 externalRemovalIgnored, externalOutagePasses, externalNoAllowedTime, externalEveryoneCallsSource
 //   shop:         see shop.mjs (the imported module, bound to tenant A)
+//   records:      see records.mjs (records over several tables, and the read-only entity)
 //   described:    describedValueRequired
 //   mode:         wrongTenancyMode; with --single: singleNoClaimRefused, singleForeignClaimAccepted, singleHeaderHonoured,
 //                 singleHostOnlyServed, singlePublicForeignClaimRefused
@@ -50,6 +51,7 @@
 import { createServer } from "node:http";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { createRecords, recordRoute, recordAllowed, recordPermission, recordPaths, RECORD_PERMISSIONS } from "./records.mjs";
 import { createShop, shopRoute, shopAllowed, shopPermission, SHOP_PERMISSIONS } from "./shop.mjs";
 import { createJobs, jobsRoute, jobsAllowed, jobsPermission, JOBS_TENANT_PERMISSIONS, JOBS_HOST_PERMISSIONS } from "./jobs.mjs";
 import { createSettings, settingsRoute, settingsAllowed, settingsPermission, SETTINGS_TENANT_PERMISSIONS, SETTINGS_HOST_PERMISSIONS } from "./settings.mjs";
@@ -63,7 +65,7 @@ export const TENANT_B = "c2d4e6f8-1a3b-4c5d-9e7f-0a1b2c3d4e5f";
 // A third tenant, whose only administrator is the group member's assignment from groups.
 export const TENANT_C = "d3e5f7a9-2b4c-4d6e-8f0a-1b2c3d4e5f60";
 
-const ALL = ["Widgets.Widgets.Create", "Widgets.Widgets.Read", "Widgets.Widgets.Update", "Audit.AuditLogs.Read", "Identity.Roles.Manage", "Identity.Users.Invite", ...SHOP_PERMISSIONS, ...JOBS_TENANT_PERMISSIONS, ...SETTINGS_TENANT_PERMISSIONS, ...WEBHOOKS_TENANT_PERMISSIONS];
+const ALL = ["Widgets.Widgets.Create", "Widgets.Widgets.Read", "Widgets.Widgets.Update", "Audit.AuditLogs.Read", "Identity.Roles.Manage", "Identity.Users.Invite", ...SHOP_PERMISSIONS, ...RECORD_PERMISSIONS, ...JOBS_TENANT_PERMISSIONS, ...SETTINGS_TENANT_PERMISSIONS, ...WEBHOOKS_TENANT_PERMISSIONS];
 
 // Assignments from groups: the deployment's mapping of groups to roles, and what each role holds.
 const GROUPS = {
@@ -198,6 +200,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
     return permissions;
   }
   const shop = createShop({ fault, boundTenant: TENANT_A });
+  const records = createRecords({ fault, boundTenant: TENANT_A, record: (entry) => record(entry) });
   const jobs = createJobs({ fault, record: (entry) => record(entry) });
   const settings = createSettings({ fault, record: (entry) => record(entry) });
   const rolesStore = createRoles({ fault });
@@ -281,7 +284,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if (path === "/openapi/v1.json" && req.method === "GET") {
         const setting = { type: "object", required: ["name", "valueType", "scope", "isSet", ...(fault === "describedValueRequired" ? ["value"] : [])], properties: { name: { type: "string" }, valueType: { type: "string" }, scope: { type: "string" }, value: true, isSet: { type: "boolean" }, updatedAt: { type: ["string", "null"], format: "date-time" } } };
         const ok = (schema) => ({ get: { responses: { 200: { content: { "application/json": { schema } } } } } });
-        return json(200, { openapi: "3.1.0", paths: { "/api/v1/settings": ok({ type: "object", required: ["items", "nextCursor"], properties: { items: { type: "array", items: { $ref: "#/components/schemas/SettingResponse" } }, nextCursor: { type: ["string", "null"] } } }), "/api/v1/settings/{settingName}": ok({ $ref: "#/components/schemas/SettingResponse" }) }, components: { schemas: { SettingResponse: setting } } });
+        return json(200, { openapi: "3.1.0", paths: { "/api/v1/settings": ok({ type: "object", required: ["items", "nextCursor"], properties: { items: { type: "array", items: { $ref: "#/components/schemas/SettingResponse" } }, nextCursor: { type: ["string", "null"] } } }), "/api/v1/settings/{settingName}": ok({ $ref: "#/components/schemas/SettingResponse" }), ...recordPaths(fault) }, components: { schemas: { SettingResponse: setting } } });
       }
 
       // The incoming-webhook endpoint: outside the user API's authentication (spec/events.md, section 10).
@@ -289,6 +292,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if (incoming && req.method === "POST") return webhooks.incoming({ segment: incoming, req, raw: Buffer.concat(chunks), json, problem });
 
       const shopPath = shopRoute(path);
+      const recordsPath = recordRoute(path);
       const webhooksPath = webhooksRoute(path);
       const jobsPath = jobsRoute(path);
       const mailPath = path === "/conformance/mail" && mailSmtp !== undefined;
@@ -297,7 +301,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
 
       // Stub only: a direct SQL write to the shop's tables, sent by stub/sql.mjs (EOLENT_SQL_COMMAND).
       if (path === "/__stub/sql" && req.method === "POST") {
-        const ok = shop.sql(Buffer.concat(chunks).toString("utf8"));
+        const statement = Buffer.concat(chunks).toString("utf8");
+        const ok = shop.sql(statement) || records.sql(statement);
         res.writeHead(ok ? 204 : 400);
         return res.end();
       }
@@ -330,8 +335,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         });
       }
 
-      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !rolesPath && !users && !everyonePath && !shopPath && !jobsPath && !settingsPath && !webhooksPath && !mailPath && !filesPath) return problem(404, "Eolent.NotFound", "Not found");
-      const allowed = everyonePath ? ["GET"] : rolesPath ? rolesAllowed(rolesPath) : filesPath ? filesAllowed(filesPath) : mailPath ? ["POST"] : shopPath ? shopAllowed(shopPath) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH", "DELETE"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
+      if (!collection && !item && !access && !auditList && !auditItem && !tenantsList && !tenantItem && !mappingReport && !roles && !rolesPath && !users && !everyonePath && !shopPath && !recordsPath && !jobsPath && !settingsPath && !webhooksPath && !mailPath && !filesPath) return problem(404, "Eolent.NotFound", "Not found");
+      const allowed = everyonePath ? ["GET"] : rolesPath ? rolesAllowed(rolesPath) : filesPath ? filesAllowed(filesPath) : mailPath ? ["POST"] : shopPath ? shopAllowed(shopPath) : recordsPath ? recordAllowed(recordsPath, fault) : jobsPath ? jobsAllowed(jobsPath) : settingsPath ? settingsAllowed(settingsPath) : webhooksPath ? webhooksAllowed(webhooksPath) : collection ? ["GET", "POST"] : item ? ["GET", "PATCH", "DELETE"] : auditList ? (fault === "auditWritable" ? ["GET", "POST"] : ["GET"]) : roles || users ? ["POST"] : ["GET"];
       if (!allowed.includes(req.method)) {
         return problem(405, "Eolent.MethodNotAllowed", "Method not allowed", {}, fault === "no405Allow" ? {} : { allow: allowed.join(", ") });
       }
@@ -487,8 +492,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if (managedWrite && fault === "external409BeforeForbidden") return problem(409, "Eolent.ExternallyManaged", "Managed externally");
 
       // Permissions
-      const need = access ? undefined : rolesPath ? "Identity.Roles.Manage" : filesPath ? filesPermission(req.method) : jobsPath ? jobsPermission(jobsPath, req.method) : settingsPath ? settingsPermission(settingsPath, req.method) : webhooksPath ? webhooksPermission(webhooksPath) : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" || req.method === "DELETE" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
-      const refused = need && (!principal.permissions.includes(need) || (shopPath && shop.createRefused(shopPath, req.method, tenant)));
+      const need = access ? undefined : rolesPath ? "Identity.Roles.Manage" : filesPath ? filesPermission(req.method) : jobsPath ? jobsPermission(jobsPath, req.method) : settingsPath ? settingsPermission(settingsPath, req.method) : webhooksPath ? webhooksPermission(webhooksPath) : roles ? "Identity.Roles.Manage" : users ? "Identity.Users.Invite" : shopPath ? shopPermission(shopPath, req.method) : recordsPath ? recordPermission(recordsPath, req.method, fault) : auditList || auditItem ? "Audit.AuditLogs.Read" : req.method === "POST" ? "Widgets.Widgets.Create" : req.method === "PATCH" || req.method === "DELETE" ? "Widgets.Widgets.Update" : "Widgets.Widgets.Read";
+      const refused = need && (!principal.permissions.includes(need) || (shopPath && shop.createRefused(shopPath, req.method, tenant)) || (recordsPath && records.createRefused(recordsPath, req.method, tenant)));
       if (refused && fault !== "noPermissionCheck") {
         if (fault !== "noDeniedAudit") {
           record({ tenantId: tenant, actor, kind: auditList || auditItem ? "read" : kindOf, outcome: "denied", operation: auditList ? "auditAuditLogsList" : undefined, traceId });
@@ -525,6 +530,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if (webhooksPath) return webhooks.handle({ route: webhooksPath, req, owner: tenant, body: parsedBody(), json, problem, validation });
       if (settingsPath) return settings.handle({ route: settingsPath, req, tenant, actor, body: parsedBody(), json, problem, validation, traceId });
       if (jobsPath) return jobs.handle({ route: jobsPath, req, tenant, principal, actor, body: parsedBody(), json, problem, validation });
+
+      if (recordsPath) return records.handle({ route: recordsPath, req, url, tenant, actor, traceId, body: parsedBody(), json, problem, validation });
 
       if (shopPath) {
         let body;

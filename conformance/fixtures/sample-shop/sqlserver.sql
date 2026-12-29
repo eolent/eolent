@@ -42,6 +42,39 @@ CREATE TABLE shop.order_lines (
 );
 GO
 
+-- One record over several tables that share one key (ADR 0018, decision 13): a party, what it is to the shop
+-- (customer, supplier or both) and a person or a company part, chosen by kind ('P' or 'C'). The database accepts any
+-- kind; only the shop's code knows the two. No column of these tables has a default.
+CREATE TABLE shop.parties (
+  party_id      int IDENTITY(1,1) PRIMARY KEY,
+  name          nvarchar(200) NOT NULL,
+  kind          nvarchar(1)   NOT NULL,
+  registered_on date NOT NULL
+);
+
+CREATE TABLE shop.party_customers (
+  party_id int PRIMARY KEY REFERENCES shop.parties (party_id),
+  credit_limit decimal(10,2) NOT NULL,
+  price_level  smallint NOT NULL
+);
+
+CREATE TABLE shop.party_suppliers (
+  party_id int PRIMARY KEY REFERENCES shop.parties (party_id),
+  payment_days int NOT NULL
+);
+
+CREATE TABLE shop.party_persons (
+  party_id int PRIMARY KEY REFERENCES shop.parties (party_id),
+  birth_date date NULL
+);
+
+-- The shop reserves registration numbers that start with VOID-. The import reports the check and does not translate it.
+CREATE TABLE shop.party_companies (
+  party_id int PRIMARY KEY REFERENCES shop.parties (party_id),
+  registration_no nvarchar(30) NOT NULL CHECK (registration_no NOT LIKE 'VOID-%')
+);
+GO
+
 CREATE VIEW shop.product_list AS
   SELECT p.product_id, p.sku, p.name, p.price, c.name AS category
   FROM shop.products p JOIN shop.categories c ON c.category_id = p.category_id;
@@ -58,3 +91,10 @@ INSERT INTO shop.order_lines (order_id, line_no, product_id, quantity, unit_pric
   SELECT o.order_id, 1, p.product_id, 2, p.price FROM shop.orders o CROSS JOIN shop.products p WHERE p.sku = 'TEA-001';
 INSERT INTO shop.order_lines (order_id, line_no, product_id, quantity, unit_price)
   SELECT o.order_id, 2, p.product_id, 1, p.price FROM shop.orders o CROSS JOIN shop.products p WHERE p.sku = 'COF-001';
+INSERT INTO shop.parties (name, kind, registered_on) VALUES ('Jana Novak', 'P', '2026-01-10'), ('Acme Trading', 'C', '2026-02-01'),
+  ('Leaf Imports', 'C', '2026-03-05'), ('Walk-in guest', 'P', '2026-04-20');
+INSERT INTO shop.party_persons (party_id) SELECT party_id FROM shop.parties WHERE name = 'Jana Novak';
+INSERT INTO shop.party_companies (party_id, registration_no) SELECT party_id, 'REG-0001' FROM shop.parties WHERE name = 'Acme Trading';
+INSERT INTO shop.party_companies (party_id, registration_no) SELECT party_id, 'REG-0002' FROM shop.parties WHERE name = 'Leaf Imports';
+INSERT INTO shop.party_customers (party_id, credit_limit, price_level) SELECT party_id, 100, 1 FROM shop.parties WHERE name IN ('Jana Novak', 'Acme Trading');
+INSERT INTO shop.party_suppliers (party_id, payment_days) SELECT party_id, 30 FROM shop.parties WHERE name IN ('Acme Trading', 'Leaf Imports');
