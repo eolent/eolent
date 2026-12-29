@@ -99,7 +99,8 @@ The counters are kept by the platform's sequence service: a row per key that the
 | `isReverseCharge` | boolean | no | |
 | `bankAccountId` | uuid | yes | Foreign key; must belong to the same seller (composite foreign key with `sellerId`) |
 | `note` | text(2000) | yes | |
-| `conversionRate` | numeric(18,6) | no | To the seller's accounting currency; 1 when the currency is the accounting currency; greater than 0 |
+| `conversionRate` | numeric(18,6) | no | To `accountingCurrency`; 1 when the currency is the accounting currency; greater than 0 |
+| `accountingCurrency` | char(3) | yes | The seller's accounting currency when the conversion rate was set (PRD I1). Empty in a duplicate whose rate must be set again, and in rows older than this column, which take the seller's |
 | `status` | text | no | `draft` or `confirmed` |
 | `documentNumber` | text(255) | yes | Null for a draft. Unique `(tenantId, sellerId, documentNumber)` where not null (N3) |
 | `confirmedAt` | timestamp | yes | Not null exactly when `status` is `confirmed` |
