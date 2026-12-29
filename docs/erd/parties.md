@@ -45,6 +45,8 @@ Text columns hold Unicode. **Comparison keys are computed by the application** a
 | `name` | text(255) | no | |
 | `registrationNumber` | text(50) | yes | Stored with spaces and separators removed |
 | `taxNumber` | text(50) | yes | Same |
+| `taxKey` | text(52) | yes | The comparison form of `taxNumber` (C6), written by the application. Internal: not in the API, not in events, sensitive for the audit log |
+| `taxClaim` | text(52) | yes | Equals `taxKey` on the company that holds the number, null on a duplicate that existed before C6 |
 | `country` | text(2) | yes | ISO 3166-1 alpha-2 |
 | `email` | text(320) | yes | |
 | `phone` | text(50) | yes | |
@@ -56,6 +58,8 @@ Text columns hold Unicode. **Comparison keys are computed by the application** a
 
 Constraints: `kind` and `status` in their sets; `personId` is null when `kind` is `legalEntity` (C4); `country` is not null when a registration or tax number is given; `erasedAt` not null implies `status` `deactivated`.
 Indexes: unique `(tenantId, country, registrationNumber)` and unique `(tenantId, country, taxNumber)`, each only where the number is not null (C3); unique `(tenantId, legacyId)` where not null; `(tenantId, name)` for search; unique `(tenantId, personId)` where not null (a person is linked to at most one company record, C4); `(tenantId, email)` for search by e-mail.
+
+**C6 (planned).** Unique `(tenantId, taxClaim)` where not null; index `(tenantId, taxKey)`. The check before a save reads `taxKey`, so a number held only by unclaimed duplicates is refused too; two requests that race meet the unique index (X4). The upgrade fills `taxKey` for every row and `taxClaim` for the oldest row of each key, so it cannot fail on existing data. Erasure clears both.
 
 ### CompanyAddress
 

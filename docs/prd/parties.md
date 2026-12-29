@@ -4,7 +4,7 @@
 - **Status:** Draft
 - **ERD:** [Parties](../erd/parties.md)
 - **Code:** [eolent-parties-dotnet](https://github.com/eolent/eolent-parties-dotnet) and [eolent-parties-react](https://github.com/eolent/eolent-parties-react); catalog entry in [modules/catalog.json](../../modules/catalog.json)
-- **Date:** 2026-11-22
+- **Date:** 2026-12-29
 - **Depends on:** nothing. It is a shared-concept module under [ADR 0009](../adr/0009-cross-module-references.md), rule 3.
 - **Used by:** sales invoicing (first), a later CRM module, and every module that needs "who is the customer, the supplier or the contact".
 
@@ -40,6 +40,10 @@ A company of kind `naturalPerson` may point at a person record (the same human),
 - **C3.** The company registration number is unique per country within a tenant when it is given, and so is the tax (VAT) number, so the same company is not entered twice. A violation is reported as a validation error that names the existing company's id. Both numbers are searchable (K1). Groups of companies that share a tax number are not supported in v1 (there are no groups). How near-duplicates are detected and merged is not part of v1.
 - **C4.** A company of kind `naturalPerson` can be linked to a person, and a person is linked to at most one company record. A company of kind `legalEntity` cannot.
 - **C5.** Every company, person and membership belongs to exactly one tenant, and a tenant never sees another tenant's parties.
+
+- **C6.** **One VAT number only once per tenant, however it is written** (**planned**). Besides C3, the module compares tax numbers in a **comparison form** that always starts with the VAT prefix of a country: the stored number itself when it begins with the prefix of a European Union member state or `XI` followed by at least one digit (the last character need not be one), and otherwise the prefix of the company's country followed by the number. The prefix of a country is its ISO code, except `EL` for Greece; a company of the United Kingdom (`GB`) may write `GB` or `XI` ([Article 215 of the VAT Directive](https://www.legislation.gov.uk/eudr/2006/112/article/215)), which count as given. So `CZ12345678` with country `CZ` and `12345678` with country `CZ` are one number, also when a second company of another country carries `CZ12345678`. No two companies of a tenant have the same comparison form. A violation is the error of C3 (`Parties.Company.TaxNumberExists`, with the existing company's id), for a create and for a change of the number or the country. The number is **stored, returned and printed as it was typed** (without spaces and separators, as today), so no document and no consumer changes. The search of K1 and of the list by a tax number finds it with and without the prefix. The check is of the form only; nothing is looked up in a register.
+  - **Companies that are already duplicates** stay as they are: the upgrade changes no number and does not fail. The oldest of them (by creation time, then id) holds the number. The others can be changed in every other field; a change of their number or country is checked as any other. A list filter (`filter[duplicateTaxNumber]=true`) shows every company whose comparison form another company has, so that a person can deactivate or correct the extra one. When the holder gives the number up, one of the others can be saved with it; nothing moves by itself. Merging is not part of this (section 8).
+  - **Loading old data** (G2) refuses and reports a second company with the same number, naming the existing one. The migration run that loads a source which keeps one company several times (once per role) points its references at the company named and lists what it merged in its own report; the module does not merge records.
 
 ### People
 
@@ -160,3 +164,4 @@ This section lists the checks that keep the code in line with this PRD. The modu
 | K3, G1–G3 | A test that the manifest declares `Parties.Migration.Resolve` with scope `host`, that no tenant role or administrator holds it and that no HTTP route reaches the lookup, plus migration tests of order, upsert and the erased skip |
 | X1, X2 | The black-box conformance suite for concurrency and idempotency |
 | Permissions, events | The module manifest, validated by `npm run validate` and by the manifest checks |
+| C6 | **Planned, not running**: domain tests of the comparison form (with and without prefix, `EL`, `XI`, a prefix of another country), an upgrade test with existing duplicates, a race test on both databases, a migration test that the second record is refused and named |
