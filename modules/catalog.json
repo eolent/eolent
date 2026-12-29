@@ -144,6 +144,12 @@
           "package": "@eolent/approvals",
           "kernel": ">=0.2.0-alpha.9 <0.3.0",
           "module": "approvalsModule"
+        },
+        "kotlin": {
+          "repository": "https://github.com/eolent/eolent-approvals-kotlin",
+          "package": "com.eolentislabs.eolent:eolent-approvals",
+          "kernel": ">=0.2.0-alpha.19 <0.3.0",
+          "module": "com.eolentislabs.eolent.approvals.api.ApprovalsAutoConfiguration"
         }
       }
     },
