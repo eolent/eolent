@@ -22,7 +22,7 @@ People who start using an application have their records in a spreadsheet. Typin
 
 - A backend needs one unit of work around many creates and a way to roll it back for a check. Today each use case opens its own. If a backend cannot do this without leaving a row, an event, an audit entry or a used number behind, the contract comes back to be decided again before anything is built on it.
 - Two item codes are added to the error format, `Eolent.Validation.Duplicate` and `Eolent.Validation.Ambiguous`, and an optional `count` to the audit entry.
-- A module whose create has an effect outside the database cannot offer import.
+- An entity whose create has an effect that the unit of work cannot undo, such as a call to an outside service, cannot offer import.
 - Large loads from an old system (millions of rows, several tables, old ids) are not this operation.
 
 ## Alternatives considered

@@ -10,7 +10,7 @@ The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-edi
 
 An entity declares `import: true` in its manifest ([module schema](module.schema.json)). The entity MUST have a create operation. The manifest MUST declare the permission `Module.Plural.Import`, scope `tenant`, and an implementation MUST refuse to load a manifest that sets `import` without it.
 
-An entity MUST NOT declare `import` when creating one of its records has an effect that cannot be undone with the unit of work, such as a call to an outside service made by the module's own code. A check (section 3) would cause that effect.
+An entity MUST NOT declare `import` when creating one of its records has an effect that the unit of work cannot undo, such as a call to an outside service made by the module's own code. A check (section 3) would cause that effect.
 
 ## 2. The operation
 
@@ -45,7 +45,7 @@ Anything wrong **inside** a row is not an error of the request. The answer is `2
 | `errors` | always | Empty when every row is right |
 | `errorsTruncated` | only when `true` | `errors` was capped. An implementation MUST NOT cap it below 1,000 items |
 
-An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, an optional `field` (the property of the row; absent when the error is of the row as a whole) and an optional localized `detail`. `code` is what a create of that row would report: an item code of the [error format](error-format.md) or a code of the module. Every wrong row is reported in one answer; checking does not stop at the first. The items are not those of a validation problem, with its `pointer`: the answer is not a problem, and what a person needs is the row and the column.
+An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, an optional `field` (the property of the row; absent when the error is of the row as a whole) and an optional localized `detail`. `code` is what a create of that row would report: an item code of the [error format](error-format.md) or a code of the module. Every wrong row is reported in one answer; checking does not stop at the first. An item of `errors` here is **not** the item of the [error format](error-format.md) section 4: it takes only the `code` from there, and has `row` and `field` in place of `pointer` and `parameter`, because the answer is not a problem and what a person needs is the row and the column.
 
 ## 3. All or nothing, and the check
 
@@ -56,7 +56,7 @@ An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, 
 
 ## 4. What a row carries
 
-A row carries the properties of the create request, and follows its validation, defaults and business rules. A property the create request does not declare (an id, a time stamp, a field only the module writes) is an error of the row, `Eolent.Validation.UnknownValue`; it is never ignored. A secret value MUST NOT be imported: a property that holds one is refused the same way.
+A row carries the properties of the create request, and follows its validation, defaults and business rules. A property the create request does not declare (an id, a time stamp, a field only the module writes) is an error of the row, `Eolent.Validation.UnknownValue`; it is never ignored. The one exception is the text that names a linked record (below), such as `partner`. A secret value MUST NOT be imported: a property that holds one is refused the same way.
 
 **Linked records.** For a reference property whose name ends in `Id`, such as `partnerId`, a row carries either the id in that property or a text in the property without `Id`, `partner`. Both together are `Eolent.Validation.Invalid`. The server turns the text into the id:
 
@@ -64,7 +64,7 @@ A row carries the properties of the create request, and follows its validation, 
 - only records the caller can see are matched: the caller's tenant, what [record access](record-access.md) shows, not deleted ones;
 - no match is `Eolent.Validation.UnknownValue`, and nothing is ever created to make one match;
 - more than one match is `Eolent.Validation.Ambiguous`;
-- a link to the same entity may name a record of an earlier row of the same request.
+- a link to the same entity may name a record of an earlier row of the same request. A check resolves it too: it behaves as the create does up to the point where nothing is kept, so a later row sees the earlier ones.
 
 The `field` of such an error is the property the row used. A department of an owned record is named in the same way, among the departments the caller may name.
 
@@ -75,7 +75,7 @@ A reference into another module follows the [cross-module reference rules](../do
 An entity with a unique key skips a row whose key belongs to a record the caller can see, and counts it in `skipped`. The record is not changed. A row is checked first: one with an error is reported and not skipped, also when its key exists, so that no mistake in a file passes unseen. Sending the same rows again therefore creates nothing.
 
 - Two or more rows of one request with the same key are an error of **each** of them, `Eolent.Validation.Duplicate`. For a key that is unique within a parent, it is the same key in the same parent.
-- A key that belongs to a record the caller cannot see, or to a deleted one, is not skipped: the row has the module's ordinary duplicate code, with a message that names no record ([record access](record-access.md), [soft delete](soft-delete.md) section 6).
+- A key that belongs to a record the caller cannot see, or to a deleted one, is not skipped: the row is an error whose `code` is the module's code that a create would answer with for that duplicate, or `Eolent.Validation.Duplicate` where the module has none, with a message that names no record ([record access](record-access.md), [soft delete](soft-delete.md) section 6).
 - Whether two keys are the same is decided as the entity's unique rule decides it.
 
 An entity without a key skips nothing: the same rows sent again are created again.
