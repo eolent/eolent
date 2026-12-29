@@ -55,7 +55,7 @@
   "deployment": {
     "tenancy": "multi",
     "hostOnlyPaths": ["/api/v1/tenants"],
-    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files"],
+    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "importedRecords"],
     "culture": "cs"
   },
   "importedModule": {
@@ -69,6 +69,72 @@
       "commandEnv": "EOLENT_SQL_COMMAND",
       "statement": "UPDATE shop.products SET name = '{value}' WHERE eolent_id = '{id}'",
       "property": "name"
+    }
+  },
+  "importedRecords": {
+    "commandEnv": "EOLENT_SQL_COMMAND",
+    "entity": {
+      "collectionPath": "/api/v1/party-customers",
+      "createBody": {
+        "name": "Conformance party {marker}",
+        "kind": "Company",
+        "creditLimit": 250,
+        "registrationNo": "REG-{marker}"
+      },
+      "failingCreateBody": {
+        "name": "Conformance party {marker}",
+        "kind": "Company",
+        "creditLimit": 250,
+        "registrationNo": "VOID-{marker}"
+      },
+      "updateBody": {
+        "name": "Conformance party {marker}, changed",
+        "creditLimit": 300,
+        "registrationNo": "REG-{marker}-2"
+      },
+      "nameProperty": "name",
+      "tableKey": "party_id",
+      "chooser": {
+        "property": "kind",
+        "otherValue": "Person",
+        "unknownValue": "Partnership"
+      },
+      "chosenProperty": "registrationNo"
+    },
+    "directChanges": [
+      {
+        "table": "the root",
+        "property": "name",
+        "value": "changed in SQL {marker}",
+        "statement": "UPDATE shop.parties SET name = '{value}' WHERE eolent_id = '{id}'"
+      },
+      {
+        "table": "the required part",
+        "property": "creditLimit",
+        "value": 777,
+        "statement": "UPDATE shop.party_customers SET credit_limit = {value} WHERE party_id = (SELECT party_id FROM shop.parties WHERE eolent_id = '{id}')"
+      },
+      {
+        "table": "the chosen part",
+        "property": "registrationNo",
+        "value": "SQL-{marker}",
+        "statement": "UPDATE shop.party_companies SET registration_no = '{value}' WHERE party_id = (SELECT party_id FROM shop.parties WHERE eolent_id = '{id}')"
+      }
+    ],
+    "removeChosenPart": "DELETE FROM shop.party_companies WHERE party_id = (SELECT party_id FROM shop.parties WHERE eolent_id = '{id}')",
+    "secondEntity": {
+      "collectionPath": "/api/v1/party-suppliers",
+      "createBody": {
+        "name": "Conformance party {marker}",
+        "kind": "Company",
+        "paymentDays": 14,
+        "registrationNo": "REG-{marker}"
+      },
+      "addPart": "INSERT INTO shop.party_suppliers (party_id, payment_days) SELECT party_id, 30 FROM shop.parties WHERE eolent_id = '{id}'"
+    },
+    "rootEntity": {
+      "collectionPath": "/api/v1/parties",
+      "rowWithoutPart": "Walk-in guest"
     }
   }
 }
