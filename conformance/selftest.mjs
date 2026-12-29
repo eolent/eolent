@@ -12,6 +12,7 @@ import { createStub } from "./stub/server.mjs";
 import { createRecordAccessStub } from "./stub/record-access.mjs";
 import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
 import { createSoftDeleteStub } from "./stub/soft-delete.mjs";
+import { createImportStub } from "./stub/import.mjs";
 import { createPeopleStub } from "./stub/people.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
 import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
@@ -330,6 +331,53 @@ for (const [fault, expected] of Object.entries(expectations.peopleFaults)) {
   if (r.code === 0) failures.push(`people fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`people fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: people fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 8. The category "import" has a stub of its own (stub/import.mjs) and fixtures of its own.
+function runImport(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-import.json"),
+      EOLENT_TOKEN_TENANT_A: "token-im-admin",
+      EOLENT_TOKEN_TENANT_B: "token-im-b",
+      EOLENT_TOKEN_IM_CREATOR: "token-im-creator",
+      EOLENT_TOKEN_IM_IMPORTER: "token-im-importer",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "import.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withImport(fault, fn) {
+  const server = createImportStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const imGood = await withImport(undefined, runImport);
+const imCounts = counts(imGood.out);
+if (imGood.code !== 0 || imCounts.fail !== 0 || imCounts.skipped !== 0) {
+  failures.push(`the correct import stub should pass, got ${JSON.stringify(imCounts)}:\n${imGood.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct import stub passes: ${imCounts.pass} tests`);
+}
+const imGoodNames = new Set([...imGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.importFaults)) {
+  for (const title of expected) if (!imGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withImport(fault, runImport);
+  const failed = failedTests(r.out).filter((n) => n !== "import");
+  if (r.code === 0) failures.push(`import fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`import fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: import fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {

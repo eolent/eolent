@@ -1,0 +1,41 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "fixturesVersion": "0.1",
+  "tenants": {
+    "a": { "id": "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10" },
+    "b": { "id": "9c2d1a3e-4f5b-4a6c-8d7e-0f1a2b3c4d5e" }
+  },
+  "principals": {
+    "tenantA": { "tokenEnv": "EOLENT_TOKEN_TENANT_A" },
+    "tenantB": { "tokenEnv": "EOLENT_TOKEN_TENANT_B" }
+  },
+  "resource": {
+    "collectionPath": "/api/v1/contracts",
+    "createBody": { "title": "conformance contract" },
+    "permission": "Contracts.Contracts.Create"
+  },
+  "import": {
+    "collectionPath": "/api/v1/contracts",
+    "row": { "title": "conformance contract" },
+    "keyProperty": "number",
+    "requiredProperty": "title",
+    "serialProperty": "serial",
+    "resourceType": "Contracts.Contract",
+    "maxRows": 20,
+    "reference": {
+      "idProperty": "partnerId",
+      "textProperty": "partner",
+      "collectionPath": "/api/v1/partners",
+      "createBody": {},
+      "nameProperty": "name"
+    },
+    "principals": {
+      "creator": { "tokenEnv": "EOLENT_TOKEN_IM_CREATOR" },
+      "importer": { "tokenEnv": "EOLENT_TOKEN_IM_IMPORTER" }
+    }
+  },
+  "deployment": {
+    "tenancy": "multi",
+    "capabilities": ["audit", "import"]
+  }
+}

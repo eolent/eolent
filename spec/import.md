@@ -90,4 +90,4 @@ One value for the deployment, set by the operator, limits the number of rows of 
 
 ## 8. Conformance
 
-The category "Import" of the [conformance suite](conformance/README.md) is added with its own change. It will check: a check with right and wrong rows reports every one and leaves no record and no audit entry; the same rows without the wrong ones are created, with one `import` entry; the same request again creates none; two rows with one key; a name that exists only in another tenant is no match; a caller without the permission is `403`; more rows than the limit is `400`.
+The category "Import" of the [conformance suite](conformance/README.md) runs when the fixtures say `import` in `deployment.capabilities`. It checks: a check with right and wrong rows reports every one and leaves no record and no audit entry; the same rows without the wrong ones are created, with one `import` entry; the same request again creates none; two rows with one key; a name that exists only in another tenant is no match; a caller without the permission is `403`; more rows than the limit is `400`.

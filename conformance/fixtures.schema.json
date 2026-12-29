@@ -188,7 +188,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "softDelete"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "softDelete"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -312,6 +312,44 @@
             "outsider": { "$ref": "#/$defs/recordAccessPrincipal" },
             "reader": { "$ref": "#/$defs/recordAccessPrincipal" },
             "auditor": { "$ref": "#/$defs/recordAccessPrincipal" }
+          }
+        }
+      }
+    },
+    "import": {
+      "description": "Required when the deployment claims the capability import (spec/import.md): an entity with import true, a unique key, and a reference to another entity whose records a row names by text. tenantA and tenantB hold the create and import permissions, read the audit log and create referenced records.",
+      "type": "object",
+      "required": ["collectionPath", "row", "keyProperty", "requiredProperty", "resourceType", "maxRows", "reference", "principals"],
+      "additionalProperties": false,
+      "properties": {
+        "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+        "row": { "description": "The properties of a right row, without the key and the reference.", "type": "object" },
+        "keyProperty": { "description": "The string property that is the entity's unique key.", "type": "string" },
+        "requiredProperty": { "description": "A required property of row.", "type": "string" },
+        "serialProperty": { "description": "Optional. A number the server gives records, without gaps, that the list returns.", "type": "string" },
+        "resourceType": { "description": "The resource type of the entity in the audit log.", "type": "string" },
+        "maxRows": { "description": "The deployment's limit of rows, kept low in the deployment under test.", "type": "integer", "minimum": 3, "maximum": 1000 },
+        "reference": {
+          "type": "object",
+          "required": ["idProperty", "textProperty", "collectionPath", "createBody", "nameProperty"],
+          "additionalProperties": false,
+          "properties": {
+            "idProperty": { "type": "string", "pattern": "Id$" },
+            "textProperty": { "description": "idProperty without Id.", "type": "string" },
+            "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+            "createBody": { "type": "object" },
+            "nameProperty": { "description": "The property that names a record of the referenced entity, which has no key.", "type": "string" },
+            "uniqueName": { "description": "true when two records cannot have one name: the ambiguity test is then skipped.", "type": "boolean", "default": false }
+          }
+        },
+        "principals": {
+          "description": "Users of tenant A. creator holds the create permission and not Import; importer holds Import and not the create permission.",
+          "type": "object",
+          "required": ["creator", "importer"],
+          "additionalProperties": false,
+          "properties": {
+            "creator": { "$ref": "#/$defs/principal" },
+            "importer": { "$ref": "#/$defs/principal" }
           }
         }
       }
