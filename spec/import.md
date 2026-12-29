@@ -58,12 +58,13 @@ An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, 
 
 ## 4. What a row carries
 
-A row carries the properties of the create request, and follows its validation, defaults and business rules; for a row that is skipped the business rules do not run (section 5). A property the create request does not declare (an id, a time stamp, a field only the module writes) is an error of the row, `Eolent.Validation.UnknownValue`; it is never ignored. The one exception is the text that names a linked record (below), such as `partner`. A secret value MUST NOT be imported: a property that holds a secret of the record ([settings contract](settings.md) section 2a), one that a request writes and no read returns, is refused the same way. A property that is only listed in `sensitiveProperties` is not a secret by that alone and is imported.
+A row carries the properties of the create request, and follows its validation, defaults and business rules; for a row that is skipped the business rules do not run (section 5). The same property in two spellings, such as `title` and `Title`, is `Eolent.Validation.Invalid`: neither value is chosen in silence. A property the create request does not declare (an id, a time stamp, a field only the module writes) is an error of the row, `Eolent.Validation.UnknownValue`; it is never ignored. The one exception is the text that names a linked record (below), such as `partner`. A secret value MUST NOT be imported: a property that holds a secret of the record ([settings contract](settings.md) section 2a), one that a request writes and no read returns, is refused the same way. A property that is only listed in `sensitiveProperties` is not a secret by that alone and is imported.
 
 **Linked records.** For a reference property whose name ends in `Id`, such as `partnerId`, a row carries either the id in that property or a text in the property without `Id`, `partner`. Both together are `Eolent.Validation.Invalid`. The server turns the text into the id:
 
 - it is matched with the linked entity's key if it has one, else with the property that names its records (for a lookup its code or name), trimmed and without regard to case;
 - only records the caller can see are matched: the caller's tenant, what [record access](record-access.md) shows, not deleted ones;
+- a blank text names nothing and is the same as leaving the property out, so a link that the create request requires is then `Eolent.Validation.Required`;
 - no match is `Eolent.Validation.UnknownValue`, and nothing is ever created to make one match;
 - more than one match is `Eolent.Validation.Ambiguous`;
 - a link to the same entity may name a record of an earlier row of the same request. A check resolves it too: it behaves as the create does up to the point where nothing is kept, so a later row sees the earlier ones.
