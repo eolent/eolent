@@ -159,6 +159,16 @@ Left out: discounts for early payment (a later correction, not a discount on the
 
 Left out: interest, fees, a schedule changed after confirmation (credit and issue anew, or an agreement outside the system), instalments as tax documents of their own, instalments on advance payments.
 
+### Credit limit and payment term of a customer
+
+**Planned.** Both are kept by Invoicing with the customer settings (C1), because they mean something only here.
+
+- **CL1.** A customer can have its own **payment term** in days (0 to 3650). A new draft without a payment term or due date in the request takes the customer's, then the seller's (I1, I8). Changing it, or the customer of a draft, changes no existing due date. The screen notes a term above 60 days, which between businesses needs an express agreement that is not grossly unfair ([Directive 2011/7/EU, Article 3 (5)](https://eur-lex.europa.eu/eli/dir/2011/7/oj)).
+- **CL2.** A customer can have a **credit limit**: an amount and its currency. It is a **warning, never a refusal**: what a customer owes is known only as far as payments are recorded (I15), and a wrong block stops a sale. Creating and confirming work as before.
+- **CL3.** A user who may read invoices can ask for a customer's **credit position**: the limit, the **open amount** (what is outstanding, L2, on confirmed invoices of all sellers in the limit's currency whose state is `unpaid` or `partlyPaid`), the **unknown amount** (confirmed invoices in that currency with no payment state, grand total plus credited total), whether there are invoices in other currencies, and `exceeded` when the open amount, plus the draft named in the question, is above the limit. The draft screen shows the warning before confirmation, and names the unknown amount beside it.
+
+Left out: a refusal or an approval when the limit is exceeded, conversion between currencies, a limit per seller or customer group, a term per customer group.
+
 ### Concurrency, repeats and permissions
 
 - **X1.** Every change of a draft, every confirmation and every change of a catalog record requires the version the user last saw; a stale change is refused (`412`/`428`, as the API conventions define).
@@ -256,7 +266,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 - Whether negative invoices issued before I3b need a correction of their own.
 - **Lists (L3).** An invoice is overdue from the day after its stored due date, also when that date is a Saturday, Sunday or holiday. Whether [§ 607 of the Czech Civil Code](https://businesscenter.podnikatel.cz/pravo/zakony/obcansky-zakonik/f4580853/) moves a due date agreed as a day is for a lawyer to confirm; default interest is not computed.
 - **E-mail (PD3).** An electronic tax document may be used with the consent of the recipient ([§ 26 of the Czech VAT Act](https://businesscenter.podnikatel.cz/pravo/zakony/dph/f2548742/), [Article 232 of the VAT Directive](https://eur-lex.europa.eu/eli/dir/2006/112/oj)). The module records no consent in this version; whether it must is to be confirmed.
-- **Keeping what was sent (PD1, PD4).** The PDF is made again on request from the frozen data, and only the hash of a sent file is kept. Whether that meets the duty to keep the document with its origin, integrity and legibility (§ 34 and § 35 of the Czech VAT Act) or the sent file itself has to be stored is to be confirmed.
+- **Keeping what was sent (PD1, PD4).** The PDF is made again on request from the frozen data, and only the hash of a sent file is kept. Whether that meets the duty to keep the document with its origin, integrity and legibility ([§ 34 and § 35 of the Czech VAT Act](https://businesscenter.podnikatel.cz/pravo/zakony/dph/f2548742/)) or the sent file itself has to be stored is to be confirmed.
 - **Discounts (DC2, DC5).** Rounding the document discount once per rate, and applying it to negative lines of the same invoice.
 - **Instalments (IP2 to IP4).** The schedule does not change the tax point or the VAT of the supply; it is not the payment calendar that serves as a tax document (§ 31 of the Czech VAT Act). The order in which payments and credits are set against instalments is the module's own rule for showing what is due and may differ from what the contract or [§ 1932 and § 1933 of the Civil Code](https://businesscenter.podnikatel.cz/pravo/zakony/obcansky-zakonik/f4632837/) say.
 
@@ -285,3 +295,4 @@ This section lists the checks that keep the code in line with this PRD. The chec
 | PD1 to PD5 | **Planned, not running**: tests that read the text back out of the PDF (Czech characters, several pages, a credit note), a refused character, the headers; with a mail catcher: one message per key, nothing on rollback, the attachment's hash equals the trace, the status from the mail events, the erasure of recipients, no address in events, audit or log |
 | DC1 to DC6 | **Planned, not running**: domain tests with worked examples of the rounding, several rates, 0 and 100 percent, a credit in full and in three parts that nets to zero, existing invoices unchanged; the print |
 | IP1 to IP5 | **Planned, not running**: domain tests of the sum, the dates, the order of payments and credits and the amount due on each boundary day; HTTP tests of the refusals; the print |
+| CL1 to CL3 | **Planned, not running**: domain tests of the order of the terms and of the position (credited, unknown, other currency), HTTP tests of permissions |

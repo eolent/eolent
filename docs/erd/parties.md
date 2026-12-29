@@ -79,6 +79,10 @@ Indexes: unique `(tenantId, country, registrationNumber)` and unique `(tenantId,
 Indexes: unique `(tenantId, companyId, primaryMarker)` (C2, at most one primary): PostgreSQL treats nulls in a unique index as different from each other, and the SQL Server provider of EF Core creates a unique index over a nullable column as a **filtered** index (`WHERE the column IS NOT NULL`) by convention, so the one declaration `unique (tenantId, companyId, primaryMarker)` means the same on both products and no provider-specific filter is written by hand (the contract tests prove it on both); `(tenantId, companyId)`.
 The application makes the first address primary and moves the flag in two saves, **clearing the current primary first and then setting the new one** (the unique index is checked per statement, so the other order fails); an interrupted move leaves no primary address, never two. Removing the primary address promotes the oldest remaining address. Erasure deletes the address rows of an erased company (D3).
 
+### CompanyNumber
+
+**Planned (C8).** `companyId` (foreign key with the tenant), `type` (text 20), `value` (text 50, stored as the other numbers are), `valueKey` (text 52: the value, or the comparison form of C6 for `vat`), `country` (text 2, null for `lei` and `gln`), `label` (text 100, only for `other`). Unique `(tenantId, type, country, valueKey)` and `(tenantId, companyId, type, country)`, both only for types other than `other` (the application writes a marker column that is null for `other`). Erasure deletes the rows.
+
 ### Person
 
 | Column | Type | Null | Notes |

@@ -80,6 +80,8 @@ The counters are kept by the platform's sequence service: a row per key that the
 
 `customerCompanyId` (uuid, the Parties company, no foreign key; unique per tenant), `customerGroupId` (foreign key, null), `invoicingEmail` (text 320, null).
 
+**Planned (CL1, CL2).** `paymentTermDays` (int, null, 0 to 3650), `creditLimit` (numeric 14,2, null, not negative) and `creditCurrency` (char 3, null), the last two set together.
+
 ### PriceList and ProductPrice
 
 `PriceList`: `name` (text 255), `customerGroupId` (foreign key), `validFrom`, `validTo` (date, null), `status`. Check: `validTo` is null or not before `validFrom`.
