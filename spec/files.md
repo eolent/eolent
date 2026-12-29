@@ -47,6 +47,8 @@ A file is represented as:
 - The operation accepts `Idempotency-Key` ([API conventions](api-conventions.md), section 7). The same body means the same name and the same content; the boundary of the multipart message does not count.
 - The answer is `201` with the file and a `Location` header with the address of its content.
 
+A file added by a [load](load.md) of old data follows these rules for name, type, size and scanning, and has no audit entry and no event of its own ([load contract](load.md) section 11.2).
+
 ## 3. Serving content
 
 The answer of the download:

@@ -12,6 +12,7 @@
 - [Permissions](spec/permissions.md): permissions, features and the access endpoint
 - [Audit log](spec/audit.md): audit entries and agent-for-user fields
 - [Events](spec/events.md): the event envelope, a CloudEvents profile
+- [Load](spec/load.md): the data of an old application into a new one
 - [Localization](spec/localization.md): message files, culture fallback and llms.txt
 - [MCP tools contract](spec/tooling/README.md): the tools of `eolent mcp` that every stack's server must match
 

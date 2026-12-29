@@ -44,6 +44,42 @@ CREATE TABLE order_lines (
   FOREIGN KEY (product_id) REFERENCES products (product_id)
 ) ENGINE=InnoDB;
 
+-- One record over several tables that share one key (ADR 0018, decision 13): a party, what it is to the shop
+-- (customer, supplier or both) and a person or a company part, chosen by kind ('P' or 'C'). The database accepts any
+-- kind; only the shop's code knows the two. No column of these tables has a default.
+CREATE TABLE parties (
+  party_id      int AUTO_INCREMENT PRIMARY KEY,
+  name          varchar(200) NOT NULL,
+  kind          varchar(1)   NOT NULL,
+  registered_on date NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE party_customers (
+  party_id int NOT NULL PRIMARY KEY,
+  credit_limit decimal(10,2) NOT NULL,
+  price_level  smallint NOT NULL,
+  FOREIGN KEY (party_id) REFERENCES parties (party_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE party_suppliers (
+  party_id int NOT NULL PRIMARY KEY,
+  payment_days int NOT NULL,
+  FOREIGN KEY (party_id) REFERENCES parties (party_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE party_persons (
+  party_id int NOT NULL PRIMARY KEY,
+  birth_date date NULL,
+  FOREIGN KEY (party_id) REFERENCES parties (party_id)
+) ENGINE=InnoDB;
+
+-- The shop reserves registration numbers that start with VOID-. The import reports the check and does not translate it.
+CREATE TABLE party_companies (
+  party_id int NOT NULL PRIMARY KEY,
+  registration_no varchar(30) NOT NULL CHECK (registration_no NOT LIKE 'VOID-%'),
+  FOREIGN KEY (party_id) REFERENCES parties (party_id)
+) ENGINE=InnoDB;
+
 CREATE VIEW product_list AS
   SELECT p.product_id, p.sku, p.name, p.price, c.name AS category
   FROM products p JOIN categories c ON c.category_id = p.category_id;
@@ -59,3 +95,10 @@ INSERT INTO order_lines (order_id, line_no, product_id, quantity, unit_price)
   SELECT o.order_id, 1, p.product_id, 2, p.price FROM orders o CROSS JOIN products p WHERE p.sku = 'TEA-001';
 INSERT INTO order_lines (order_id, line_no, product_id, quantity, unit_price)
   SELECT o.order_id, 2, p.product_id, 1, p.price FROM orders o CROSS JOIN products p WHERE p.sku = 'COF-001';
+INSERT INTO parties (name, kind, registered_on) VALUES ('Jana Novak', 'P', '2026-01-10'), ('Acme Trading', 'C', '2026-02-01'),
+  ('Leaf Imports', 'C', '2026-03-05'), ('Walk-in guest', 'P', '2026-04-20');
+INSERT INTO party_persons (party_id) SELECT party_id FROM parties WHERE name = 'Jana Novak';
+INSERT INTO party_companies (party_id, registration_no) SELECT party_id, 'REG-0001' FROM parties WHERE name = 'Acme Trading';
+INSERT INTO party_companies (party_id, registration_no) SELECT party_id, 'REG-0002' FROM parties WHERE name = 'Leaf Imports';
+INSERT INTO party_customers (party_id, credit_limit, price_level) SELECT party_id, 100, 1 FROM parties WHERE name IN ('Jana Novak', 'Acme Trading');
+INSERT INTO party_suppliers (party_id, payment_days) SELECT party_id, 30 FROM parties WHERE name IN ('Acme Trading', 'Leaf Imports');
