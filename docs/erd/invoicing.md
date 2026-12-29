@@ -94,7 +94,7 @@ The counters are kept by the platform's sequence service: a row per key that the
 | `documentType` | text | no | `invoice` or `creditNote`. A credit note is a row of this table (CN1, [ADR 0042](../adr/0042-credit-notes-and-the-sign-of-amounts.md)) |
 | `correctsInvoiceId` | uuid | yes | Not null exactly for a credit note: the invoice it corrects (foreign key with the tenant) |
 | `reason` | text(1000) | yes | Of a credit note; not null when it is confirmed. A sensitive property (not in the audit log) |
-| `creditedTotal`, `creditedTotalAccounting` | numeric(14,2) | no | Of an invoice: the sums of the confirmed credit notes' grand totals, zero or negative (a check constraint), default 0 (CN9) |
+| `creditedTotal`, `creditedTotalAccounting` | numeric(14,2) | no | Of an invoice: the sums of the confirmed credit notes' grand totals, zero or negative (`ck_invoicing_invoice_credited_total`), default 0 (CN9) |
 | `sellerId` | uuid | no | Foreign key |
 | `customerCompanyId` | uuid | no | Parties company, no foreign key |
 | `currency` | char(3) | no | |
@@ -121,9 +121,9 @@ A credit note copies its seller, customer, currency, `conversionRate`, `accounti
 
 **Lists (L1 to L3, planned).** No new column: the filters read `status`, `paymentState`, `dueDate`, `grandTotal`, `creditedTotal` and `paidAmount`. An index on `(tenantId, dueDate)` where confirmed serves them.
 
-Checks: `documentType` in `invoice`, `creditNote`; `correctsInvoiceId` is not null exactly for `creditNote`; a confirmed credit note has a `reason` and a `grandTotal` below zero (there is **no** such check on the sign of an invoice: rows confirmed before I3b may be negative); `status` in `draft`, `confirmed`; a confirmed invoice has `documentNumber`, `confirmedAt`, all four totals and a snapshot; a draft has none of them. There is no check between the three dates: a due date before the issue date is the user's business. Indexes: `(tenantId, correctsInvoiceId)`, `(tenantId, sellerId, issueDate)`, `(tenantId, customerCompanyId)`, `(tenantId, taxPointDate)` where confirmed (tax reads), `(tenantId, documentNumber)`, unique `(tenantId, legacyId)` where not null.
+Checks: `documentType` in `invoice`, `creditNote`; `correctsInvoiceId` is not null exactly for `creditNote`; a confirmed credit note has a `reason` and a `grandTotal` below zero (there is **no** such check on the sign of an invoice: rows confirmed before I3b may be negative); `creditedTotal` and `creditedTotalAccounting` are zero or negative (`ck_invoicing_invoice_credited_total`); `status` in `draft`, `confirmed`; a confirmed invoice has `documentNumber`, `confirmedAt`, all four totals and a snapshot; a draft has none of them. There is no check between the three dates: a due date before the issue date is the user's business. Indexes: `(tenantId, correctsInvoiceId)`, `(tenantId, sellerId, issueDate)`, `(tenantId, customerCompanyId)`, `(tenantId, taxPointDate)` where confirmed (tax reads), `(tenantId, documentNumber)`, unique `(tenantId, legacyId)` where not null.
 
-**Source (O1 to O5, planned).** `sourceModule` (text 100), `sourceType` (text 100), `sourceId` (text 100), `sourceLabel` (text 255), all null for an invoice made in Invoicing; the first three are set together. Unique `(tenantId, sourceModule, sourceType, sourceId)` where not null. No foreign key: the source belongs to another module. `InvoiceLine.agreedPrice` (boolean, default false, O4).
+**Source (O1 to O5, planned).** `sourceModule` (text 100), `sourceType` (text 100), `sourceId` (text 100), `sourceLabel` (text 255), all null for an invoice made in Invoicing; the first three are set together. `sourceKey` (text 64, internal, null without a source): the lower-case hexadecimal SHA-256 of `{length of module}:{module}{length of type}:{type}{id}` in UTF-8. Unique `(tenantId, sourceKey)` where not null: a hash, because databases compare text differently (with or without regard to case and accents) and the source must match exactly. No foreign key: the source belongs to another module. `InvoiceLine.agreedPrice` (boolean, default false, O4).
 
 ### InvoiceLine
 
