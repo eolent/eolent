@@ -110,6 +110,15 @@ export function loadConfig(env = process.env) {
       tokens[`sr.${key}`] = token;
     }
   }
+  if (claims("import")) {
+    if (!fixtures.import) throw new Error('the deployment claims "import" but the fixtures have no "import" section');
+    // The principals of this category are named import.principals; their tokens are kept as im.<name>.
+    for (const [key, p] of Object.entries(fixtures.import.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`import principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`im.${key}`] = token;
+    }
+  }
   if (claims("softDelete")) {
     if (!fixtures.softDelete) throw new Error('the deployment claims "softDelete" but the fixtures have no "softDelete" section');
     // The principals of this category are named softDelete.principals; their tokens are kept as sd.<name>.
