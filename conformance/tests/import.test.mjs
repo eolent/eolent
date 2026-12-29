@@ -139,6 +139,15 @@ describe("import", { skip: needs(cfg, "cap:import") }, () => {
     assert.equal((await withKeys(rows)).length, 2);
   });
 
+  test("a row that exists and is wrong is reported, not skipped", async () => {
+    const p = await partner();
+    const one = row(p.name);
+    await run([one], { dryRun: false });
+    const answer = await run([{ ...one, [ref.textProperty]: fresh() }]);
+    assert.deepEqual(found(answer), [`1 ${ref.textProperty} Eolent.Validation.UnknownValue`]);
+    assert.equal(answer.skipped, 0);
+  });
+
   test("two rows with one key are errors of both", async () => {
     const p = await partner();
     const one = row(p.name);

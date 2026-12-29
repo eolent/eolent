@@ -848,6 +848,7 @@
     ]
   },
   "importFaults": {
+    "imSkipsBeforeChecking": ["a row that exists and is wrong is reported, not skipped"],
     "imCheckWrites": ["a check writes no record and no audit entry", "a check uses up no number"],
     "imCheckAudits": ["a check writes no record and no audit entry"],
     "imCheckUsesNumbers": ["a check uses up no number"],

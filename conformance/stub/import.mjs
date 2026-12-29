@@ -8,7 +8,7 @@
 //
 // Faults (each breaks one rule; selftest-expectations.json says which tests must fail):
 //   imCheckWrites, imCheckAudits, imCheckUsesNumbers, imStopsAtFirst, imPartialWrite, imNoSkip, imRepeatedKeyAccepted,
-//   imNoEntry, imNoCount, imNoRowEntry, imOtherTenantMatch, imAmbiguousTakesFirst, imBothAccepted, imUnknownIgnored,
+//   imNoEntry, imNoCount, imNoRowEntry, imSkipsBeforeChecking, imOtherTenantMatch, imAmbiguousTakesFirst, imBothAccepted, imUnknownIgnored,
 //   imNoPermissionCheck, imNoCreateCheck, imNoLimit, imRowNumbersFromZero
 
 import { createServer } from "node:http";
@@ -143,6 +143,7 @@ export function createImportStub({ fault, auditDelayMs = 50 } = {}) {
           const { errors: found, partnerId } = check(r, p.tenant);
           if (typeof r.number === "string" && times.get(key(r.number)) > 1 && fault !== "imRepeatedKeyAccepted") found.push({ field: "number", code: "Eolent.Validation.Duplicate" });
           const exists = typeof r.number === "string" && mine.some((c) => key(c.number) === key(r.number));
+          if (fault === "imSkipsBeforeChecking" && exists) return void skipped++;
           if (found.length === 0 && exists && fault !== "imNoSkip") skipped++;
           else if (found.length === 0) fresh.push({ title: r.title, number: r.number, partnerId });
           if (fault === "imStopsAtFirst" && errors.length) return;
