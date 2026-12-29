@@ -119,6 +119,11 @@ export function loadConfig(env = process.env) {
       tokens[`im.${key}`] = token;
     }
   }
+  const loadKey = fixtures.load ? env[fixtures.load.keyEnv] : undefined;
+  if (claims("load")) {
+    if (!fixtures.load) throw new Error('the deployment claims "load" but the fixtures have no "load" section');
+    if (!loadKey) throw new Error(`load: environment variable ${fixtures.load.keyEnv} is not set`);
+  }
   if (claims("softDelete")) {
     if (!fixtures.softDelete) throw new Error('the deployment claims "softDelete" but the fixtures have no "softDelete" section');
     // The principals of this category are named softDelete.principals; their tokens are kept as sd.<name>.
@@ -179,7 +184,7 @@ export function loadConfig(env = process.env) {
   const direct = fixtures.importedModule?.directUpdate;
   const sqlCommand = direct ? env[direct.commandEnv] : undefined;
   if (direct && !sqlCommand && strict) throw new Error(`importedModule.directUpdate: environment variable ${direct.commandEnv} is not set`);
-  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, jobsWaitMs, webhookReceiverUrl, mailCatcherUrl, incomingWebhookSecret, inboundMailBasicSecret, deployment, sqlCommand, groupTokenUrl, permissionServiceUrl, externalToken };
+  return { baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, jobsWaitMs, webhookReceiverUrl, mailCatcherUrl, incomingWebhookSecret, inboundMailBasicSecret, deployment, sqlCommand, groupTokenUrl, permissionServiceUrl, externalToken, loadKey };
 }
 
 // Why a test is skipped, or false when it can run.

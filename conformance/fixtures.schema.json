@@ -188,7 +188,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "softDelete"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "softDelete", "load"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -475,6 +475,34 @@
         "effectPath": { "description": "A list path, with {marker} in it, that returns the rows a message created.", "type": "string", "pattern": "^/api/v1/.*\\{marker\\}" },
         "basicPath": { "type": "string", "pattern": "^/" },
         "basicSecretEnv": { "description": "The environment variable that holds the Basic password, a test value.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+      }
+    },
+    "load": {
+      "description": "Required when the deployment claims the capability load (spec/load.md section 14): the test-only operation of a conformance host, and an audited, soft-deletable or deletable entity with a unique key, a writable text, an amount that a business rule keeps from being negative (and that the loading operation may mark), and a reference to an entity without a unique key. tenantA and tenantB hold the permissions of both collections and read the audit log.",
+      "type": "object",
+      "required": ["path", "keyEnv", "entity", "collectionPath", "createBody", "keyProperty", "textProperty", "amountProperty", "ruleCode", "reference"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "pattern": "^/(?!api/)" },
+        "keyEnv": { "description": "The environment variable that holds the test load key of the deployment.", "type": "string", "minLength": 1 },
+        "entity": { "type": "string" },
+        "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+        "createBody": { "description": "A valid create request without the key, the amount and the reference.", "type": "object" },
+        "keyProperty": { "type": "string" },
+        "textProperty": { "type": "string" },
+        "amountProperty": { "type": "string" },
+        "ruleCode": { "type": "string" },
+        "reference": {
+          "type": "object",
+          "required": ["entity", "idProperty", "collectionPath", "nameProperty"],
+          "additionalProperties": false,
+          "properties": {
+            "entity": { "type": "string" },
+            "idProperty": { "type": "string" },
+            "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+            "nameProperty": { "type": "string" }
+          }
+        }
       }
     },
     "importedModule": {

@@ -13,6 +13,7 @@ import { createRecordAccessStub } from "./stub/record-access.mjs";
 import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
 import { createSoftDeleteStub } from "./stub/soft-delete.mjs";
 import { createImportStub } from "./stub/import.mjs";
+import { createLoadStub, LD_KEY } from "./stub/load.mjs";
 import { createPeopleStub } from "./stub/people.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
 import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
@@ -378,6 +379,53 @@ for (const [fault, expected] of Object.entries(expectations.importFaults)) {
   if (r.code === 0) failures.push(`import fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`import fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: import fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 9. The category "load" has a stub of its own (stub/load.mjs) and fixtures of its own. Against the fault ldNoLoading, a
+// deployment without loading, every test fails.
+function runLoad(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-load.json"),
+      EOLENT_TOKEN_TENANT_A: "token-a",
+      EOLENT_TOKEN_TENANT_B: "token-b",
+      EOLENT_LOAD_KEY: LD_KEY,
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "load.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withLoad(fault, fn) {
+  const server = createLoadStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const ldGood = await withLoad(undefined, runLoad);
+const ldCounts = counts(ldGood.out);
+if (ldGood.code !== 0 || ldCounts.fail !== 0 || ldCounts.skipped !== 0) {
+  failures.push(`the correct load stub should pass, got ${JSON.stringify(ldCounts)}:\n${ldGood.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct load stub passes: ${ldCounts.pass} tests`);
+}
+const ldGoodNames = new Set([...ldGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.loadFaults)) {
+  for (const title of expected) if (!ldGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withLoad(fault, runLoad);
+  const failed = failedTests(r.out).filter((n) => n !== "load");
+  if (r.code === 0) failures.push(`load fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`load fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: load fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {
