@@ -866,6 +866,6 @@
     "imNoPermissionCheck": ["a caller without the import permission is refused"],
     "imNoCreateCheck": ["a caller without the create permission is refused"],
     "imNoLimit": ["more rows than the limit, no rows and a missing dryRun are refused as a whole"],
-    "imRowNumbersFromZero": ["a check reports every wrong row with its position, field and code", "two rows with one key are errors of both", "a property the create request does not declare is an error of the row", "a name that two records have is ambiguous", "an id and a name for one reference together are an error", "a name that only another tenant has matches nothing"]
+    "imRowNumbersFromZero": ["a check reports every wrong row with its position, field and code", "a row that exists and is wrong is reported, not skipped", "two rows with one key are errors of both", "a property the create request does not declare is an error of the row", "a name that two records have is ambiguous", "an id and a name for one reference together are an error", "a name that only another tenant has matches nothing"]
   }
 }
