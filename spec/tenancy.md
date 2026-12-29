@@ -78,6 +78,7 @@ Events and audit entries carry the `tenantId` of the tenant they concern, as def
 - a create is allowed only when the current tenant is the bound tenant: in any other tenant the create operation's permission passes no check, also for a tenant administrator, so the create is refused with `403 Eolent.Forbidden` like any missing permission ([permission contract](permissions.md) section 2) and no row is ever written from another tenant
 - uniqueness rules of the entity hold within the bound tenant, the only tenant that has rows
 - access with no tenant context is an error, never a query
+- an imported entity that is kept in several tables ([ADR 0018](../docs/adr/0018-imported-entities.md), decision 13) is one record for these rules: none of its tables has a tenant column, and every table of the record is read and written only in the bound tenant
 - a module with no configured bound tenant uses the built-in tenant in a `single` deployment; in a `multi` deployment the bound tenant MUST be configured. A deployment whose bound tenant cannot be determined MUST NOT start, and MUST NOT report itself ready while the bound tenant does not exist
 - events and audit entries about it carry the bound tenant
 - a host principal acts within the bound tenant only as within any tenant, through the tenant-switching permission (section 2, step 2); `none` operations never read or write bound-tenant data (section 3)
