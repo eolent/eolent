@@ -108,7 +108,7 @@ Within an entry, rows are processed in ascending order of `key`, so the same dat
 - A load MUST NOT write to the old system: no table, no row, no file.
 - A load MUST read the old database in read-only transactions, and in one snapshot per run. Where the database has no read-only transaction, the load MUST refuse a database user who can write.
 - A load SHOULD be given a read-only database user, and MUST say in `plan` and in the report when its user can write.
-- A `query` MUST be a single statement that only reads.
+- A `query` MUST be a single statement that only reads, and MUST NOT hold a `;`, not even in a text. The mapping's schema checks how the query begins and that it has no `;`; it cannot see a statement that begins with `WITH` and writes. That one is refused by the read-only transaction of this section or by the rights of the database user (LT6).
 - The connection string MUST come from the environment variable `EOLENT_LOAD_SOURCE` and MUST NOT be in the mapping, a log or the report.
 - A column that is in `secretColumns`, or whose name ends with `password`, `secret`, `token`, `apikey` or `privatekey` (compared without case, `_` and `-` removed), MUST NOT be selected. A mapping that names such a column MUST be refused. A `query` whose result has such a column MUST be refused before a row is read.
 - A field that holds a secret of the record ([settings contract](settings.md) section 2a) MUST NOT be a target.
@@ -125,7 +125,8 @@ A **loading operation** is the module's own way to create or update a record fro
 | Id, number, created and changed times, who | made now | from the source and the load map |
 | Events, jobs, e-mail, webhooks | as usual | none (section 6) |
 | Audit | an entry per record | one entry per entity and run (section 7) |
-| A record with the same key exists | refused or skipped | the row is rejected |
+| A record that has the same unique value and that no load made | refused or skipped | the row is rejected |
+| A record that a load made from the same old row | not known | section 9.2 |
 
 ### 5.1 Rejected
 
@@ -168,9 +169,9 @@ Jobs that run later see loaded records like any others. The documentation of an 
 
 ### 7.1 The load entry
 
-A load writes no `create` or `update` entry for a record it loads. For each entity it writes an entry with `kind` `action`, `action` `load`, `resource.type` the entity, no `resource.id`, `count`, and `actor` `{ "type": "system", "x-component": "load" }` ([audit contract](audit.md)).
+A load writes no `create` or `update` entry for a record it loads. For each entity of which it created or updated at least one record it writes an entry with `kind` `action`, `action` `load`, `resource.type` the entity, no `resource.id`, `count`, and `actor` `{ "type": "system", "x-component": "load" }` ([audit contract](audit.md)).
 
-`count` is the number of records of the entity that loads have created or updated and that no earlier load entry counted. The entry MUST be recorded in the same transaction that marks them as counted, so a run that resumes also counts what a stopped run wrote. No entry is written when the count is 0.
+`count` is the number of records of the entity that loads have created or updated and that no earlier load entry counted. The entry MUST be recorded in the same transaction that marks them as counted, so a run that resumes also counts what a stopped run wrote.
 
 Two changes by a load have their ordinary entry as well, with the same actor: an update that replaces a change made by someone else (`--overwrite`), and a delete (`--delete-gone`).
 
@@ -242,7 +243,7 @@ The version in the map includes the writes of the second pass and of the handler
 
 - "Changed" for the new record means that its version differs from the version in the map.
 - "Gone" means that no row that the entry reads and keeps has that key. A rejected row is not gone. It is judged among the map rows of the entry's entity whose legacy identifier begins with the entry's `<source>:<name>:`.
-- A record that its module does not allow to change, such as an issued document, is not updated, and is listed.
+- A record that its module does not allow to change, such as an issued document, is not updated when its old row changed, and is listed as `not-updatable`. That is not a conflict and does not fail a check by itself; a sum it makes different does (section 12.2), and that difference can be accepted.
 - `--overwrite <Module.Entity>` updates records that were changed in the application too.
 - `--delete-gone` uses the entity's ordinary delete. A record that has none, or that may not be deleted, is kept and listed.
 - `--overwrite` and `--delete-gone` MUST ask for a confirmation that names how many records they change. Without a terminal they MUST need a further explicit option, which an agent MUST NOT pass without the person's consent.
@@ -408,4 +409,5 @@ The suite cannot see these. Each backend MUST have a test of each, on every data
 | LT12 | No log line of a run holds a value, a legacy identifier, the connection string or the load key |
 | LT13 | `close` raises a series above the highest old number and is refused after a failed `check` |
 | LT14 | Each rule of section 12.1 changes the value as stated and is counted |
-| LT15 | A run of one million records finishes, and its rate is written in the implementation's documentation |
+
+Before a release, each backend also measures a run of one million records on one named database and writes the rate and the memory it used in its documentation. It is a measurement, not a test with a limit.

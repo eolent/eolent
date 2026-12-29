@@ -196,7 +196,7 @@
             "properties": { "table": { "$ref": "#/$defs/name" }, "column": { "$ref": "#/$defs/column" }, "equals": { "$ref": "#/$defs/column" } }
           }
         },
-        "query": { "type": "string", "pattern": "^\\s*([Ss][Ee][Ll][Ee][Cc][Tt]|[Ww][Ii][Tt][Hh])\\s" },
+        "query": { "type": "string", "pattern": "^\\s*([Ss][Ee][Ll][Ee][Cc][Tt]|[Ww][Ii][Tt][Hh])\\s[^;]*$" },
         "where": { "$ref": "#/$defs/conditions" },
         "fields": { "type": "object", "minProperties": 1, "propertyNames": { "$ref": "#/$defs/field" }, "additionalProperties": { "$ref": "#/$defs/rule" } },
         "later": { "type": "array", "items": { "$ref": "#/$defs/field" }, "uniqueItems": true }

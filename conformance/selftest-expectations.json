@@ -56,7 +56,14 @@
     "the operations that change roles, and an invitation that names roles, answer 409 ExternallyManaged",
     "the resources operation needs no authentication and rejects a malformed culture",
     "the same key and body return the original result, another body returns 422",
-    "without a token the answer is 401, and without the operation's permission 403, not 409"
+    "without a token the answer is 401, and without the operation's permission 403, not 409",
+    "a root row without the entity's part is not shown",
+    "two entities on one root share the identifier and the root's values",
+    "a change by SQL to any table of the record refuses a stale edit with 412",
+    "nothing is written when one insert fails",
+    "the value that chooses a part is validated and cannot be changed",
+    "no request changes the identifier of a record",
+    "a read-only entity refuses writes with 405, and delete is off"
   ],
   "faults": {
     "crossTenantRead": [
@@ -158,7 +165,8 @@
       "another tenant cannot see the entry, and its identifier looks like a nonexistent one",
       "a run's changes are audited in its tenant with the system actor naming the job",
       "the audit entry of a secret change is redacted",
-      "adding, downloading and removing a file are audited"
+      "adding, downloading and removing a file are audited",
+      "a create and an update of a record each write one audit entry"
     ],
     "noDeniedAudit": [
       "a refused request produces a denied entry, and the response is the same 403",
@@ -202,6 +210,16 @@
     "versionIgnoresDirectWrites": [
       "a change made directly in the database changes the version, and an edit with the old one gets 412"
     ],
+    "recordRootVersionOnly": ["a change by SQL to any table of the record refuses a stale edit with 412"],
+    "recordPartialWrite": ["nothing is written when one insert fails"],
+    "recordShowsWithoutPart": ["a root row without the entity's part is not shown", "two entities on one root share the identifier and the root's values"],
+    "recordReadOnlyWritable": ["a read-only entity refuses writes with 405, and delete is off"],
+    "recordIdWritten": ["no request changes the identifier of a record"],
+    "recordKindChangeAccepted": ["the value that chooses a part is validated and cannot be changed"],
+    "recordUnknownKindAccepted": ["the value that chooses a part is validated and cannot be changed"],
+    "recordMissingPartIgnored": ["a chosen part that the database lacks is added by an update of it"],
+    "recordAuditPerTable": ["a create and an update of a record each write one audit entry"],
+    "recordNotMarked": ["the description marks imported entities and declares no write on a read-only one"],
     "groupsIgnored": [
       "a change from groups is audited with a system actor",
       "a group removal takes the administrator role, also from the tenant's last administrator",

@@ -35,7 +35,7 @@ export function createLoadStub({ fault, auditDelayMs = 50 } = {}) {
   function load(body, tenantId, traceId) {
     const { command, mapping, tables, options = {}, merge = [], accepted = [] } = body;
     const rules = mapping.entities.flatMap((e) => Object.values(e.fields));
-    const secret = rules.some((r) => /(password|secret|token|apikey|privatekey)$/i.test((r.column ?? "").replaceAll("_", "")));
+    const secret = rules.some((r) => /(password|secret|token|apikey|privatekey)$/i.test((r.column ?? "").replace(/[_-]/g, "")));
     const twoRules = rules.some((r) => ["column", "value", "ref"].filter((k) => k in r && !(k === "column" && "ref" in r)).length > 1);
     if ((secret && fault !== "ldReadsSecrets") || twoRules) return undefined;
 
