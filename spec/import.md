@@ -56,7 +56,7 @@ An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, 
 
 ## 4. What a row carries
 
-A row carries the properties of the create request, and follows its validation, defaults and business rules. A property the create request does not declare (an id, a time stamp, a field only the module writes) is an error of the row, `Eolent.Validation.UnknownValue`; it is never ignored. The one exception is the text that names a linked record (below), such as `partner`. A secret value MUST NOT be imported: a property that holds one is refused the same way.
+A row carries the properties of the create request, and follows its validation, defaults and business rules. A property the create request does not declare (an id, a time stamp, a field only the module writes) is an error of the row, `Eolent.Validation.UnknownValue`; it is never ignored. The one exception is the text that names a linked record (below), such as `partner`. A secret value MUST NOT be imported: a property that holds a secret of the record ([settings contract](settings.md) section 2a), one that a request writes and no read returns, is refused the same way. A property that is only listed in `sensitiveProperties` is not a secret by that alone and is imported.
 
 **Linked records.** For a reference property whose name ends in `Id`, such as `partnerId`, a row carries either the id in that property or a text in the property without `Id`, `partner`. Both together are `Eolent.Validation.Invalid`. The server turns the text into the id:
 
@@ -72,11 +72,11 @@ A reference into another module follows the [cross-module reference rules](../do
 
 ## 5. Keys
 
-An entity with a unique key skips a row whose key belongs to a record the caller can see, and counts it in `skipped`. The record is not changed. A row is checked first: one with an error is reported and not skipped, also when its key exists, so that no mistake in a file passes unseen. Sending the same rows again therefore creates nothing.
+An entity with a unique key skips a row whose key belongs to a record the caller can see, and counts it in `skipped`. The record is not changed. A row is checked first: one with an error is reported and not skipped, also when its key exists, so that no mistake in a file passes unseen. Sending the same rows of a keyed entity again therefore creates nothing.
 
 - Two or more rows of one request with the same key are an error of **each** of them, `Eolent.Validation.Duplicate`. For a key that is unique within a parent, it is the same key in the same parent.
 - A key that belongs to a record the caller cannot see, or to a deleted one, is not skipped: the row is an error whose `code` is the module's code that a create would answer with for that duplicate, or `Eolent.Validation.Duplicate` where the module has none, with a message that names no record ([record access](record-access.md), [soft delete](soft-delete.md) section 6).
-- Whether two keys are the same is decided as the entity's unique rule decides it.
+- Whether two keys are the same is decided as the entity's unique rule decides it: two keys are one exactly when a create would refuse the second as a duplicate. The trimming and the disregard of case that section 4 uses for linked names do not apply unless that rule has them.
 
 An entity without a key skips nothing: the same rows sent again are created again.
 
