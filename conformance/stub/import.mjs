@@ -8,7 +8,7 @@
 //
 // Faults (each breaks one rule; selftest-expectations.json says which tests must fail):
 //   imCheckWrites, imCheckAudits, imCheckUsesNumbers, imStopsAtFirst, imPartialWrite, imNoSkip, imRepeatedKeyAccepted,
-//   imNoEntry, imNoCount, imNoRowEntry, imSkipsBeforeChecking, imUniqueCrashes, imOtherTenantMatch, imAmbiguousTakesFirst, imBothAccepted, imUnknownIgnored,
+//   imNoEntry, imNoCount, imNoRowEntry, imSkipsBeforeChecking, imUniqueCrashes, imKeysAcrossTenants, imOtherTenantMatch, imAmbiguousTakesFirst, imBothAccepted, imUnknownIgnored,
 //   imNoPermissionCheck, imNoCreateCheck, imNoLimit, imRowNumbersFromZero
 
 import { createServer } from "node:http";
@@ -133,7 +133,7 @@ export function createImportStub({ fault, auditDelayMs = 50 } = {}) {
         if (!Array.isArray(rows) || rows.length === 0 || rows.some((r) => r === null || typeof r !== "object" || Array.isArray(r))) return invalid("Eolent.Validation.Required", "/rows");
         if (rows.length > IMPORT_MAX_ROWS && fault !== "imNoLimit") return invalid("Eolent.Validation.OutOfRange", "/rows");
 
-        const mine = contracts.filter((c) => c.tenantId === p.tenant);
+        const mine = contracts.filter((c) => fault === "imKeysAcrossTenants" || c.tenantId === p.tenant);
         const times = new Map();
         for (const r of rows) if (typeof r.number === "string") times.set(key(r.number), (times.get(key(r.number)) ?? 0) + 1);
         const errors = [];

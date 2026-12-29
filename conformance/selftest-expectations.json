@@ -848,6 +848,7 @@
     ]
   },
   "importFaults": {
+    "imKeysAcrossTenants": ["a key that only another tenant has is free"],
     "imUniqueCrashes": ["a row that breaks another unique rule is an error of that row"],
     "imSkipsBeforeChecking": ["a row that exists and is wrong is reported, not skipped"],
     "imCheckWrites": ["a check writes no record and no audit entry", "a check uses up no number"],

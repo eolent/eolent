@@ -167,6 +167,8 @@ describe("import", { skip: needs(cfg, "cap:import") }, () => {
     for (const dryRun of [true, false]) {
       const answer = await run(rows, { dryRun });
       assert.deepEqual([...new Set(answer.errors.map((e) => e.row))].sort(), [1, 3, 4], "not exactly the wrong rows are reported");
+      // The module's own code for the duplicate, or the platform's where it has none (spec/import.md section 5).
+      for (const e of answer.errors.filter((x) => x.row !== 4)) assert.ok(e.code === "Eolent.Validation.Duplicate" || !e.code.startsWith("Eolent."), `the code of a duplicate is ${e.code}`);
     }
     assert.deepEqual(await withKeys(rows), []);
   });
@@ -193,6 +195,14 @@ describe("import", { skip: needs(cfg, "cap:import") }, () => {
   test("a name that only another tenant has matches nothing", { skip: multiOnly(cfg) || needs(cfg, "tenantB") }, async () => {
     const theirs = await partner(fresh(), "tenantB");
     assert.deepEqual(found(await run([row(theirs.name)])), [`1 ${ref.textProperty} Eolent.Validation.UnknownValue`]);
+  });
+
+  test("a key that only another tenant has is free", { skip: multiOnly(cfg) || needs(cfg, "tenantB") }, async () => {
+    const theirs = row((await partner(fresh(), "tenantB")).name);
+    assert.equal((await run([theirs], { dryRun: false, principal: "tenantB" })).created, 1);
+    const mine = { ...theirs, [ref.textProperty]: (await partner()).name };
+    const answer = await run([mine], { dryRun: false });
+    assert.deepEqual([answer.created, answer.skipped, answer.errors], [1, 0, []], "another tenant's key is skipped or refused, which also tells that it exists");
   });
 
   test("a caller without the import permission is refused", { skip: needs(cfg, "im.creator") }, async () => {
