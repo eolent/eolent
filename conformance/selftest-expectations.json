@@ -848,10 +848,12 @@
     ]
   },
   "importFaults": {
+    "imKeysIgnoreCase": ["two keys are the same exactly when a create refuses the second"],
+    "imUniqueWrongCode": ["a row that breaks another unique rule is an error of that row"],
     "imKeysAcrossTenants": ["a key that only another tenant has is free"],
     "imUniqueCrashes": ["a row that breaks another unique rule is an error of that row"],
     "imSkipsBeforeChecking": ["a row that exists and is wrong is reported, not skipped"],
-    "imCheckWrites": ["a check writes no record and no audit entry", "a check uses up no number"],
+    "imCheckWrites": ["a check writes no record and no audit entry", "a check uses up no number", "two keys are the same exactly when a create refuses the second"],
     "imCheckAudits": ["a check writes no record and no audit entry"],
     "imCheckUsesNumbers": ["a check uses up no number"],
     "imStopsAtFirst": ["a check reports every wrong row with its position, field and code", "two rows with one key are errors of both", "a row that breaks another unique rule is an error of that row"],

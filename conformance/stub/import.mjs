@@ -8,7 +8,7 @@
 //
 // Faults (each breaks one rule; selftest-expectations.json says which tests must fail):
 //   imCheckWrites, imCheckAudits, imCheckUsesNumbers, imStopsAtFirst, imPartialWrite, imNoSkip, imRepeatedKeyAccepted,
-//   imNoEntry, imNoCount, imNoRowEntry, imSkipsBeforeChecking, imUniqueCrashes, imKeysAcrossTenants, imOtherTenantMatch, imAmbiguousTakesFirst, imBothAccepted, imUnknownIgnored,
+//   imNoEntry, imNoCount, imNoRowEntry, imSkipsBeforeChecking, imUniqueCrashes, imKeysAcrossTenants, imKeysIgnoreCase, imUniqueWrongCode, imOtherTenantMatch, imAmbiguousTakesFirst, imBothAccepted, imUnknownIgnored,
 //   imNoPermissionCheck, imNoCreateCheck, imNoLimit, imRowNumbersFromZero
 
 import { createServer } from "node:http";
@@ -44,7 +44,8 @@ export function createImportStub({ fault, auditDelayMs = 50 } = {}) {
     serials.set(tenantId, n);
     return n;
   };
-  const key = (v) => String(v).trim().toLowerCase();
+  const name = (v) => String(v).trim().toLowerCase(); // how a linked name is compared (section 4)
+  const key = (v) => (fault === "imKeysIgnoreCase" ? v.toLowerCase() : v); // how the unique rule compares numbers: exactly
   const known = ["title", "number", "code", "partnerId", "partner"];
 
   // The errors of one row, and the partner it names.
@@ -58,7 +59,7 @@ export function createImportStub({ fault, auditDelayMs = 50 } = {}) {
     const mine = partners.filter((p) => fault === "imOtherTenantMatch" || p.tenantId === tenantId);
     if (row.partner !== undefined && row.partnerId !== undefined && fault !== "imBothAccepted") add("partner", "Eolent.Validation.Invalid");
     else if (row.partner !== undefined) {
-      const found = mine.filter((p) => key(p.name) === key(row.partner));
+      const found = mine.filter((p) => name(p.name) === name(row.partner));
       if (found.length === 0) add("partner", "Eolent.Validation.UnknownValue");
       else if (found.length > 1 && fault !== "imAmbiguousTakesFirst") add("partner", "Eolent.Validation.Ambiguous");
       else partnerId = found[0].id;
@@ -122,6 +123,7 @@ export function createImportStub({ fault, auditDelayMs = 50 } = {}) {
       if (path === "/api/v1/contracts" && req.method === "POST") {
         const { errors, partnerId } = check(body, p.tenant);
         if (errors.length) return problem(400, "Eolent.Validation", "The request is not valid", { errors: errors.map((e) => ({ code: e.code, pointer: `/${e.field}` })) });
+        if (contracts.some((c) => c.tenantId === p.tenant && c.number === body.number)) return problem(409, "Contracts.Contracts.NumberTaken", "The number is taken");
         const row = create(p.tenant, { title: body.title, number: body.number, partnerId });
         return json(201, { id: row.id });
       }
@@ -149,7 +151,7 @@ export function createImportStub({ fault, auditDelayMs = 50 } = {}) {
           if (r.code !== undefined && !exists) {
             if (codes.has(r.code)) {
               if (fault === "imUniqueCrashes") crashed = true;
-              found.push({ field: "code", code: "Contracts.Contracts.CodeTaken" });
+              found.push({ field: "code", code: fault === "imUniqueWrongCode" ? "Contracts.Contracts.NumberTaken" : "Contracts.Contracts.CodeTaken" });
             }
             codes.add(r.code);
           }

@@ -158,6 +158,21 @@ describe("import", { skip: needs(cfg, "cap:import") }, () => {
     assert.deepEqual(await withKeys(rows), []);
   });
 
+  test("two keys are the same exactly when a create refuses the second", async () => {
+    const p = await partner();
+    const one = row(p.name);
+    await run([one], { dryRun: false });
+    const upper = one[im.keyProperty].toUpperCase();
+    const pair = row(p.name);
+    const existing = await run([{ ...one, [im.keyProperty]: upper }]);
+    const together = await run([pair, { ...pair, [im.keyProperty]: pair[im.keyProperty].toUpperCase() }]);
+    const res = await request(cfg, { method: "POST", path: im.collectionPath, principal: "tenantA", body: { ...im.row, [im.keyProperty]: upper, [ref.idProperty]: p.id } });
+    assert.ok([201, 409, 422].includes(res.status), `creating a record: ${res.status} ${res.text.slice(0, 200)}`);
+    const same = res.status !== 201;
+    assert.equal(existing.skipped, same ? 1 : 0, `a create ${same ? "refuses" : "accepts"} a key that differs only in case, and the import does not`);
+    assert.deepEqual(found(together), same ? [1, 2].map((n) => `${n} ${im.keyProperty} Eolent.Validation.Duplicate`) : [], "two rows of one request are compared differently from a create");
+  });
+
   test("a row that breaks another unique rule is an error of that row", { skip: !im.uniqueProperty && "the fixtures name no other unique property" }, async () => {
     const p = await partner();
     const taken = fresh();
@@ -168,7 +183,7 @@ describe("import", { skip: needs(cfg, "cap:import") }, () => {
       const answer = await run(rows, { dryRun });
       assert.deepEqual([...new Set(answer.errors.map((e) => e.row))].sort(), [1, 3, 4], "not exactly the wrong rows are reported");
       // The module's own code for the duplicate, or the platform's where it has none (spec/import.md section 5).
-      for (const e of answer.errors.filter((x) => x.row !== 4)) assert.ok(e.code === "Eolent.Validation.Duplicate" || !e.code.startsWith("Eolent."), `the code of a duplicate is ${e.code}`);
+      for (const e of answer.errors.filter((x) => x.row !== 4)) assert.equal(e.code, im.uniqueCode ?? "Eolent.Validation.Duplicate", "the code of a duplicate");
     }
     assert.deepEqual(await withKeys(rows), []);
   });

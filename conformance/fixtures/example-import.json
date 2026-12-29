@@ -21,6 +21,7 @@
     "requiredProperty": "title",
     "serialProperty": "serial",
     "uniqueProperty": "code",
+    "uniqueCode": "Contracts.Contracts.CodeTaken",
     "resourceType": "Contracts.Contract",
     "maxRows": 20,
     "reference": {
