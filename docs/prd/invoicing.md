@@ -134,6 +134,19 @@ Left out: changing or cancelling the draft from the source, confirming from the 
 
 Left out: sending on confirmation, several documents in one message, editing templates, a logo, reminders, delivery or reading receipts, recording the customer's consent, keeping the sent file, signing the PDF, PDF/A and structured e-invoices.
 
+### Discounts
+
+**Planned.** Discounts are percentages; a discount of a fixed amount stays a negative line (I3b).
+
+- **DC1.** An invoice line with a unit price can have a **line discount** `discountPercent` (0 to 100, two decimals). Its line total is `quantity × unit price × (1 − p / 100)`, rounded once as in I2. The amount of the discount shown is the rounded `quantity × unit price` less the line total. A line with a typed total has none. A discount applies on top of a price from a price list (P4); the unit price stays the list price.
+- **DC2.** An invoice can have a **document discount** `discountPercent` (0 to 100, two decimals). It is applied **per tax rate**: for each rate, `discount = round(sum of the line totals × p / 100)` half away from zero, and the **base** is the sum less that discount. VAT is `base × rate / 100` as in I3. It applies to every line, negative lines included.
+- **DC3.** The **total of lines** of I3 stays the total without VAT that the VAT rows are built on, that is the sum of the bases, after all discounts; consumers of K1, the events and the accounting conversion read it unchanged. The response and the preview also give the subtotal before the document discount and the discount of each rate. The rule of I3b is unchanged and no discount can take a non-negative rate below zero.
+- **DC4.** The print and the PDF show for each line the unit price, the discount percent and the line total, and, with a document discount, the subtotal, the percent and the discount per rate, then base and VAT ([Article 226 (8) of the VAT Directive](https://www.legislation.gov.uk/eudr/2006/112/article/226) asks for discounts not included in the unit price; [Article 79 (b)](https://www.legislation.gov.uk/eudr/2006/112/article/79) leaves a discount given at the time of supply out of the taxable amount).
+- **DC5.** A credit note copies the document discount (CN2) and by-line lines the line discount; neither can be changed. A by-line quantity is computed as DC1 says, negated. The document discount is applied, per rate, to the sum of the by-line lines and not to by-rate lines, whose amount is already a base (CN3). The remainder rule of CN6 and the limit of CN5 work on bases and VAT as stored, so crediting in full, at once or in parts, still nets to zero. The full credit of CN3 by lines is used when the lines, after the discount, add up to the invoice's VAT rows.
+- **DC6.** A duplicate copies both discounts. Lines from another module (O1) may carry a line discount. Invoices without a discount, and all loaded ones, keep their figures (G3).
+
+Left out: discounts for early payment (a later correction, not a discount on the invoice), price tiers and quantity discounts, a discount kept on a customer or price list, fixed amounts.
+
 ### Concurrency, repeats and permissions
 
 - **X1.** Every change of a draft, every confirmation and every change of a catalog record requires the version the user last saw; a stale change is refused (`412`/`428`, as the API conventions define).
@@ -199,7 +212,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 - Proving or recording that a credit note reached the customer; offsetting a credit against another invoice; the time limit for corrections (nothing is refused by age).
 - Recording payments (the [payments](payments.md) module), payment matching, reminders, recurring invoices. Sending and the PDF are PD1 to PD5.
 - Exchange-rate tables: the conversion rate is typed on the invoice.
-- Discounts, price quantities and price tiers; a line has a unit price or a typed total.
+- Price quantities and price tiers, and discounts other than DC1 to DC6; a line has a unit price or a typed total.
 - Row-level restriction per seller.
 - Fiscal receipts, e-invoicing formats (ISDOC, Peppol), advance payments.
 
@@ -232,6 +245,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 - **Lists (L3).** An invoice is overdue from the day after its stored due date, also when that date is a Saturday, Sunday or holiday. Whether [§ 607 of the Czech Civil Code](https://businesscenter.podnikatel.cz/pravo/zakony/obcansky-zakonik/f4580853/) moves a due date agreed as a day is for a lawyer to confirm; default interest is not computed.
 - **E-mail (PD3).** An electronic tax document may be used with the consent of the recipient ([§ 26 of the Czech VAT Act](https://businesscenter.podnikatel.cz/pravo/zakony/dph/f2548742/), [Article 232 of the VAT Directive](https://eur-lex.europa.eu/eli/dir/2006/112/oj)). The module records no consent in this version; whether it must is to be confirmed.
 - **Keeping what was sent (PD1, PD4).** The PDF is made again on request from the frozen data, and only the hash of a sent file is kept. Whether that meets the duty to keep the document with its origin, integrity and legibility (§ 34 and § 35 of the Czech VAT Act) or the sent file itself has to be stored is to be confirmed.
+- **Discounts (DC2, DC5).** Rounding the document discount once per rate, and applying it to negative lines of the same invoice.
 
 None blocks the design. The build records the questions it could not settle in the strategy repository's open-questions list for the owner: the format of the real document numbers, the tenant boundary of the selling organisations, what reverse charge needs beyond the flag (I3a), and whether foreign-currency invoices are issued at all.
 
@@ -256,3 +270,4 @@ This section lists the checks that keep the code in line with this PRD. The chec
 | L1 to L4 | **Planned, not running**: domain tests of the two definitions (the due date itself, credited totals, unknown state), HTTP tests of the filters on PostgreSQL and SQL Server, screen tests of the empty and unknown cases |
 | O1 to O6 | **Planned, not running**: Contracts tests with a sample caller on every database: a repeat, a repeat after a delete, two calls at once, a rollback of the caller that leaves no draft and no event, the price rules, permissions and tenant isolation |
 | PD1 to PD5 | **Planned, not running**: tests that read the text back out of the PDF (Czech characters, several pages, a credit note), a refused character, the headers; with a mail catcher: one message per key, nothing on rollback, the attachment's hash equals the trace, the status from the mail events, the erasure of recipients, no address in events, audit or log |
+| DC1 to DC6 | **Planned, not running**: domain tests with worked examples of the rounding, several rates, 0 and 100 percent, a credit in full and in three parts that nets to zero, existing invoices unchanged; the print |
