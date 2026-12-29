@@ -94,7 +94,7 @@ The counters are kept by the platform's sequence service: a row per key that the
 | `documentType` | text | no | `invoice` or `creditNote`. A credit note is a row of this table (CN1, [ADR 0042](../adr/0042-credit-notes-and-the-sign-of-amounts.md)) |
 | `correctsInvoiceId` | uuid | yes | Not null exactly for a credit note: the invoice it corrects (foreign key with the tenant) |
 | `reason` | text(1000) | yes | Of a credit note; not null when it is confirmed. A sensitive property (not in the audit log) |
-| `creditedTotal`, `creditedTotalAccounting` | numeric(14,2) | no | Of an invoice: the sums of the confirmed credit notes' grand totals, zero or negative, default 0 (CN9) |
+| `creditedTotal`, `creditedTotalAccounting` | numeric(14,2) | no | Of an invoice: the sums of the confirmed credit notes' grand totals, zero or negative (a check constraint), default 0 (CN9) |
 | `sellerId` | uuid | no | Foreign key |
 | `customerCompanyId` | uuid | no | Parties company, no foreign key |
 | `currency` | char(3) | no | |
