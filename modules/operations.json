@@ -3447,7 +3447,8 @@
       "name": "approvals",
       "kind": "add-on",
       "versions": {
-        "dotnet": "0.2.0-alpha.19"
+        "dotnet": "0.2.0-alpha.19",
+        "kotlin": "0.2.0-alpha.19"
       },
       "operations": [
         {
@@ -3457,7 +3458,8 @@
           "permission": null,
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3467,7 +3469,8 @@
           "permission": null,
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3477,7 +3480,8 @@
           "permission": null,
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3487,7 +3491,8 @@
           "permission": "Approvals.Flows.Read",
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3497,7 +3502,8 @@
           "permission": null,
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3507,7 +3513,8 @@
           "permission": null,
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3517,7 +3524,8 @@
           "permission": null,
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3527,7 +3535,8 @@
           "permission": null,
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3537,7 +3546,8 @@
           "permission": null,
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
@@ -3547,7 +3557,8 @@
           "permission": "Approvals.Requests.Submit",
           "tenancy": "tenantScoped",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         }
       ],
@@ -3555,55 +3566,64 @@
         {
           "name": "Approvals.Delegations",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Delegations.Manage",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Flows",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Flows.Read",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Reminders",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Reminders.Run",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Requests",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Requests.Read",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Requests.Submit",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         }
       ],
@@ -3611,43 +3631,50 @@
         {
           "name": "approvals.request.approved",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "approvals.request.cancelled",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "approvals.request.rejected",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "approvals.request.submitted",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "approvals.request.withdrawn",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "approvals.step.decided",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "approvals.step.escalated",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         }
       ],
@@ -3655,55 +3682,64 @@
         {
           "name": "Approvals.AgentsCannotDecide",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Delegations.Invalid",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Flows.Unknown",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Requests.AlreadyDecided",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Requests.AlreadyPending",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Requests.NoApprover",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Requests.NotPending",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Requests.OwnRequest",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         },
         {
           "name": "Approvals.Requests.StepChanged",
           "in": [
-            "dotnet"
+            "dotnet",
+            "kotlin"
           ]
         }
       ]

@@ -280,7 +280,7 @@ Add-on; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 ## approvals
 
-Add-on; read from dotnet `0.2.0-alpha.19`.
+Add-on; read from dotnet `0.2.0-alpha.19`, kotlin `0.2.0-alpha.19`.
 
 | Method | Path | operationId | Permission | Tenancy |
 | --- | --- | --- | --- | --- |

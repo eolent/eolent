@@ -148,7 +148,7 @@
         "kotlin": {
           "repository": "https://github.com/eolent/eolent-approvals-kotlin",
           "package": "com.eolentislabs.eolent:eolent-approvals",
-          "kernel": ">=0.2.0-alpha.17 <0.3.0",
+          "kernel": ">=0.2.0-alpha.19 <0.3.0",
           "module": "com.eolentislabs.eolent.approvals.api.ApprovalsAutoConfiguration"
         }
       }
