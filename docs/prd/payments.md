@@ -61,10 +61,10 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 
 ### Balance and Invoicing
 
-- **B1.** Every change of the records of an invoice increments the balance's version and publishes `payments.invoice.balance-changed`, also when the state stays the same. When the state enters `paid` or `overpaid` from another one, `payments.invoice.paid` is published too.
+- **B1.** Every change of the records of an invoice, and every change of its credited total (B4), increments the balance's version and publishes `payments.invoice.balance-changed`, also when the state stays the same. When the state enters `paid` or `overpaid` from another one, `payments.invoice.paid` is published too.
 - **B2.** The module tells Invoicing the paid state through the write operation of the Invoicing Contracts ([Invoicing](invoicing.md), K3): on the confirmation of an invoice and on every change of its balance. The write carries the **balance's version**: a balance starts at version 1, when it comes into being (P6), whether by the confirmation or by the first record of an earlier invoice, and every later change adds one (B1). An invoice with no state yet accepts any version. `overpaid` is sent as `paid`, with the paid amount. Delivery is at least once and the version makes repeats and reordering harmless. Nothing is sent for invoices confirmed before the module was installed until their balance first changes: they may have been paid before anything was recorded, so their state stays absent rather than `unpaid`. Records and balances do not depend on the write: if the host has not granted it, the module reports the refusal and retries, and no record is lost or refused.
 - **B3.** A balance can be read for one invoice and for many at once.
-- **B4.** When a credit note is confirmed ([Invoicing](invoicing.md), K5), the balance of the corrected invoice, if it has one, takes the invoice's credited total from the Invoicing lookup, so that repeats and any order of delivery give the same result, and changes as B1 and B2 say. A balance that comes into being later reads the credited total then. A credit note creates no balance, is not a payment and cannot be paid; money given back because of it is recorded as a refund (P3). A payment recorded at confirmation (P7) stays.
+- **B4.** When a credit note is confirmed ([Invoicing](invoicing.md), K5), the balance of the corrected invoice, if it has one, takes the invoice's credited total from the Invoicing lookup, reading it while it holds the balance for the change, so that repeats and any order of delivery give the same result. When that total differs from the one the balance holds, this **is a change of the balance**: its version grows by one, the state is computed again (P5), and B1 and B2 follow, so Invoicing receives the new state with a newer version (K3 there ignores any other). When it is the same, nothing happens. A balance that comes into being later reads the credited total then. A credit note creates no balance, is not a payment and cannot be paid; money given back because of it is recorded as a refund (P3). A payment recorded at confirmation (P7) stays.
 
 ### Reading, concurrency and permissions
 
@@ -104,14 +104,14 @@ The channel defaults are declared settings, so changing them takes `Settings.Set
 | `payments.payment.received` | `paymentId`, `sellerId`, `invoiceId`, `invoiceNumber`, `kind`, `method`, `channel`, `paidAt`, `amount`, `currency`, `accountingAmount`, `accountingCurrency`, `locationCode`, `registerCode`, `receiptNumber`, `recordedAtConfirmation` |
 | `payments.payment.refunded` | the same, and `originalPaymentId` |
 | `payments.payment.reversed` | the same, and `originalPaymentId` |
-| `payments.invoice.balance-changed` | `invoiceId`, `state` (`unpaid`, `partlyPaid`, `paid`, `overpaid`; Invoicing has no `overpaid`, B2), `grandTotal`, `paidAmount`, `outstanding`, `currency`, `version` |
+| `payments.invoice.balance-changed` | `invoiceId`, `state` (`unpaid`, `partlyPaid`, `paid`, `overpaid`; Invoicing has no `overpaid`, B2), `grandTotal`, `paidAmount`, `outstanding`, `currency`, `version`; with B4 also `creditedTotal` (zero or negative): what is due is `grandTotal + creditedTotal`, and `outstanding` is what is due less what was paid, never below zero |
 | `payments.invoice.paid` | `invoiceId`, `invoiceNumber`, `sellerId`, `grandTotal`, `paidAmount`, `currency`, and the `paymentId`, `kind` and `paidAt` of the record that moved the balance into `paid` or `overpaid` (usually a payment; for the reversal of a refund, `paidAt` is the time of that correction) |
 
 An optional value that is absent (`invoiceId`, the three codes) is omitted.
 
 Amounts in events are **signed** as in section 3: a consumer that adds up the amounts of the records of an invoice gets the sum paid.
 
-**Consumed:** `invoicing.invoice.confirmed` (P7, B2) and `invoicing.credit-note.confirmed` (B4). `payments.invoice.balance-changed` also carries `creditedTotal` (zero or negative); what is due is `grandTotal + creditedTotal`, and `outstanding` is what is due less what was paid, never below zero.
+**Consumed:** `invoicing.invoice.confirmed` (P7, B2) and `invoicing.credit-note.confirmed` (B4).
 
 ## 8. Out of scope for v1
 
