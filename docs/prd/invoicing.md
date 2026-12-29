@@ -109,6 +109,19 @@ Invoicing owns these lists: the payment state is kept on the invoice (I15, K3), 
 
 Left out: totals per customer and ageing buckets, reminders, a due date moved to a working day (the stored date counts; section 10), and lists in Payments itself.
 
+### Invoices created from another module
+
+For an order module and the like. **Planned.** The write is one of [ADR 0009](../adr/0009-cross-module-references.md), decision 8.
+
+- **O1.** The Contracts offer **create a draft invoice for a source**. It is not an HTTP operation, the host decides which module may call it, and the calling module checks its own permission for the current principal first. It takes the **source** (the calling module's name, a source type, a source id of at most 100 characters and an optional label of at most 255, for example the order number), a seller, a customer, optionally a currency, conversion rate, dates, payment term, payment method, reverse-charge flag, bank account and note, and at least one line (narration, quantity, tax rate, and a unit price or a typed total, optionally a product). It applies the rules of I1, I2, I8, I9, S1 and C1 and returns the draft's id. It never confirms and takes no number.
+- **O2.** **Once per source.** Within a tenant at most one invoice has a given (module, type, id). A call for a source that has one, draft or confirmed, returns it (id, status and document number) and changes nothing, publishes nothing and audits nothing, whatever the other arguments are. When that draft was deleted, the source is free and a call creates a new one. Two calls at once create one: the loser fails with the unit of work's conflict, and its repeat finds the winner's. A source that was invoiced and credited keeps its invoice; a second invoice for the same order needs another source id.
+- **O3.** **All or nothing.** The write takes part in the **caller's unit of work** and never commits by itself: the order, the stock movement, the draft, its `invoicing.invoice.created` event and the audit entries are committed together or not at all. A refusal by a rule of Invoicing is returned as the same validation error as over HTTP, and the caller does not commit.
+- **O4.** **Prices.** Without the flag `agreedPrice`, a line follows P4; a given unit price that differs from a price that applies is refused (`Invoicing.Line.PriceDiffers`), never silently replaced. With the flag the given unit price is **agreed in the source**: it is not resolved again on a change of the customer or tax point date, confirmation does not refuse it, and a change of the currency is refused while such a line exists. A user who changes the price of such a line removes the flag and P4 applies.
+- **O5.** The invoice shows **where it came from**: `source` (module, type, id, label) is read-only, returned by the invoice operations and by the lookup of K1, shown on the screen as "created from", not printed, and not copied by a duplicate (I6) or onto a credit note. The label is a sensitive property and must not name a person. The Contracts also offer **find by source**, which returns the invoice's id, status and number, draft included.
+- **O6.** The draft is Invoicing's from then on: a user with the permission can change and delete it as any draft. The source module learns of deletion and confirmation from `invoicing.invoice.deleted` and `.confirmed` (which carry the invoice id) and must not assume the draft still matches the order.
+
+Left out: changing or cancelling the draft from the source, confirming from the source, credit notes from a source, the same over HTTP.
+
 ### Concurrency, repeats and permissions
 
 - **X1.** Every change of a draft, every confirmation and every change of a catalog record requires the version the user last saw; a stale change is refused (`412`/`428`, as the API conventions define).
@@ -225,3 +238,4 @@ This section lists the checks that keep the code in line with this PRD. The chec
 | X1, X2, X3 | The platform's conformance suite and the module's HTTP tests |
 | G1 to G4 | The migration tests of the module and the migration check |
 | L1 to L4 | **Planned, not running**: domain tests of the two definitions (the due date itself, credited totals, unknown state), HTTP tests of the filters on PostgreSQL and SQL Server, screen tests of the empty and unknown cases |
+| O1 to O6 | **Planned, not running**: Contracts tests with a sample caller on every database: a repeat, a repeat after a delete, two calls at once, a rollback of the caller that leaves no draft and no event, the price rules, permissions and tenant isolation |

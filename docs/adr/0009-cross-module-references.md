@@ -4,7 +4,7 @@ rules:
   - id: ADR-0009-R1
     severity: error
     appliesTo: ['src/*/Eolent.*.{Domain,Application,Contracts,Infrastructure,Api}/**/*.cs']
-    text: A module must not read, join, write or reference another module's tables, reads another module's data only through that module's Contracts project, its lookup interfaces and its events, and has another module change data only by a write that module's Contracts offer (decision 7).
+    text: A module must not read, join, write or reference another module's tables, reads another module's data only through that module's Contracts project, its lookup interfaces and its events, and has another module change data only by a write that module's Contracts offer (decisions 7 and 8).
   - id: ADR-0009-R2
     severity: error
     appliesTo: ['src/*/Eolent.*.{Domain,Application,Contracts,Infrastructure,Api}/**/*.cs']
@@ -34,6 +34,7 @@ rules:
 - **Status:** Accepted
 - **Date:** 2026-11-22
 - **Amended:** 2026-11-26, rule 2 and `ADR-0009-R4`: what "an entity that other modules may reference" means (an id the owner's Contracts hand out, in a lookup or inside a result), and that a record the Contracts have not handed out, such as a draft invoice, may be deleted (clarification, it takes effect when this pull request is merged, as for a decision change)
+- **Amended:** 2026-12-29, decision 8 added: a write that creates a record in the caller's unit of work; the first is a draft invoice for a source (takes effect when this pull request is merged)
 - **Amended:** 2026-12-10, decision 7 added: a module's Contracts may offer a write of its own data, under conditions; the first is the payment state of an invoice (takes effect when this pull request is merged)
 
 ## Context
@@ -71,6 +72,8 @@ The first real module, sales invoicing, needs customers. A later CRM module will
 
 - The contents of the first shared-concept module (Parties) and of the invoicing module are decisions of those modules and are recorded with them.
 - Reporting that spans many modules at volume (a data warehouse, or read models built from events) is left to the module that needs it first.
+
+8. **A Contracts project may offer a write that creates a record of the owner, inside the caller's unit of work.** It serves a module whose own change and the owner's new record must happen together, such as an order that becomes a draft invoice. All of these hold: the owner offers the operation and applies its own rules to it; it changes only the owner's tables; the caller depends on the owner, never the reverse; the host decides which module may call it and it is not an HTTP operation; it **takes part in the caller's unit of work and never commits by itself**; it is idempotent by a reference the caller owns; the owner audits and publishes as for any create; and the owner's PRD names it. This relies on the modules sharing one database (decision 1). The writer of Parties ([PRD](../prd/parties.md), K5) is not one of these: each of its creates commits by itself and is repeated by id.
 
 ## Consequences
 
