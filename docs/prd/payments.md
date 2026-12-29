@@ -4,7 +4,7 @@
 - **Status:** Draft
 - **ERD:** not written yet
 - **Code:** [eolent-payments-dotnet](https://github.com/eolent/eolent-payments-dotnet) (the backend); the screens (H3) are not built yet, so [eolent-payments-react](https://github.com/eolent/eolent-payments-react) holds the typed client only; catalog entry in [modules/catalog.json](../../modules/catalog.json) (the .NET implementation)
-- **Date:** 2026-12-10
+- **Date:** 2026-12-29
 - **Depends on:** `invoicing` (the seller, and the invoice a payment is for), per [ADR 0009](../adr/0009-cross-module-references.md).
 - **Used by:** later modules that react to money received or given back, for example a fiscal-registration add-on of one country or cash planning. They use the module's events and Contracts, not its tables.
 
@@ -31,7 +31,7 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 - **Channel.** Where the payer was: `inPerson` (in personal contact, or at the seller's premises or vehicle), `remote`, or `postalCollection` (cash collected by a postal service and transferred). The method does not tell this: a QR code can be paid at the counter or at home.
 - **Fields of a payment.** The seller; optionally the invoice and its number; kind; for a refund or reversal the original payment; method; channel; `paidAt` (date and time, R2); amount and currency; the amount in the seller's accounting currency; optional `locationCode`, `registerCode` and `receiptNumber` (free codes for the shop, the cash register and the receipt, which this module does not interpret); a note; whether it was recorded at confirmation (P7); who recorded it and when.
 - **Sign of an amount.** Positive when the record adds to what the seller holds (a payment, and the reversal of a refund), negative when it takes away (a refund, and the reversal of a payment). A caller enters positive amounts; the module sets the sign.
-- **Invoice balance.** For a confirmed invoice: the grand total, the sum of the amounts of its payments, the outstanding amount and a state `unpaid`, `partlyPaid`, `paid` or `overpaid`. It is computed from the records; a client never writes it.
+- **Invoice balance.** For a confirmed invoice: the grand total, the credited total of its credit notes, the amount due (grand total plus the credited total, which is zero or negative), the sum of the amounts of its payments, the outstanding amount and a state `unpaid`, `partlyPaid`, `paid` or `overpaid`. It is computed from the records; a client never writes it.
 
 ## 4. Requirements
 
@@ -48,7 +48,7 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 - **P2.** A record is never changed or deleted. A mistake is cancelled by a **reversal** of the full amount, which takes the original's method, channel, location and register (the caller does not state them) and has its own `paidAt` (the time of the correction). A reversal targets a payment or a refund, never a reversal, and a record is reversed at most once. A payment that has refunds which are not reversed cannot be reversed: those refunds are reversed first.
 - **P3.** A **refund** gives back at most the original payment's amount minus its earlier refunds that are not reversed. It has its own method, channel and `paidAt` (a cash payment can be refunded by transfer) and the original's currency, invoice and seller. A reversed payment cannot be refunded.
 - **P4.** An invoice may be overpaid; the balance shows it.
-- **P5.** The state of a balance is `unpaid` when the sum is zero and the grand total is not, `partlyPaid` when the sum is between zero and the grand total, `paid` when it equals the grand total (so an invoice with a total of zero is paid) and `overpaid` when it is above.
+- **P5.** The state of a balance is `unpaid` when the sum is zero and the amount due is not, `partlyPaid` when the sum is between zero and the amount due, `paid` when it equals the amount due (so an invoice with nothing due, also one credited in full, is paid) and `overpaid` when it is above.
 - **P6.** An invoice confirmed while the module is installed has a balance from its confirmation. One confirmed before has **no balance until a record is made for it** (B2): until then it has no state, which is not `unpaid`. From then on its balance follows P5 for the sum of its records, and **it knows only what is recorded**: money received before the module was installed has to be recorded too (R2 allows a `paidAt` in the past), or the invoice shows less paid than it was.
 - **P7.** When an invoice is confirmed with `paidAtConfirmation` ([Invoicing](invoicing.md), I14) and its grand total is above zero, the module records one payment of the grand total: the method of the invoice, channel `inPerson`, `paidAt` the confirmation time. The record is marked as recorded at confirmation, and there is **at most one such record per invoice**, enforced by a unique constraint in the database: a redelivered event records nothing more, also after that record was reversed.
 - **P8.** Every record publishes exactly one event, recorded in the same unit of work: `payments.payment.received`, `.refunded` or `.reversed` by kind.
@@ -64,6 +64,7 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 - **B1.** Every change of the records of an invoice increments the balance's version and publishes `payments.invoice.balance-changed`, also when the state stays the same. When the state enters `paid` or `overpaid` from another one, `payments.invoice.paid` is published too.
 - **B2.** The module tells Invoicing the paid state through the write operation of the Invoicing Contracts ([Invoicing](invoicing.md), K3): on the confirmation of an invoice and on every change of its balance. The write carries the **balance's version**: a balance starts at version 1, when it comes into being (P6), whether by the confirmation or by the first record of an earlier invoice, and every later change adds one (B1). An invoice with no state yet accepts any version. `overpaid` is sent as `paid`, with the paid amount. Delivery is at least once and the version makes repeats and reordering harmless. Nothing is sent for invoices confirmed before the module was installed until their balance first changes: they may have been paid before anything was recorded, so their state stays absent rather than `unpaid`. Records and balances do not depend on the write: if the host has not granted it, the module reports the refusal and retries, and no record is lost or refused.
 - **B3.** A balance can be read for one invoice and for many at once.
+- **B4.** When a credit note is confirmed ([Invoicing](invoicing.md), K5), the balance of the corrected invoice, if it has one, takes the invoice's credited total from the Invoicing lookup, so that repeats and any order of delivery give the same result, and changes as B1 and B2 say. A balance that comes into being later reads the credited total then. A credit note creates no balance, is not a payment and cannot be paid; money given back because of it is recorded as a refund (P3). A payment recorded at confirmation (P7) stays.
 
 ### Reading, concurrency and permissions
 
@@ -110,14 +111,14 @@ An optional value that is absent (`invoiceId`, the three codes) is omitted.
 
 Amounts in events are **signed** as in section 3: a consumer that adds up the amounts of the records of an invoice gets the sum paid.
 
-**Consumed:** `invoicing.invoice.confirmed` (P7, B2).
+**Consumed:** `invoicing.invoice.confirmed` (P7, B2) and `invoicing.credit-note.confirmed` (B4). `payments.invoice.balance-changed` also carries `creditedTotal` (zero or negative); what is due is `grandTotal + creditedTotal`, and `outstanding` is what is due less what was paid, never below zero.
 
 ## 8. Out of scope for v1
 
 - Importing bank statements and matching payments automatically, payment gateways and their incoming webhooks, reminders and dunning.
 - Payments of purchase invoices, and balancing a cash desk.
 - A payment that covers several invoices.
-- Credit notes: a refund is money given back, not a correcting document.
+- Issuing credit notes: a refund is money given back, not a correcting document. Invoicing issues the document (B4).
 - Any country's fiscal registration. It is a module of its own that consumes the events.
 
 ## 9. Operations and settings
@@ -156,6 +157,7 @@ The module does not exist yet, so every check below is **planned, not running**.
 |---|---|
 | P1 to P8, R4 | Domain tests, and HTTP tests of the module on PostgreSQL and SQL Server |
 | R1 to R3, H1, H2 | Domain and acceptance tests |
+| B4 and the amount due of P5 | **Planned, not running**: domain and acceptance tests of the event in any order and repeated |
 | X1 | A contract test with two writers, on PostgreSQL and SQL Server |
 | B1, B2, K1, K2 | Acceptance tests of the events, of repeated and reordered delivery, and of the Contracts |
 | X2 | The platform's tenant-isolation and permission checks |

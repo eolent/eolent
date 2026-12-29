@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/eolent/eolent/main/modules/events/invoicing-credit-note-confirmed.schema.json",
+  "title": "invoicing.credit-note.confirmed data",
+  "description": "The data of the event a credit note is confirmed with (docs/prd/invoicing.md, K5). Amounts are signed differences, negative when they reduce the invoice (CN8). A consumer ignores properties it does not know: a later release may add facts, never change these.",
+  "type": "object",
+  "required": ["creditNoteId", "correctedInvoiceId", "correctedDocumentNumber", "documentNumber", "sellerId", "customerCompanyId", "taxPointDate", "grandTotal", "currency", "confirmedAt", "accountingCurrency", "conversionRate", "accountingGrandTotal"],
+  "properties": {
+    "creditNoteId": { "type": "string", "format": "uuid" },
+    "correctedInvoiceId": { "type": "string", "format": "uuid", "description": "The invoice the credit note corrects." },
+    "correctedDocumentNumber": { "type": "string", "minLength": 1 },
+    "documentNumber": { "type": "string", "minLength": 1, "description": "The number of the credit note, unique per seller." },
+    "sellerId": { "type": "string", "format": "uuid", "description": "The seller of Invoicing." },
+    "customerCompanyId": { "type": "string", "format": "uuid", "description": "The customer, a company of Parties." },
+    "taxPointDate": { "type": "string", "format": "date", "description": "The day the reason for the correction arose." },
+    "grandTotal": { "type": "number", "exclusiveMaximum": 0, "description": "In the currency of the corrected invoice." },
+    "currency": { "$ref": "#/$defs/currency" },
+    "confirmedAt": { "type": "string", "format": "date-time", "description": "RFC 3339 in UTC." },
+    "accountingCurrency": { "$ref": "#/$defs/currency", "description": "That of the corrected invoice." },
+    "conversionRate": { "type": "number", "exclusiveMinimum": 0, "description": "That of the corrected invoice." },
+    "accountingGrandTotal": { "type": "number", "maximum": 0, "description": "The grand total in the accounting currency." }
+  },
+  "$defs": {
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "An ISO 4217 code." }
+  }
+}
