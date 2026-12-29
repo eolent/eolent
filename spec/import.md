@@ -8,7 +8,7 @@ The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-edi
 
 ## 1. Declaring it
 
-An entity declares `import: true` in its manifest ([module schema](module.schema.json)). The entity MUST have a create operation. The manifest SHOULD declare the permission `Module.Plural.Import`, scope `tenant`; an implementation MAY refuse to load a manifest that sets `import` without it.
+An entity declares `import: true` in its manifest ([module schema](module.schema.json)). The entity MUST have a create operation. The manifest MUST declare the permission `Module.Plural.Import`, scope `tenant`, and an implementation MUST refuse to load a manifest that sets `import` without it.
 
 An entity MUST NOT declare `import` when creating one of its records has an effect that cannot be undone with the unit of work, such as a call to an outside service made by the module's own code. A check (section 3) would cause that effect.
 
@@ -29,7 +29,7 @@ The caller needs `Module.Plural.Import` **and** the permission of the create ope
 
 A request that is wrong as a whole is `400 Eolent.Validation`: `dryRun` or `rows` missing or of the wrong type, no rows, a row that is not an object, or more rows than the limit (`Eolent.Validation.OutOfRange` at `/rows`). A body that is too large is `413 Eolent.PayloadTooLarge`.
 
-Anything wrong **inside** a row is not an error of the request. The answer is `200`:
+Anything wrong **inside** a row is not an error of the request. The answer is `200`, for a check and for a create alike, also when the errors mean that nothing was created: a client MUST read `errors`, and not take the status for success.
 
 ```json
 { "dryRun": true, "wouldCreate": 118, "skipped": 4,
@@ -45,7 +45,7 @@ Anything wrong **inside** a row is not an error of the request. The answer is `2
 | `errors` | always | Empty when every row is right |
 | `errorsTruncated` | only when `true` | `errors` was capped. An implementation MUST NOT cap it below 1,000 items |
 
-An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, an optional `field` (the property of the row; absent when the error is of the row as a whole) and an optional localized `detail`. `code` is what a create of that row would report: an item code of the [error format](error-format.md) or a code of the module. Every wrong row is reported in one answer; checking does not stop at the first.
+An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, an optional `field` (the property of the row; absent when the error is of the row as a whole) and an optional localized `detail`. `code` is what a create of that row would report: an item code of the [error format](error-format.md) or a code of the module. Every wrong row is reported in one answer; checking does not stop at the first. The items are not those of a validation problem, with its `pointer`: the answer is not a problem, and what a person needs is the row and the column.
 
 ## 3. All or nothing, and the check
 
@@ -72,7 +72,7 @@ A reference into another module follows the [cross-module reference rules](../do
 
 ## 5. Keys
 
-An entity with a unique key skips a row whose key belongs to a record the caller can see, and counts it in `skipped`. The record is not changed. Sending the same rows again therefore creates nothing.
+An entity with a unique key skips a row whose key belongs to a record the caller can see, and counts it in `skipped`. The record is not changed. A row is checked first: one with an error is reported and not skipped, also when its key exists, so that no mistake in a file passes unseen. Sending the same rows again therefore creates nothing.
 
 - Two or more rows of one request with the same key are an error of **each** of them, `Eolent.Validation.Duplicate`. For a key that is unique within a parent, it is the same key in the same parent.
 - A key that belongs to a record the caller cannot see, or to a deleted one, is not skipped: the row has the module's ordinary duplicate code, with a message that names no record ([record access](record-access.md), [soft delete](soft-delete.md) section 6).
