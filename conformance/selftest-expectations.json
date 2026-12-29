@@ -693,6 +693,9 @@
     "sdNoStamp": [
       "the list of deleted records holds only deleted records, with when and by whom, and filter[deleted]=false is the plain list"
     ],
+    "sdStampsUser": [
+      "the list of deleted records names the caller itself as deletedBy: a user, and an agent, which is not the user it acts for"
+    ],
     "sdOtherTenantRestore": [
       "another tenant cannot list, restore or purge a deleted record"
     ],

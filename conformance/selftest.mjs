@@ -247,6 +247,7 @@ function runSoftDelete(port) {
       EOLENT_TOKEN_SD_RESTORER: "token-sd-restorer",
       EOLENT_TOKEN_SD_PURGER: "token-sd-purger",
       EOLENT_TOKEN_SD_PLAIN: "token-sd-plain",
+      EOLENT_TOKEN_SD_AGENT: "token-sd-agent",
       EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
       EOLENT_AUDIT_WAIT_MS: "2500"
     };
