@@ -127,6 +127,10 @@ Checks: `documentType` in `invoice`, `creditNote`; `correctsInvoiceId` is not nu
 
 `invoiceId` (foreign key), `position` (int, unique per invoice), `productId` (foreign key, null), `narration` (text 1000), `quantity` (numeric 14,4), `unitPrice` (numeric 14,2, null when the total was typed), `taxRateId` (foreign key), `taxRatePercent` (numeric 5,2: the rate at the time, copied), `lineTotal` (numeric 14,2), `correctsLineId` (uuid, null: the line of the corrected invoice that a by-line credit note line credits; a foreign key with the tenant). On a credit note the quantity and the line total are signed differences (CN8); a by-rate line (CN3) has no `correctsLineId`, no `productId`, no unit price, the quantity -1 and the tax rate of an invoice line of that percent. A line belongs to a draft until the invoice is confirmed; the application refuses changes afterwards (I5), and a trigger-free check is not possible on both databases, so the contract test proves it.
 
+### InvoiceInstalment
+
+**Planned (IP1).** `invoiceId` (foreign key with the tenant), `dueDate`, `amount` (numeric 14,2, greater than zero). Unique `(tenantId, invoiceId, dueDate)`. `Invoice.dueDate` holds the last date, so what reads the due date keeps working.
+
 ### InvoiceVatRow
 
 `invoiceId` (foreign key), `ratePercent` (numeric 5,2), `base`, `vat`, `total` (numeric 14,2) and `baseAccounting`, `vatAccounting`, `totalAccounting`. Unique `(tenantId, invoiceId, ratePercent)` (one row per rate, I3). `taxRateId` (foreign key, null) points at one of the tax rates of that percent when there is exactly one, for the reader's convenience; the percent is the truth.

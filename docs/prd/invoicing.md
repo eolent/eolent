@@ -147,6 +147,18 @@ Left out: sending on confirmation, several documents in one message, editing tem
 
 Left out: discounts for early payment (a later correction, not a discount on the invoice), price tiers and quantity discounts, a discount kept on a customer or price list, fixed amounts.
 
+### Payment in instalments
+
+**Planned.**
+
+- **IP1.** A draft invoice can have **instalments**: 2 to 60 pairs of a due date and an amount greater than zero, with strictly increasing dates, none before the issue date, set and replaced as a whole. While it has them, its due date is the last of those dates and is not set on its own. A draft may have a sum that does not yet match; the screen offers to split the total into a chosen number of monthly amounts, the last taking the remainder.
+- **IP2.** Confirming is refused unless the amounts add up to the grand total (`Invoicing.Invoice.InstalmentsDoNotAddUp`), and with `paidAtConfirmation` or the method `cashOnDelivery`. From then on the instalments are part of the issued document (I4, I5): the print and PDF list them, and K1 returns them. A duplicate copies the amounts with the dates moved by the difference of the issue dates.
+- **IP3.** A **credit note** has no instalments. What is credited reduces the **latest** instalments first, computed on reading; the stored schedule does not change.
+- **IP4.** What is **paid** covers the **earliest** instalments first. The **amount due** on a day is the sum of the instalments, after IP3, whose date is before that day, less the paid amount, never below zero. The invoice is overdue when something is due (L3); the response shows the amount and the next due date. The payment state (I15) stays one for the whole invoice.
+- **IP5.** [Payments](payments.md) needs no change: a payment is for the invoice, not for an instalment, and its balance is the invoice's.
+
+Left out: interest, fees, a schedule changed after confirmation (credit and issue anew, or an agreement outside the system), instalments as tax documents of their own, instalments on advance payments.
+
 ### Concurrency, repeats and permissions
 
 - **X1.** Every change of a draft, every confirmation and every change of a catalog record requires the version the user last saw; a stale change is refused (`412`/`428`, as the API conventions define).
@@ -246,6 +258,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 - **E-mail (PD3).** An electronic tax document may be used with the consent of the recipient ([§ 26 of the Czech VAT Act](https://businesscenter.podnikatel.cz/pravo/zakony/dph/f2548742/), [Article 232 of the VAT Directive](https://eur-lex.europa.eu/eli/dir/2006/112/oj)). The module records no consent in this version; whether it must is to be confirmed.
 - **Keeping what was sent (PD1, PD4).** The PDF is made again on request from the frozen data, and only the hash of a sent file is kept. Whether that meets the duty to keep the document with its origin, integrity and legibility (§ 34 and § 35 of the Czech VAT Act) or the sent file itself has to be stored is to be confirmed.
 - **Discounts (DC2, DC5).** Rounding the document discount once per rate, and applying it to negative lines of the same invoice.
+- **Instalments (IP2 to IP4).** The schedule does not change the tax point or the VAT of the supply; it is not the payment calendar that serves as a tax document (§ 31 of the Czech VAT Act). The order in which payments and credits are set against instalments is the module's own rule for showing what is due and may differ from what the contract or [§ 1932 and § 1933 of the Civil Code](https://businesscenter.podnikatel.cz/pravo/zakony/obcansky-zakonik/f4632837/) say.
 
 None blocks the design. The build records the questions it could not settle in the strategy repository's open-questions list for the owner: the format of the real document numbers, the tenant boundary of the selling organisations, what reverse charge needs beyond the flag (I3a), and whether foreign-currency invoices are issued at all.
 
@@ -271,3 +284,4 @@ This section lists the checks that keep the code in line with this PRD. The chec
 | O1 to O6 | **Planned, not running**: Contracts tests with a sample caller on every database: a repeat, a repeat after a delete, two calls at once, a rollback of the caller that leaves no draft and no event, the price rules, permissions and tenant isolation |
 | PD1 to PD5 | **Planned, not running**: tests that read the text back out of the PDF (Czech characters, several pages, a credit note), a refused character, the headers; with a mail catcher: one message per key, nothing on rollback, the attachment's hash equals the trace, the status from the mail events, the erasure of recipients, no address in events, audit or log |
 | DC1 to DC6 | **Planned, not running**: domain tests with worked examples of the rounding, several rates, 0 and 100 percent, a credit in full and in three parts that nets to zero, existing invoices unchanged; the print |
+| IP1 to IP5 | **Planned, not running**: domain tests of the sum, the dates, the order of payments and credits and the amount due on each boundary day; HTTP tests of the refusals; the print |
