@@ -115,6 +115,8 @@ The counters are kept by the platform's sequence service: a row per key that the
 
 A credit note copies its seller, customer, currency, `conversionRate`, `accountingCurrency`, `isReverseCharge`, `printLanguage`, `paymentMethod` and, at confirmation, the snapshot without the bank account from its invoice (CN2, CN4); its `bankAccountId` is null, `paidAtConfirmation` false, `paymentTermDays` 0, `dueDate` the issue date (not shown) and the payment state columns stay null.
 
+**Lists (L1 to L3, planned).** No new column: the filters read `status`, `paymentState`, `dueDate`, `grandTotal`, `creditedTotal` and `paidAmount`. An index on `(tenantId, dueDate)` where confirmed serves them.
+
 Checks: `documentType` in `invoice`, `creditNote`; `correctsInvoiceId` is not null exactly for `creditNote`; a confirmed credit note has a `reason` and a `grandTotal` below zero (there is **no** such check on the sign of an invoice: rows confirmed before I3b may be negative); `status` in `draft`, `confirmed`; a confirmed invoice has `documentNumber`, `confirmedAt`, all four totals and a snapshot; a draft has none of them. There is no check between the three dates: a due date before the issue date is the user's business. Indexes: `(tenantId, correctsInvoiceId)`, `(tenantId, sellerId, issueDate)`, `(tenantId, customerCompanyId)`, `(tenantId, taxPointDate)` where confirmed (tax reads), `(tenantId, documentNumber)`, unique `(tenantId, legacyId)` where not null.
 
 ### InvoiceLine

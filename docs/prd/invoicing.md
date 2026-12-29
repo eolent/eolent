@@ -98,6 +98,17 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 - **CN11.** Credit notes have their own operations, under `/api/v1/credit-notes`: list (filtered by the corrected invoice, seller, customer, status, issue date, tax point date and number), get, change, delete, confirm, print and print link; a draft is created under its invoice (`POST /api/v1/invoices/{invoiceId}/credit-notes`). A response names the corrected invoice and its document number. No invoice operation returns or changes a credit note, and no credit note operation an invoice.
 - **CN12.** A confirmed credit note is printed as I11, I12a to I12e say for an invoice, in its print language, for every language the invoice print has. It is titled as a credit note (in Czech "Opravný daňový doklad"), and shows its own number, the **number of the corrected invoice**, the reason, the parties of the snapshot with their tax numbers, the issue date, the date of the correction (the tax point date), the negative differences per rate of the tax base and the VAT and in total, the conversion rate and accounting amounts when the currency differs, and the reverse-charge statement when the flag is set. It shows no due date, bank account or payment method; the variable symbol, where shown, is the corrected invoice's number.
 
+### Unpaid and overdue invoices
+
+Invoicing owns these lists: the payment state is kept on the invoice (I15, K3), so no list reads Payments. **Planned.**
+
+- **L1.** The invoice list (I10) can be filtered by **payment state** (`filter[paymentState]`, any of `unpaid`, `partlyPaid`, `paid`, `unknown`; `unknown` is a confirmed invoice with no state, I15) and by **due date** (`filter[dueDate][lt]`, `[lte]`, `[gt]`, `[gte]`), and sorted by the due date. Both filters return confirmed invoices only.
+- **L2.** What is **outstanding** on a confirmed invoice with a payment state is the grand total plus the credited total (CN9, zero until credit notes exist) less the paid amount, never below zero. An invoice response shows it as `outstanding`; without a payment state it is absent.
+- **L3.** An invoice is **unpaid** when its state is `unpaid` or `partlyPaid` and something is outstanding. It is **overdue** when it is unpaid and its due date is **before** the day of the question: on the due date it is not yet overdue. The day is `asOf` when the client gives one and today in UTC otherwise; a screen sends the user's own date. `filter[unpaid]=true` and `filter[overdue]=true` apply these definitions. An invoice credited in full, one with a total of zero and a negative one are in neither. With instalments (IP4) the amount that is due counts.
+- **L4.** An invoice **with no payment state is never called unpaid or overdue**, because nothing is known of it (I15). The screen has an "Unpaid" and an "Overdue" view with the columns due date, customer, grand total and outstanding, says how many confirmed invoices have no state, and, when no invoice has one, says that payments are not recorded in this application instead of showing an empty "nothing is overdue". The lists follow Payments with the delay of its delivery.
+
+Left out: totals per customer and ageing buckets, reminders, a due date moved to a working day (the stored date counts; section 10), and lists in Payments itself.
+
 ### Concurrency, repeats and permissions
 
 - **X1.** Every change of a draft, every confirmation and every change of a catalog record requires the version the user last saw; a stale change is refused (`412`/`428`, as the API conventions define).
@@ -191,6 +202,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 - A wrong tax rate (§ 43) corrected by a full credit note at the rates of the original and a new invoice.
 - What a seller that is not a VAT payer should see as the title of the document, and whether anything of § 45 or of a reverse-charge supply is missing from CN12.
 - Whether negative invoices issued before I3b need a correction of their own.
+- **Lists (L3).** An invoice is overdue from the day after its stored due date, also when that date is a Saturday, Sunday or holiday. Whether [§ 607 of the Czech Civil Code](https://businesscenter.podnikatel.cz/pravo/zakony/obcansky-zakonik/f4580853/) moves a due date agreed as a day is for a lawyer to confirm; default interest is not computed.
 
 None blocks the design. The build records the questions it could not settle in the strategy repository's open-questions list for the owner: the format of the real document numbers, the tenant boundary of the selling organisations, what reverse charge needs beyond the flag (I3a), and whether foreign-currency invoices are issued at all.
 
@@ -212,3 +224,4 @@ This section lists the checks that keep the code in line with this PRD. The chec
 | I13, I14, I15, K3, K4 | Domain and acceptance tests of the module, including that an older version of the payment state changes nothing; the data of `confirmed` and of `payment-state-changed` is checked against the hub's schemas in `scripts/module-events-schema.test.mjs`. **Planned**: the data of `confirmed` in the hub's conformance tests |
 | X1, X2, X3 | The platform's conformance suite and the module's HTTP tests |
 | G1 to G4 | The migration tests of the module and the migration check |
+| L1 to L4 | **Planned, not running**: domain tests of the two definitions (the due date itself, credited totals, unknown state), HTTP tests of the filters on PostgreSQL and SQL Server, screen tests of the empty and unknown cases |
