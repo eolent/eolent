@@ -133,6 +133,10 @@ Checks: `documentType` in `invoice`, `creditNote`; `correctsInvoiceId` is not nu
 
 The print link of a confirmed invoice or credit note (I12, CN12): `id`, `tenantId`, `invoiceId` (foreign key with the tenant), `tokenHash` (the hash of the secret part of the URL, 32 bytes; the secret itself is never stored), `createdAt`, `expiresAt` (`createdAt` plus one minute) and `usedAt` (null until the link is consumed). Unique `tokenHash`. Consuming is one statement that sets `usedAt` where it is null and `expiresAt` has not passed and reads the number of rows it changed: one row means the caller got the page, none means `410` (I12c). The row is a credential's trace, not business data: it is not audited and not versioned. A retention step deletes rows a day after they expire (the application runs it when a new link is created; no read path deletes). Because a deleted row is indistinguishable from a link that never existed, **an unknown link is `410` too** (I12c): the response never depends on whether the row is still there. The index on `expiresAt` serves that deletion.
 
+### InvoiceSend
+
+**Planned (PD4).** `invoiceId` (foreign key with the tenant), `recipients` (text, null once removed), `replyTo` (text 320, null), `pdfSha256` (32 bytes), `status` (`queued`, `sent`, `failed`), `failureReason` (text 50, null), `sentBy` (uuid), `createdAt`. The mail key is `invoicing:send:<id>`, which holds no personal data. Index `(tenantId, invoiceId)`.
+
 ## 4. What the database enforces and what it cannot
 
 - **In the domain, for credit notes:** the limits of CN5 and the remainder rule of CN6. Confirming a credit note updates the invoice's credited totals in the same transaction under the invoice's concurrency token, so of two confirmations for one invoice one fails and is refused. No database constraint holds the limit, because loaded data may exceed it (G5).

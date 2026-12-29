@@ -122,6 +122,18 @@ For an order module and the like. **Planned.** The write is one of [ADR 0009](..
 
 Left out: changing or cancelling the draft from the source, confirming from the source, credit notes from a source, the same over HTTP.
 
+### PDF and sending by e-mail
+
+**Planned.** The libraries and the font are [ADR 0044](../adr/0044-pdf-of-documents.md).
+
+- **PD1.** A user who may read invoices downloads the **PDF** of a confirmed invoice, and one who may read credit notes that of a confirmed credit note (`GET /api/v1/invoices/{invoiceId}/pdf`, `GET /api/v1/credit-notes/{creditNoteId}/pdf`). A draft is refused (`409 Invoicing.Invoice.NotConfirmed`). The PDF shows what the print of I11 or CN12 shows, from the same snapshot, in the same print language and with the same rule for languages not yet released ([languages](../languages.md)). The file name is the document number with characters that a file system refuses replaced. It is made on request and not stored. The response carries `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`.
+- **PD2.** The server makes the PDF with a library of its own process, **without a browser**, and embeds its font. A document with a character that no configured font has is refused (`Invoicing.Pdf.CharacterNotSupported`) rather than printed with gaps; the deployment can add font files. Long documents continue on further pages with the table heading repeated and page numbers. The printable page (I11) stays.
+- **PD3.** A user with `Invoicing.Invoices.Send` (`Invoicing.CreditNotes.Send` for a credit note) **sends** a confirmed document by e-mail (`POST .../actions/send`, `Idempotency-Key` required): one to ten recipients, by default the customer's invoicing e-mail (C1), and optionally a message of at most 2000 characters. Without any recipient it is refused. The subject and the standard text are in the print language; the reply-to is the general e-mail of the seller's company as the snapshot holds it; the sender is the platform's. The PDF is attached. The e-mail goes through the platform's **mail sender** ([mail contract](../../spec/mail.md)) in the same unit of work as its record (PD4), so a failed request sends nothing. The mail module is an optional dependency: without it the operation answers `409 Invoicing.Send.NotAvailable`.
+- **PD4.** Each send leaves a **trace** on the document, read by `GET .../sends`: when, by whom, the recipients, the SHA-256 of the attached file, and the status `queued`, `sent` (the relay accepted it, which is not proof of delivery) or `failed` with the reason, taken from the events of the mail module. The message text is not kept. Recipients are sensitive properties: not in events or audit entries. The document itself does not change (I5).
+- **PD5.** **Erasure.** When Parties erases a company, Invoicing removes the recipients from the traces of its documents (the date, status and hash stay) as well as the invoicing e-mail (C1). An address of a contact person that is not the customer company's cannot be found from the erasure of that person: `GET /api/v1/invoice-sends?filter[recipient]=` finds the traces with an address, and `POST /api/v1/invoice-sends/{sendId}/actions/forget-recipients` (`Invoicing.Invoices.ForgetRecipients`) removes them.
+
+Left out: sending on confirmation, several documents in one message, editing templates, a logo, reminders, delivery or reading receipts, recording the customer's consent, keeping the sent file, signing the PDF, PDF/A and structured e-invoices.
+
 ### Concurrency, repeats and permissions
 
 - **X1.** Every change of a draft, every confirmation and every change of a catalog record requires the version the user last saw; a stale change is refused (`412`/`428`, as the API conventions define).
@@ -166,6 +178,8 @@ All permissions follow the [permission contract](../../spec/permissions.md). Dra
 | `Invoicing.Sellers.Manage` | register and change sellers, their bank accounts and series |
 | `Invoicing.Catalog.Read` / `Manage` | read the catalog; change tax rates, units, products, groups, price lists, prices and customer settings |
 | `Invoicing.Migration.Resolve` (scope `host`) | the migration-only lookup |
+| `Invoicing.Invoices.Send`, `Invoicing.CreditNotes.Send` | send a confirmed document by e-mail (**planned**, PD3) |
+| `Invoicing.Invoices.ForgetRecipients` | remove the addresses from the trace of a send (**planned**, PD5) |
 
 ## 7. Events
 
@@ -183,7 +197,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 
 - **Other corrections** of a confirmed invoice than a credit note (CN1 to CN12): a document that **raises** the amount (a debit note); a change of anything but amounts in place (a wrong customer or rate is corrected by crediting in full and issuing a new invoice); a credit note without an invoice, for several invoices or as a periodic summary (§ 45 (4)); cancelling or crediting a credit note; correcting the base of a bad debt (§ 46).
 - Proving or recording that a credit note reached the customer; offsetting a credit against another invoice; the time limit for corrections (nothing is refused by age).
-- Sending an invoice by e-mail, recording payments (the [payments](payments.md) module), payment matching, reminders, recurring invoices, a PDF generator on the server.
+- Recording payments (the [payments](payments.md) module), payment matching, reminders, recurring invoices. Sending and the PDF are PD1 to PD5.
 - Exchange-rate tables: the conversion rate is typed on the invoice.
 - Discounts, price quantities and price tiers; a line has a unit price or a typed total.
 - Row-level restriction per seller.
@@ -216,6 +230,8 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 - What a seller that is not a VAT payer should see as the title of the document, and whether anything of § 45 or of a reverse-charge supply is missing from CN12.
 - Whether negative invoices issued before I3b need a correction of their own.
 - **Lists (L3).** An invoice is overdue from the day after its stored due date, also when that date is a Saturday, Sunday or holiday. Whether [§ 607 of the Czech Civil Code](https://businesscenter.podnikatel.cz/pravo/zakony/obcansky-zakonik/f4580853/) moves a due date agreed as a day is for a lawyer to confirm; default interest is not computed.
+- **E-mail (PD3).** An electronic tax document may be used with the consent of the recipient ([§ 26 of the Czech VAT Act](https://businesscenter.podnikatel.cz/pravo/zakony/dph/f2548742/), [Article 232 of the VAT Directive](https://eur-lex.europa.eu/eli/dir/2006/112/oj)). The module records no consent in this version; whether it must is to be confirmed.
+- **Keeping what was sent (PD1, PD4).** The PDF is made again on request from the frozen data, and only the hash of a sent file is kept. Whether that meets the duty to keep the document with its origin, integrity and legibility (§ 34 and § 35 of the Czech VAT Act) or the sent file itself has to be stored is to be confirmed.
 
 None blocks the design. The build records the questions it could not settle in the strategy repository's open-questions list for the owner: the format of the real document numbers, the tenant boundary of the selling organisations, what reverse charge needs beyond the flag (I3a), and whether foreign-currency invoices are issued at all.
 
@@ -239,3 +255,4 @@ This section lists the checks that keep the code in line with this PRD. The chec
 | G1 to G4 | The migration tests of the module and the migration check |
 | L1 to L4 | **Planned, not running**: domain tests of the two definitions (the due date itself, credited totals, unknown state), HTTP tests of the filters on PostgreSQL and SQL Server, screen tests of the empty and unknown cases |
 | O1 to O6 | **Planned, not running**: Contracts tests with a sample caller on every database: a repeat, a repeat after a delete, two calls at once, a rollback of the caller that leaves no draft and no event, the price rules, permissions and tenant isolation |
+| PD1 to PD5 | **Planned, not running**: tests that read the text back out of the PDF (Czech characters, several pages, a credit note), a refused character, the headers; with a mail catcher: one message per key, nothing on rollback, the attachment's hash equals the trace, the status from the mail events, the erasure of recipients, no address in events, audit or log |
