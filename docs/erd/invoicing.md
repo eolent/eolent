@@ -3,7 +3,7 @@
 - **Module:** `invoicing`, tenant-scoped (every table has a `tenantId`)
 - **PRD:** [Invoicing](../prd/invoicing.md). Requirement ids (N2, I3 and so on) refer to it.
 - **Status:** Draft
-- **Date:** 2026-11-24
+- **Date:** 2026-12-29
 
 ## 1. Diagram
 
@@ -14,7 +14,8 @@ erDiagram
     Seller ||--o{ Invoice : issues
     Invoice ||--o{ InvoiceLine : has
     Invoice ||--o{ InvoiceVatRow : "summed in"
-    Invoice |o--o{ Invoice : "corrects (later)"
+    Invoice |o--o{ Invoice : "corrected by (credit notes)"
+    InvoiceLine |o--o{ InvoiceLine : "credited by"
     TaxRate ||--o{ InvoiceLine : "taxed at"
     Product ||--o{ InvoiceLine : "sold as"
     Unit ||--o{ Product : "measured in"
@@ -59,13 +60,13 @@ The customer and the seller's company are **not** tables here: they are ids of P
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `sellerId` | uuid | no | Foreign key |
-| `documentType` | text | no | `invoice` (v1) |
+| `documentType` | text | no | `invoice` or `creditNote` |
 | `format` | text(100) | no | Must contain `{counter:N}`; may contain `{yyyy}` |
 | `firstCounter` | bigint | no | At least 1 |
 | `status` | text | no | `active` or `retired` |
 | `activeMarker` | boolean | yes | `true` while active, null once retired: unique `(tenantId, sellerId, documentType, activeMarker)` gives one active series per seller and type (N1) and any number of retired ones (nulls are distinct on PostgreSQL; the SQL Server provider makes the index a filtered one over the non-null marker) |
 
-The counters are kept by the platform's sequence service: a row per key that the service updates inside the transaction of the save (not a database sequence object, so a rollback gives the number back). The key is `invoicing.invoice:<sellerId>:<seriesId>:<year>` (the year `0000` when the format has no `{yyyy}`). A seller never has two series with the same **format**, active or retired (the application refuses it): the numbers of a format belong to one series for ever, so two counters can never reissue the same number, and the unique number (N3) stays a guard, not a mechanism. The row is created when first needed, idempotently. The table holds the rule; the sequence holds the counter. Legacy numbers (N4) are not in the sequence: the migration starts the new series above the highest of them.
+The counters are kept by the platform's sequence service: a row per key that the service updates inside the transaction of the save (not a database sequence object, so a rollback gives the number back). The key is `invoicing.invoice:<sellerId>:<seriesId>:<year>`, and `invoicing.credit-note:...` for a credit note series (the year `0000` when the format has no `{yyyy}`). A seller never has two series with the same **format**, of either type, active or retired (the application refuses it): the numbers of a format belong to one series for ever, so two counters can never reissue the same number, and the unique number (N3) stays a guard, not a mechanism. The row is created when first needed, idempotently. The table holds the rule; the sequence holds the counter. Legacy numbers (N4) are not in the sequence: the migration starts the new series above the highest of them.
 
 ### TaxRate
 
@@ -88,8 +89,10 @@ The counters are kept by the platform's sequence service: a row per key that the
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `documentType` | text | no | `invoice` (v1); `creditNote` later |
-| `correctsInvoiceId` | uuid | yes | The invoice a credit note corrects; always null in v1 |
+| `documentType` | text | no | `invoice` or `creditNote`. A credit note is a row of this table (CN1, [ADR 0042](../adr/0042-credit-notes-and-the-sign-of-amounts.md)) |
+| `correctsInvoiceId` | uuid | yes | Not null exactly for a credit note: the invoice it corrects (foreign key with the tenant) |
+| `reason` | text(1000) | yes | Of a credit note; not null when it is confirmed. A sensitive property (not in the audit log) |
+| `creditedTotal`, `creditedTotalAccounting` | numeric(14,2) | no | Of an invoice: the sums of the confirmed credit notes' grand totals, zero or negative, default 0 (CN9) |
 | `sellerId` | uuid | no | Foreign key |
 | `customerCompanyId` | uuid | no | Parties company, no foreign key |
 | `currency` | char(3) | no | |
@@ -104,17 +107,19 @@ The counters are kept by the platform's sequence service: a row per key that the
 | `status` | text | no | `draft` or `confirmed` |
 | `documentNumber` | text(255) | yes | Null for a draft. Unique `(tenantId, sellerId, documentNumber)` where not null (N3) |
 | `confirmedAt` | timestamp | yes | Not null exactly when `status` is `confirmed` |
-| `totalLines`, `grandTotal` | numeric(14,2) | yes | Null for a draft; in the invoice currency |
+| `totalLines`, `grandTotal` | numeric(14,2) | yes | Null for a draft; in the invoice currency. Negative on a credit note (CN8), as are its accounting totals |
 | `totalLinesAccounting`, `grandTotalAccounting` | numeric(14,2) | yes | In the accounting currency |
 | `snapshot` | jsonb / nvarchar(max) | yes | The seller and the customer as they were at confirmation (I4): name, registration and tax numbers, address, e-mail, the bank account |
 | `snapshotSource` | text | yes | `confirmation` or `migration` (G4) |
 | `legacyNumber` | boolean | no | True for an invoice loaded with its old number (N4): the number came from outside the series |
 
-Checks: `status` in `draft`, `confirmed`; a confirmed invoice has `documentNumber`, `confirmedAt`, all four totals and a snapshot; a draft has none of them. There is no check between the three dates: a due date before the issue date is the user's business. Indexes: `(tenantId, sellerId, issueDate)`, `(tenantId, customerCompanyId)`, `(tenantId, taxPointDate)` where confirmed (tax reads), `(tenantId, documentNumber)`, unique `(tenantId, legacyId)` where not null.
+A credit note copies its seller, customer, currency, `conversionRate`, `accountingCurrency`, `isReverseCharge`, `printLanguage`, `paymentMethod` and, at confirmation, the snapshot without the bank account from its invoice (CN2, CN4); its `bankAccountId` is null, `paidAtConfirmation` false, `paymentTermDays` 0, `dueDate` the issue date (not shown) and the payment state columns stay null.
+
+Checks: `documentType` in `invoice`, `creditNote`; `correctsInvoiceId` is not null exactly for `creditNote`; a confirmed credit note has a `reason` and a `grandTotal` below zero (there is **no** such check on the sign of an invoice: rows confirmed before I3b may be negative); `status` in `draft`, `confirmed`; a confirmed invoice has `documentNumber`, `confirmedAt`, all four totals and a snapshot; a draft has none of them. There is no check between the three dates: a due date before the issue date is the user's business. Indexes: `(tenantId, correctsInvoiceId)`, `(tenantId, sellerId, issueDate)`, `(tenantId, customerCompanyId)`, `(tenantId, taxPointDate)` where confirmed (tax reads), `(tenantId, documentNumber)`, unique `(tenantId, legacyId)` where not null.
 
 ### InvoiceLine
 
-`invoiceId` (foreign key), `position` (int, unique per invoice), `productId` (foreign key, null), `narration` (text 1000), `quantity` (numeric 14,4), `unitPrice` (numeric 14,2, null when the total was typed), `taxRateId` (foreign key), `taxRatePercent` (numeric 5,2: the rate at the time, copied), `lineTotal` (numeric 14,2). A line belongs to a draft until the invoice is confirmed; the application refuses changes afterwards (I5), and a trigger-free check is not possible on both databases, so the contract test proves it.
+`invoiceId` (foreign key), `position` (int, unique per invoice), `productId` (foreign key, null), `narration` (text 1000), `quantity` (numeric 14,4), `unitPrice` (numeric 14,2, null when the total was typed), `taxRateId` (foreign key), `taxRatePercent` (numeric 5,2: the rate at the time, copied), `lineTotal` (numeric 14,2), `correctsLineId` (uuid, null: the line of the corrected invoice that a by-line credit note line credits; a foreign key with the tenant). On a credit note the quantity and the line total are signed differences (CN8); a by-rate line (CN3) has no `correctsLineId`, no `productId`, no unit price, the quantity -1 and the tax rate of an invoice line of that percent. A line belongs to a draft until the invoice is confirmed; the application refuses changes afterwards (I5), and a trigger-free check is not possible on both databases, so the contract test proves it.
 
 ### InvoiceVatRow
 
@@ -122,10 +127,11 @@ Checks: `status` in `draft`, `confirmed`; a confirmed invoice has `documentNumbe
 
 ### PrintLink
 
-The print link of a confirmed invoice (I12): `id`, `tenantId`, `invoiceId` (foreign key with the tenant), `tokenHash` (the hash of the secret part of the URL, 32 bytes; the secret itself is never stored), `createdAt`, `expiresAt` (`createdAt` plus one minute) and `usedAt` (null until the link is consumed). Unique `tokenHash`. Consuming is one statement that sets `usedAt` where it is null and `expiresAt` has not passed and reads the number of rows it changed: one row means the caller got the page, none means `410` (I12c). The row is a credential's trace, not business data: it is not audited and not versioned. A retention step deletes rows a day after they expire (the application runs it when a new link is created; no read path deletes). Because a deleted row is indistinguishable from a link that never existed, **an unknown link is `410` too** (I12c): the response never depends on whether the row is still there. The index on `expiresAt` serves that deletion.
+The print link of a confirmed invoice or credit note (I12, CN12): `id`, `tenantId`, `invoiceId` (foreign key with the tenant), `tokenHash` (the hash of the secret part of the URL, 32 bytes; the secret itself is never stored), `createdAt`, `expiresAt` (`createdAt` plus one minute) and `usedAt` (null until the link is consumed). Unique `tokenHash`. Consuming is one statement that sets `usedAt` where it is null and `expiresAt` has not passed and reads the number of rows it changed: one row means the caller got the page, none means `410` (I12c). The row is a credential's trace, not business data: it is not audited and not versioned. A retention step deletes rows a day after they expire (the application runs it when a new link is created; no read path deletes). Because a deleted row is indistinguishable from a link that never existed, **an unknown link is `410` too** (I12c): the response never depends on whether the row is still there. The index on `expiresAt` serves that deletion.
 
 ## 4. What the database enforces and what it cannot
 
+- **In the domain, for credit notes:** the limits of CN5 and the remainder rule of CN6. Confirming a credit note updates the invoice's credited totals in the same transaction under the invoice's concurrency token, so of two confirmations for one invoice one fails and is refused. No database constraint holds the limit, because loaded data may exceed it (G5).
 - **In the database:** the unique keys and checks above, the foreign keys with the tenant in them, one default account, one active series, one price per product, list and currency, a unique number per seller, the shape of a draft and of a confirmed invoice (the check on the columns that are set together).
 - **Not in the database, in the domain and the unit of work:** a confirmed invoice never changes (no trigger works the same on both databases; the application refuses and the contract test proves it); the totals equal the sums of the lines (checked at confirmation and by the migration check G3); the document number comes from the series under the platform's sequence service; the price resolution.
 
@@ -133,7 +139,8 @@ The print link of a confirmed invoice (I12): `id`, `tenantId`, `invoiceId` (fore
 
 | Lookup | Served by |
 |---|---|
-| Get by id, get many by ids | primary key; only confirmed invoices are returned |
+| Get by id, get many by ids | primary key; only confirmed invoices are returned (K5 has the same for credit notes, and neither returns the other) |
+| Credit notes of an invoice (K5) | `(tenantId, correctsInvoiceId)` filtered to confirmed |
 | Search by document number | `(tenantId, documentNumber)` |
 | List by tax point date range (K1) | `(tenantId, taxPointDate)` filtered to confirmed |
 | Resolve by legacy id (migration only) | the `(tenantId, legacyId)` indexes |
