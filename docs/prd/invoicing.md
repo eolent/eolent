@@ -55,6 +55,11 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 - **P2.** A **price list** has a name, belongs to one customer group, and has an optional valid-from and valid-to date (an open end is open); valid-from is not after valid-to. A price list with prices cannot be deleted.
 - **P3.** A **product price** is the price of **one unit** of a product in a price list, not negative, in one currency or in any currency (an empty currency means any). There is at most one price per product, price list and currency.
 - **P4.** **Price resolution.** When an invoice's customer has a group, and a price list of that group is valid on the invoice's tax point date (the issue date when there is none), and has a price for the product, the line's unit price is that price and **the client cannot override it**. Several qualifying prices: a price whose currency equals the invoice currency wins over a price for any currency; then the price list with the latest valid-from; then the price that was created last (by creation time, then by id). Without such a price, or without a customer group, the unit price is typed. The price is resolved again for every line with an active product when the customer, the currency or the tax point date of a draft changes, and when an invoice is duplicated. When no price applies any more, a line keeps its unit price as a typed one, with one exception: a change of the **currency** is refused while a line has a price from a price list that has no price in the new currency, because the number would keep its value and change its meaning. Confirming a draft is refused while a line has an active product, a price applies to it now and the line has another one; where no price applies, the typed price stands. Nobody issues an amount they have not seen; saving the line again takes the price that applies.
+- **IM1.** **Products and prices are imported from rows** (**planned** in Kotlin), by the [import contract](../../spec/import.md): a check that writes nothing, then all rows or none. A row is made by the same use case as a create, so every rule of a create holds for it, and between the rows of one request. It needs `Invoicing.Products.Import` or `Invoicing.ProductPrices.Import` **and** `Invoicing.Catalog.Manage`. Invoices, credit notes, tax rates, units, customer groups and price lists are not imported.
+  - **Already there.** A product is recognised by its **SKU**, a price by its **price list, product and currency** together (an empty currency, "any", is a currency of its own). A row whose record exists is skipped and changes nothing, also a price with another amount.
+  - **Rows without a key.** A product without an SKU has no key: nothing is skipped, and each import of the row creates a product. A price always has its key, because a row without a price list or a product is an error.
+  - **Linked records** are named: the unit by its name (`unit`), the price list by its name (`priceList`), the product by its SKU (`product`). They exist before the import; nothing is created to make a name match, so a product without an SKU cannot be named. Only a caller with `Invoicing.Catalog.Read` can name them.
+  - **What a file cannot say:** that a record is deactivated, and anything of a record that a create does not take. Rows do not change records.
 - **P5.** A query tells a client which price would apply to a product on an invoice, and from which price list, so that a screen can show it before the line is saved.
 
 ### Invoices
@@ -214,6 +219,7 @@ All permissions follow the [permission contract](../../spec/permissions.md). Dra
 | `Invoicing.CreditNotes.Confirm` | confirm a draft credit note: it takes a number and lowers what an invoice charges, so it is separate from confirming invoices |
 | `Invoicing.Sellers.Manage` | register and change sellers, their bank accounts and series |
 | `Invoicing.Catalog.Read` / `Manage` | read the catalog; change tax rates, units, products, groups, price lists, prices and customer settings |
+| `Invoicing.Products.Import`, `Invoicing.ProductPrices.Import` | import products and prices from rows, together with `Invoicing.Catalog.Manage` (IM1) |
 | `Invoicing.Migration.Resolve` (scope `host`) | the migration-only lookup |
 | `Invoicing.Invoices.Send`, `Invoicing.CreditNotes.Send` | send a confirmed document by e-mail (**planned**, PD3) |
 | `Invoicing.Invoices.ForgetRecipients` | remove the addresses from the trace of a send (**planned**, PD5) |
@@ -236,6 +242,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 - Proving or recording that a credit note reached the customer; offsetting a credit against another invoice; the time limit for corrections (nothing is refused by age).
 - Recording payments (the [payments](payments.md) module), payment matching, reminders, recurring invoices. Sending and the PDF are PD1 to PD5.
 - Exchange-rate tables: the conversion rate is typed on the invoice.
+- Import of anything but products and prices, and an import that updates records (IM1).
 - Price quantities and price tiers, and discounts other than DC1 to DC6; a line has a unit price or a typed total.
 - Row-level restriction per seller.
 - Fiscal receipts, e-invoicing formats (ISDOC, Peppol), advance payments.
@@ -285,6 +292,7 @@ This section lists the checks that keep the code in line with this PRD. Reading 
 | N2, N4 | The platform's sequence service (gap-free inside the unit of work); a concurrency contract test on both databases |
 | I3, I7 and the rounding rule (design decision 1) | Domain tests with the worked examples of the old data dictionary, including the cases where the old rounding differed |
 | I5, I2 (line changes), I6 | Domain and acceptance tests; a conformance test for the conflict on a confirmed invoice |
+| IM1 | HTTP tests of the module on both databases: the check that writes nothing, all or nothing, the keys and a product without an SKU, linked records by name, both permissions. **Planned, not running** in Kotlin |
 | P4, P5 | Domain tests of the price resolution with every tie-break |
 | K2 (atomic with N2) | The platform's outbox with data built after numbering; a data contract test that a confirmed invoice and its event exist together, and that a failed confirmation leaves neither |
 | I12, I12a to I12e | HTTP tests: a draft, another tenant's invoice and an unknown invoice have no link (a); a link opens the page, expires one minute after creation (a fake clock), belongs to one invoice and tenant (b); a second request is `410` and so is an expired one, and of two requests at once exactly one gets the page (c); the response carries `Referrer-Policy`, `Cache-Control` and the Content-Security-Policy, and a test of the log capture finds no full URL in the log, in the audit entry, nor in the output of the `410` path (d, e); the response carries `base-uri`, `form-action` and `frame-ancestors` too (e). The operation joins the module manifest with the others (generated by the module's tests) |
