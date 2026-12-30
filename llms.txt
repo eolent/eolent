@@ -37,6 +37,7 @@
 
 ## Optional
 
+- [Trial: new screens on the tables of an existing application](docs/trials/existing-application-2026-12-30.md): what worked on 69 tables of an application that keeps running, and what an owner still cannot do; not released
 - [Roadmap](docs/roadmap.md): planned phases
 - [Release checklist](docs/release-checklist.md): the gates for a release, including the licence re-check
 - [Contributing](CONTRIBUTING.md): how to contribute and the DCO sign-off
