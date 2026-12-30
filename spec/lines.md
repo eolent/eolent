@@ -23,7 +23,7 @@ A **lines entity** is part of its parent. It says so in its manifest entry ([mod
 - It has **no permissions of its own**.
 - It publishes no events: the parent's events tell about a change of its lines.
 
-The parent entity MUST have a `version` ([API conventions](api-conventions.md) section 7). An implementation that does not support this contract MUST refuse to load a manifest that sets `linesOf`, and one that does MUST refuse a manifest that breaks the rules above.
+The parent entity MUST have a `version` ([API conventions](api-conventions.md) section 7). A manifest has no place that says so, so the manifest checks cannot refuse it; the conformance suite looks for it in the record (section 10). An implementation that does not support this contract MUST refuse to load a manifest that sets `linesOf`, and one that does MUST refuse a manifest that breaks the rules above.
 
 The rule that lines are written only through their record is about the API. An operation of the module that has no API of its own, and a [load](load.md), are not changed by it.
 

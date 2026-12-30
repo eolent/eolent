@@ -193,10 +193,12 @@ export function createLinesStub({ fault, auditDelayMs = 50 } = {}) {
       const can = (permission) => p.permissions.includes(permission);
       let body;
       try {
-        body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : undefined;
+        // Every operation here that reads a body wants an object; without a body it is an empty one, and its missing properties are named.
+        body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
       } catch {
         return invalid([{ code: "Eolent.Validation.Malformed", pointer: "" }]);
       }
+      if (!isObject(body)) return invalid([{ code: "Eolent.Validation.Malformed", pointer: "" }]);
       const list = (rows) => {
         const limit = Number(url.searchParams.get("limit") ?? 50);
         const from = Number(url.searchParams.get("cursor") ?? 0);
