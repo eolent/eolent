@@ -17,7 +17,9 @@
     "createBody": { "name": "conformance widget" },
     "updateBody": { "name": "conformance widget, changed" },
     "permission": "Widgets.Widgets.Create",
-    "sortProperty": "name"
+    "sortProperty": "name",
+    "longText": { "property": "notes", "maxLength": 5000 },
+    "unique": { "property": "code" }
   },
   "groups": {
     "member": { "subject": "conformance-group-member" },
@@ -62,6 +64,7 @@
     "boundTenant": "a",
     "collectionPath": "/api/v1/products",
     "createBody": { "sku": "CONF-{marker}", "name": "Conformance product {marker}", "price": 1.5, "categoryId": "{ref}" },
+    "createPermission": "Shop.Products.Create",
     "tableKey": "product_id",
     "reference": { "property": "categoryId", "collectionPath": "/api/v1/categories" },
     "referrer": { "collectionPath": "/api/v1/product-notes", "body": { "productId": "{id}", "text": "conformance note" }, "pointer": "/productId" },

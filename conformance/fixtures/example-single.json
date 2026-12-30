@@ -15,7 +15,9 @@
     "createBody": { "name": "conformance widget" },
     "updateBody": { "name": "conformance widget, changed" },
     "permission": "Widgets.Widgets.Create",
-    "sortProperty": "name"
+    "sortProperty": "name",
+    "longText": { "property": "notes", "maxLength": 5000 },
+    "unique": { "property": "code" }
   },
   "userInvitation": { "path": "/api/v1/users", "body": { "email": "{unique}@alpha.example" } },
   "files": { "collectionPath": "/api/v1/widgets", "createBody": { "name": "conformance widget with files" }, "maxBytes": 65536, "recordsCanBeDeleted": true },

@@ -3,7 +3,7 @@
 // the API uses, and a version that every write changes, including a direct SQL write through /__stub/sql.
 //
 // Faults (selected with --fault, like the faults of server.mjs):
-//   boundLeakList, boundLeakGet, boundCreateAllowed, boundReferenceAccepted, exposeTableKey, keyCursor,
+//   boundLeakList, boundLeakGet, boundCreateAllowed, boundAccessListsCreate, boundReferenceAccepted, exposeTableKey, keyCursor,
 //   integerForeignKey, versionIgnoresDirectWrites
 
 import { randomUUID } from "node:crypto";
@@ -65,6 +65,11 @@ export function createShop({ fault, boundTenant }) {
     // The create of a bound-tenant entity: its permission passes no check outside the bound tenant.
     createRefused(route, method, tenant) {
       return route.collection === "products" && method === "POST" && tenant !== boundTenant && fault !== "boundCreateAllowed";
+    },
+
+    // The access endpoint leaves out a permission that passes no check in the tenant.
+    accessible(permissions, tenant) {
+      return tenant === boundTenant || fault === "boundAccessListsCreate" ? permissions : permissions.filter((p) => p !== "Shop.Products.Create");
     },
 
     // A direct write by "the shop", as a fixtures directUpdate statement sends it.
