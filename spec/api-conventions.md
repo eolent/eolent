@@ -178,6 +178,7 @@ An operation that calls an outside service for its caller follows [ADR 0022](../
 - For such a resource, `PATCH` and `DELETE`, and `PUT` where the resource offers it, MUST be sent with `If-Match: "<version>"`. A request without `If-Match` returns `428 Precondition Required`; a stale value returns `412 Precondition Failed`. Request bodies do not carry `version`. The operation's description declares the `If-Match` header as required, so generated clients send it.
 - Resources without a `version` property do not support optimistic concurrency, and `If-Match` is ignored for them.
 - Operations that create resources or trigger side effects MAY accept an `Idempotency-Key` header. A repeated request with the same key and the same body returns the original result; the same key with a different body returns `422`.
+- The header `Eolent-Confirm` confirms [warnings](warnings.md). It is part of the request: the same `Idempotency-Key` with another value of it returns `422`.
 
 ## 8. Example
 

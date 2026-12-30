@@ -214,3 +214,14 @@ test("an entity with bulk has the permissions for many and its actions use them"
   assert.match(said((m) => m.agentTools.push({ operation: "billingCoreInvoicesDeleteMany", risk: "medium", requiresApproval: true })), /must have risk "high"/);
   assert.match(said((m) => m.entities.push({ name: "InvoiceLine", linesOf: "BillingCore.Invoice", bulk: true })), /cannot declare bulk/);
 });
+
+test("the permission of a warning is a tenant permission of the module", () => {
+  const warning = (m) => {
+    m.permissions.push({ name: "BillingCore.Numbers.Confirm" });
+    m.errors.push({ code: "BillingCore.Invoices.SameNumber", status: 400, warning: true, permission: "BillingCore.Numbers.Confirm" });
+  };
+  const said = (mutate) => problems((m) => { warning(m); mutate(m); }).join("\n");
+  assert.deepEqual(problems(warning), []);
+  assert.match(said((m) => m.permissions.pop()), /does not declare with scope tenant/);
+  assert.match(said((m) => (m.permissions.at(-1).scope = "host")), /does not declare with scope tenant/);
+});

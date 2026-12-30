@@ -47,7 +47,7 @@ Anything wrong **inside** a row is not an error of the request. The answer is `2
 | `errors` | always | Empty when every row is right |
 | `errorsTruncated` | only when `true` | `errors` was capped. An implementation MUST NOT cap it below 1,000 items |
 
-An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, an optional `field` (the property of the row; absent when the error is of the row as a whole) and an optional localized `detail`. `code` is what a create of that row would report: an item code of the [error format](error-format.md) or a code of the module. Every wrong row is reported in one answer; checking does not stop at the first. An item of `errors` here is **not** the item of the [error format](error-format.md) section 4: it takes only the `code` from there, and has `row` and `field` in place of `pointer` and `parameter`, because the answer is not a problem and what a person needs is the row and the column.
+An item of `errors` has `row` (the position in `rows`, counted from 1), `code`, an optional `field` (the property of the row; absent when the error is of the row as a whole) and an optional localized `detail`. `code` is what a create of that row would report: an item code of the [error format](error-format.md) or a code of the module, a [warning](warnings.md) included, which cannot be confirmed here. Every wrong row is reported in one answer; checking does not stop at the first. An item of `errors` here is **not** the item of the [error format](error-format.md) section 4: it takes only the `code` from there, and has `row` and `field` in place of `pointer` and `parameter`, because the answer is not a problem and what a person needs is the row and the column.
 
 ## 3. All or nothing, and the check
 
