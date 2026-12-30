@@ -1,0 +1,48 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "fixturesVersion": "0.1",
+  "tenants": {
+    "a": {
+      "id": "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10"
+    }
+  },
+  "principals": {
+    "tenantA": {
+      "tokenEnv": "EOLENT_TOKEN_TENANT_A"
+    },
+    "tenantALimited": {
+      "tokenEnv": "EOLENT_TOKEN_TENANT_A_LIMITED"
+    }
+  },
+  "resource": {
+    "collectionPath": "/api/v1/registers",
+    "createBody": {
+      "title": "conformance register"
+    },
+    "updateBody": {
+      "title": "conformance register, changed"
+    },
+    "permission": "Registers.Registers.Create",
+    "sortProperty": "title"
+  },
+  "moduleForbidden": {
+    "method": "POST",
+    "path": "/api/v1/rules/actions/approve",
+    "permission": "Rules.Approve",
+    "code": "Rules.Approver.Own",
+    "refusedBody": {
+      "approver": "self"
+    },
+    "allowedBody": {
+      "approver": "other"
+    },
+    "holder": "tenantA",
+    "plain": "tenantALimited"
+  },
+  "deployment": {
+    "tenancy": "single",
+    "capabilities": [
+      "moduleForbidden"
+    ]
+  }
+}
