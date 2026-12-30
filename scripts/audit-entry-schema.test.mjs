@@ -60,3 +60,10 @@ test("onBehalfOf is always a user", () => {
   assert.equal(validate({ ...entry(), actor: agent, onBehalfOf: { type: "user", id: "2c4e6a80-1f3b-4d5c-8e7a-9b0c1d2e3f40" } }), true);
 });
 
+
+test("a parent of a line has a type and an id", () => {
+  const parent = { type: "Orders.Order", id: "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d" };
+  assert.equal(validate({ ...entry(), parent }), true);
+  assert.equal(validate({ ...entry(), parent: { type: "Orders.Order" } }), false);
+  assert.equal(validate({ ...entry(), parent: { ...parent, name: "x" } }), false);
+});

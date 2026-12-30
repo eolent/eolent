@@ -1,0 +1,114 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "fixturesVersion": "0.1",
+  "tenants": {
+    "a": {
+      "id": "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10"
+    },
+    "b": {
+      "id": "9c2d1a3e-4f5b-4a6c-8d7e-0f1a2b3c4d5e"
+    }
+  },
+  "principals": {
+    "tenantA": {
+      "tokenEnv": "EOLENT_TOKEN_TENANT_A"
+    },
+    "tenantB": {
+      "tokenEnv": "EOLENT_TOKEN_TENANT_B"
+    }
+  },
+  "resource": {
+    "collectionPath": "/api/v1/orders",
+    "createBody": {
+      "title": "conformance record"
+    },
+    "permission": "Sales.Orders.Create"
+  },
+  "lines": {
+    "collectionPath": "/api/v1/orders",
+    "record": {
+      "title": "conformance record"
+    },
+    "line": {
+      "quantity": 3,
+      "unitPrice": 19.99
+    },
+    "lineCollectionPath": "/api/v1/order-lines",
+    "parentProperty": "orderId",
+    "resourceType": "Sales.Order",
+    "lineResourceType": "Sales.OrderLine",
+    "requiredProperty": "title",
+    "recordChange": {
+      "note": "changed"
+    },
+    "textProperty": "description",
+    "change": {
+      "property": "quantity",
+      "value": 7
+    },
+    "computed": {
+      "record": "total",
+      "line": "amount"
+    },
+    "incompleteWithout": "quantity",
+    "serialProperty": "number",
+    "maxLines": 6,
+    "uniqueLineProperty": {
+      "name": "code"
+    },
+    "principals": {
+      "reader": {
+        "tokenEnv": "EOLENT_TOKEN_LN_READER"
+      },
+      "none": {
+        "tokenEnv": "EOLENT_TOKEN_LN_NONE"
+      }
+    },
+    "plain": {
+      "collectionPath": "/api/v1/quotes",
+      "record": {
+        "title": "conformance record"
+      },
+      "line": {
+        "quantity": 3,
+        "unitPrice": 19.99
+      },
+      "lineCollectionPath": "/api/v1/quote-lines",
+      "parentProperty": "quoteId",
+      "resourceType": "Sales.Quote",
+      "lineResourceType": "Sales.QuoteLine"
+    },
+    "owned": {
+      "collectionPath": "/api/v1/visits",
+      "record": {
+        "title": "conformance record"
+      },
+      "line": {
+        "quantity": 3,
+        "unitPrice": 19.99
+      },
+      "lineCollectionPath": "/api/v1/visit-lines",
+      "parentProperty": "visitId",
+      "resourceType": "Sales.Visit",
+      "lineResourceType": "Sales.VisitLine",
+      "principals": {
+        "owner": {
+          "tokenEnv": "EOLENT_TOKEN_LN_OWNER"
+        },
+        "other": {
+          "tokenEnv": "EOLENT_TOKEN_LN_OTHER"
+        },
+        "auditor": {
+          "tokenEnv": "EOLENT_TOKEN_LN_AUDITOR"
+        }
+      }
+    }
+  },
+  "deployment": {
+    "tenancy": "multi",
+    "capabilities": [
+      "audit",
+      "lines"
+    ]
+  }
+}
