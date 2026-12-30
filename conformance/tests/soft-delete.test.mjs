@@ -71,16 +71,20 @@ const listFiles = (recordPath, principal = "admin") => request(cfg, { path: `${r
 
 describe("soft delete", { skip: needs(cfg, "cap:softDelete") }, () => {
   test("a deleted record is not listed, counted or found by search", async () => {
-    const r = await create();
-    const keep = await create();
-    const before = await request(cfg, { path: `${base}?includeTotal=true&limit=1`, principal: "tenantA" });
+    // Other test files write records of the same collection at the same time, so the counts are of this test's own
+    // records: the two share a text that q finds and nothing else does.
+    const own = fresh().slice(0, -1);
+    const r = await create("admin", `${own}a`);
+    const keep = await create("admin", `${own}b`);
+    const counted = () => request(cfg, { path: `${base}?q=${own}&includeTotal=true&limit=1`, principal: "tenantA" });
+    const before = await counted();
     assert.equal(before.status, 200);
+    assert.equal(before.json.totalCount, 2, "totalCount of the two records of this test");
     await deleted(r);
     try {
       assert.ok(!(await live()).items.some((x) => x.id === r.id), "the list still has the deleted record");
       assert.ok((await live()).items.some((x) => x.id === keep.id), "the list lost a record that was not deleted");
-      const after = await request(cfg, { path: `${base}?includeTotal=true&limit=1`, principal: "tenantA" });
-      assert.equal(after.json.totalCount, before.json.totalCount - 1, "totalCount still counts the deleted record");
+      assert.equal((await counted()).json.totalCount, 1, "totalCount still counts the deleted record");
       const found = await live("admin", `q=${encodeURIComponent(r.value)}`);
       assert.equal(found.items.length, 0, "a search finds the deleted record");
       assert.equal((await live("admin", `q=${encodeURIComponent(keep.value)}`)).items.length, 1, "a search does not find a record that is not deleted");

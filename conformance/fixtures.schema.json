@@ -387,6 +387,7 @@
         "lockedRecord": { "type": "object", "description": "Properties that, over record, make a record that a rule of the module refuses to change and to delete." },
         "lockedCode": { "type": "string", "description": "The code of that rule." },
         "unlistedProperty": { "type": "string", "description": "A property of the entity that change-many does not list, such as a unique one." },
+        "serverProperties": { "type": "array", "items": { "type": "string" }, "description": "Properties that the server sets when it writes a record, besides version and updatedAt, such as a revision or who changed it. The suite does not expect them to stay as they were." },
         "limit": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "The deployment's limit of records in one request; 200 when absent." },
         "principals": {
           "type": "object",
