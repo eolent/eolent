@@ -5,7 +5,7 @@
 import { test, describe, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { loadConfig, multiOnly } from "../lib/config.mjs";
+import { loadConfig, multiOnly, accessPath } from "../lib/config.mjs";
 import { request, listAll } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 import { fill, newMarker, referencedId, createInBoundTenant } from "../lib/imported.mjs";
@@ -52,6 +52,15 @@ describe("bound tenant", { skip: (!mod && "the fixtures have no importedModule")
     }
     const rowAfter = await request(cfg, { path: `${mod.collectionPath}/${created.id}`, principal: "tenantA" });
     assert.deepEqual(rowAfter.json, rowBefore.json, "tenant B's update changed the row");
+  });
+
+  test("another tenant's access does not list the permission of a create it would be refused", { skip: !mod?.createPermission && "the fixtures have no importedModule.createPermission" }, async () => {
+    const bound = await request(cfg, { path: accessPath, principal: "tenantA" });
+    assert.equal(bound.status, 200);
+    assert.ok(bound.json.permissions.includes(mod.createPermission), "the bound tenant's access lists the create permission");
+    const other = await request(cfg, { path: accessPath, principal: "tenantB" });
+    assert.equal(other.status, 200);
+    assert.ok(!other.json.permissions.includes(mod.createPermission), "another tenant's access must not list it");
   });
 
   test("another tenant's create is refused with 403 Forbidden and writes no row", async () => {
