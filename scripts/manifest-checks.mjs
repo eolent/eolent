@@ -97,16 +97,17 @@ export function checkManifest(m) {
     if (e.history !== true) continue;
     if (e.auditing === false) out.push(`entity "${e.name}" has history but is not audited`);
     if (e.tenancy === "none") out.push(`entity "${e.name}" has history but is not tenant data`);
-    const declared = (m.permissions ?? []).some((p) => p.name.startsWith(prefix) && p.name.endsWith(".ReadHistory") && (p.scope ?? "tenant") === "tenant");
-    if (!declared) out.push(`entity "${e.name}" has history but the module declares no tenant permission "${prefix}<Plural>.ReadHistory"`);
     const own = (m.operations ?? []).filter((o) => o.entity === e.name);
     const read = own.filter((o) => o.method === "GET" && /\{[^/]+\}\/history$/.test(o.path));
     if (own.length && read.length === 0) out.push(`entity "${e.name}" has history but no operation GET .../{id}/history`);
     // The manifest has no plural of an entity: the collection in the path is it, in kebab case (spec/api-conventions.md section 2).
-    for (const o of read) {
-      const plural = o.path.split("/").at(-3).replaceAll("-", "");
-      if (o.permission?.toLowerCase() !== `${prefix}${plural}.ReadHistory`.toLowerCase()) out.push(`operation "${o.operationId}" reads a history and needs the entity's ReadHistory permission`);
-    }
+    const plurals = read.map((o) => o.path.split("/").at(-3).replaceAll("-", ""));
+    const isOwn = (name, plural) => name?.toLowerCase() === `${prefix}${plural}.ReadHistory`.toLowerCase();
+    const declared = (m.permissions ?? []).some(
+      (p) => (p.scope ?? "tenant") === "tenant" && (plurals.length ? plurals.some((plural) => isOwn(p.name, plural)) : p.name.startsWith(prefix) && p.name.endsWith(".ReadHistory")),
+    );
+    if (!declared) out.push(`entity "${e.name}" has history but the module declares no tenant permission "${prefix}<Plural>.ReadHistory"`);
+    for (const [i, o] of read.entries()) if (!isOwn(o.permission, plurals[i])) out.push(`operation "${o.operationId}" reads a history and needs the entity's ReadHistory permission`);
   }
 
   for (const p of m.permissions ?? []) {
