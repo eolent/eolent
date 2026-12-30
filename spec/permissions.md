@@ -139,6 +139,7 @@ The conformance suite checks, against a running backend, that:
 - a request that fails authentication returns `401` before any permission or feature check, and a caller without the permission gets `403 Eolent.Forbidden` rather than `Eolent.FeatureDisabled` when both would fail
 - an operation with `x-eolent-feature` returns `403 Eolent.FeatureDisabled` when the tenant's feature is `false`, and succeeds when it is `true`
 - every `x-eolent-feature` value names a `boolean` feature declared by the module named by the operation's tag, and appears only on `tenantScoped` operations
+- `GET /api/v1/me/access` leaves out a permission that passes no check in the current tenant: outside a module's bound tenant, the permission of a create of a `boundTenant` entity ([tenancy contract](tenancy.md) section 4)
 - `GET /api/v1/me/access` returns the caller's own tenant (and its name, when the implementation knows one), an expanded and sorted `permissions` list, and `features` for every installed module, with `Cache-Control: private, no-store`
 - every permission in `permissions` is declared in some installed module's manifest, and the `parent` chains in the manifests have no cycles
 - an agent acting for a user cannot pass a check the user could not pass

@@ -79,7 +79,8 @@ Events and audit entries carry the `tenantId` of the tenant they concern, as def
 - uniqueness rules of the entity hold within the bound tenant, the only tenant that has rows
 - access with no tenant context is an error, never a query
 - an imported entity that is kept in several tables ([ADR 0018](../docs/adr/0018-imported-entities.md), decision 13) is one record for these rules: none of its tables has a tenant column, and every table of the record is read and written only in the bound tenant
-- a module with no configured bound tenant uses the built-in tenant in a `single` deployment; in a `multi` deployment the bound tenant MUST be configured. A deployment whose bound tenant cannot be determined MUST NOT start, and MUST NOT report itself ready while the bound tenant does not exist
+- a module with no configured bound tenant uses the built-in tenant in a `single` deployment; in a `multi` deployment the bound tenant MUST be configured. The setting is the bound tenant of one module, by the module's manifest name: `Eolent:BoundTenants:<module>` in .NET and `eolent.bound-tenants.<module>` in Kotlin, its value the tenant's id. A deployment whose bound tenant cannot be determined MUST NOT start, and MUST NOT report itself ready while the bound tenant does not exist
+- in any other tenant the access endpoint leaves out the permissions that pass no check there ([permission contract](permissions.md) section 4)
 - events and audit entries about it carry the bound tenant
 - a host principal acts within the bound tenant only as within any tenant, through the tenant-switching permission (section 2, step 2); `none` operations never read or write bound-tenant data (section 3)
 
