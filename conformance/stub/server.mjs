@@ -517,7 +517,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
 
       if (access) {
         const tenancy = single !== (fault === "wrongTenancyMode") ? "single" : "multi";
-        return json(200, { tenantId: tenant, tenancy, permissions: [...new Set(principal.permissions)].sort(), features: {} }, {
+        return json(200, { tenantId: tenant, tenancy, permissions: shop.accessible([...new Set(principal.permissions)].sort(), tenant), features: {} }, {
           "cache-control": fault === "accessCacheable" ? "public, max-age=60" : "private, no-store"
         });
       }

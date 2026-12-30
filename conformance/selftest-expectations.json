@@ -195,6 +195,9 @@
     "boundCreateAllowed": [
       "another tenant's create is refused with 403 Forbidden and writes no row"
     ],
+    "boundAccessListsCreate": [
+      "another tenant's access does not list the permission of a create it would be refused"
+    ],
     "boundReferenceAccepted": [
       "a reference to a bound-tenant row from another tenant's data is an UnknownValue"
     ],
