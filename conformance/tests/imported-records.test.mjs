@@ -135,7 +135,9 @@ describe("records over several tables", { skip }, () => {
     // The API accepts the body and a rule of the existing database refuses it (spec/error-format.md section 4b).
     assertProblem(res, { status: 409, code: "Eolent.RefusedByDatabase" });
     // Neither the value nor a name of the database's: the sample shop's tables are all in the schema shop.
-    for (const text of [String(body[rec.entity.chosenProperty]), rec.entity.tableKey, "shop.", "party_"]) {
+    // A value as short as "C" is in any text by chance, so it proves nothing.
+    const value = String(body[rec.entity.chosenProperty]);
+    for (const text of [...(value.length > 3 ? [value] : []), rec.entity.tableKey, "shop.", "party_"]) {
       assert.ok(!res.text.includes(text), `the answer gives away "${text}": ${res.text.slice(0, 300)}`);
     }
     for (const p of [root, path]) assert.ok(!(await names(p)).includes(body[rec.entity.nameProperty]), `${p} has a row of the failed create`);

@@ -96,7 +96,7 @@ Each item is an object:
 | `parameter` | string | no | The name of the offending query parameter or header |
 | `detail` | string | no | Localized explanation of this violation |
 
-An item has exactly one of `pointer` and `parameter` when the violation concerns a single input, and neither when it concerns the request as a whole. The following platform codes are defined for items: `Eolent.Validation.Required`, `Eolent.Validation.Invalid` (wrong type or format), `Eolent.Validation.OutOfRange`, `Eolent.Validation.TooLong`, `Eolent.Validation.TooShort`, `Eolent.Validation.UnknownValue` (including unsupported filter and sort properties), `Eolent.Validation.Duplicate` and `Eolent.Validation.Ambiguous` (the rows of an [import](import.md)) and `Eolent.Validation.Malformed` (the body is not parseable).
+An item has exactly one of `pointer` and `parameter` when the violation concerns a single input, and neither when it concerns the request as a whole. The following platform codes are defined for items: `Eolent.Validation.Required`, `Eolent.Validation.Invalid` (wrong type or format), `Eolent.Validation.OutOfRange`, `Eolent.Validation.TooLong`, `Eolent.Validation.TooShort`, `Eolent.Validation.UnknownValue` (including unsupported filter and sort properties), `Eolent.Validation.Duplicate` and `Eolent.Validation.Ambiguous` (the rows of an [import](import.md); `Duplicate` also for an `id` that two [lines](lines.md) of one request have) and `Eolent.Validation.Malformed` (the body is not parseable).
 
 Example:
 
@@ -116,9 +116,9 @@ Example:
 
 ## 4a. A unique value that is taken
 
-A unique rule of the data can refuse a save: a create, a change, or another operation that writes. Where the module has an answer of its own for the rule, such as the code of a duplicate key, that answer stays. Where it has none, for example for a unique index that somebody added by hand, the answer MUST be `409` with the code `Eolent.Duplicate`, and never `500`. It is the same whether the clash was found before the save or by the database, as when two requests arrive together.
+A unique rule of the data can refuse a save: a create, a change, or another operation that writes. Where the module has an answer of its own for the rule, such as the code of a duplicate key, that answer stays. Where it has none, for example for a unique index that somebody added by hand, the answer MUST be `409` with the code `Eolent.Duplicate` and not `500`, with the one exception below: a rule of tenant data known to leave the tenant out. It is the same whether the clash was found before the save or by the database, as when two requests arrive together.
 
-The problem MAY carry the extension property `properties`: an array of the names, as the API writes them (`camelCase`), of the properties of the rule, without the tenant. An implementation includes it only when it knows the properties of the rule and each of them is a property of the resource's representation; the `detail` then names them. Without it the problem has no `detail`. The answer MUST NOT contain a value, the name of an index, a constraint, a table or a column, or anything of the record that holds the value, its id included.
+The problem MAY carry the extension property `properties`: an array of the names, as the API writes them (`camelCase`), of the properties of the rule, without the tenant. An implementation includes it only when it knows the properties of the rule and each of them is a property of the resource's representation; the `detail` then names them. Without it the problem has no `detail`. The answer MUST NOT contain a value, the name of an index, a constraint, a table or a column (the name of an API property is not one, even where the column is called the same), or anything of the record that holds the value, its id included.
 
 ```json
 {
@@ -134,7 +134,7 @@ The problem MAY carry the extension property `properties`: an array of the names
 
 **What the answer gives away.** It says that what the caller sent for those properties is taken by some record, which may be one the caller cannot see: a record of another person or department ([record access](record-access.md)) or a deleted one ([soft delete](soft-delete.md)). That is what a module's own duplicate answer already says (record access R4, soft delete section 6). The names of the properties are public in the description and the values are the caller's own, so an entity with own records needs no other answer.
 
-**Another tenant.** A unique rule of tenant data MUST include the tenant, so that the answer never speaks of another tenant's record (section 6). Where an implementation knows that the rule which refused a save of tenant data does not include the tenant, it is a fault of the module: it MUST NOT answer `Eolent.Duplicate`, and answers as for any other unhandled failure. An implementation may not know the columns of a rule that exists only in the database, such as an index written into a migration, if it keeps no model of it and does not read the database's catalogue; where it does not know the rule, it answers `Eolent.Duplicate` without `properties`, and whoever writes such a rule includes the tenant in it.
+**Another tenant.** A unique rule of tenant data MUST include the tenant, so that the answer never speaks of another tenant's record (section 6). Where an implementation knows that the rule which refused a save of tenant data does not include the tenant, it is a fault of the module: it MUST NOT answer `Eolent.Duplicate`, and answers as for any other unhandled failure (`500`). An implementation may not know the columns of a rule that exists only in the database, such as an index written into a migration, if it keeps no model of it and does not read the database's catalogue; where it does not know the rule, it answers `Eolent.Duplicate` without `properties`, and whoever writes such a rule includes the tenant in it.
 
 **The logs.** The database's message of a refused save holds the values that were sent. An implementation SHOULD NOT write them to a log because a caller sent a value that is taken: a library of the database layer that logs that message by itself is best turned off.
 
@@ -162,7 +162,7 @@ The errors that are such a refusal, by database:
 
 | Database | Errors |
 |---|---|
-| PostgreSQL | SQLSTATE class `23` (integrity constraint violation) and `P0001` (`raise_exception`) |
+| PostgreSQL | SQLSTATE class `23` (integrity constraint violation) except `23505` (a taken unique value, section 4a), and `P0001` (`raise_exception`) |
 | SQL Server | `547` (a check or a foreign key), `515` (a required column), `3609` (a trigger ended the transaction without an error of its own) and every error numbered `50000` or higher (`THROW`, `RAISERROR`) |
 | MySQL | `3819` (a check), `1048` and `1364` (a required column), `1451` and `1452` (a foreign key) and `1644` or SQLSTATE `45000` (`SIGNAL`) |
 

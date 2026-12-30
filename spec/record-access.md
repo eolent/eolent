@@ -39,6 +39,8 @@ The rule is a second condition next to the tenant condition, applied **in the da
 - rule `person`: the record's owner is the caller;
 - rule `department`: the record's department is one the caller belongs to (section 5).
 
+The [lines](lines.md) of a record are visible when the record is: they declare no rule of their own, and their list is filtered by the visibility of their records.
+
 A record that is not visible **does not exist for the caller**:
 
 - **R1.** A request that names it by id (read, change, delete, a nested operation such as the [files](files.md) of a record) is `404 Eolent.NotFound`, the same answer as for an id that does not exist. The answer MUST NOT depend on whether the record exists.
@@ -92,7 +94,7 @@ An implementation MUST apply the rule to these without a rule of their own, and 
 2. The files of a record ([files contract](files.md), F1: the record is found by the rules of the record's own _Get_). A record the caller cannot see has no readable files.
 3. The Excel export of a list, which runs the list's own operation.
 4. Lookups and searches of other modules and the search of the "Go to" palette: they return only visible records, and a reference follows R3.
-5. **The audit log.** An audit entry about a record of an owned entity is shown only to a reader who holds, besides `Audit.AuditLogs.Read`, that entity's `readAll`. An entry whose resource is a record of an owned entity is **omitted** from a list and `404` by id for a reader who lacks it; a count or total of the log does not include it. Entries about other resources are not affected.
+5. **The audit log.** An audit entry about a record of an owned entity is shown only to a reader who holds, besides `Audit.AuditLogs.Read`, that entity's `readAll`. An entry whose resource is a record of an owned entity is **omitted** from a list and `404` by id for a reader who lacks it; a count or total of the log does not include it. Entries about other resources are not affected. An entry of a [line](lines.md) follows the entity of its `parent`: it is shown only to a reader who holds that entity's `readAll`.
 6. Events and outgoing webhooks carry the record as the system saw it and are not narrowed by the rule: whoever may subscribe to an event (the permission of the subscription, spec/events.md) is trusted with the data of every record of that entity, as a holder of `readAll` is. An operator therefore grants the subscription permission as it grants `readAll`. ADR 0034 decision 9 records this.
 
 ## 9. Conformance
