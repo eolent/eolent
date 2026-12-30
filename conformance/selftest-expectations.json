@@ -232,6 +232,8 @@
     ],
     "recordRootVersionOnly": ["a change by SQL to any table of the record refuses a stale edit with 412"],
     "recordPartialWrite": ["nothing is written when one insert fails"],
+    "recordRefusalCrashes": ["nothing is written when one insert fails"],
+    "recordRefusalLeaks": ["nothing is written when one insert fails"],
     "recordShowsWithoutPart": ["a root row without the entity's part is not shown", "two entities on one root share the identifier and the root's values"],
     "recordReadOnlyWritable": ["a read-only entity refuses writes with 405, and delete is off"],
     "recordIdWritten": ["no request changes the identifier of a record"],

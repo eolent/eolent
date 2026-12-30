@@ -5,7 +5,7 @@
 // Faults (selected with --fault, like the faults of server.mjs):
 //   recordRootVersionOnly, recordPartialWrite, recordShowsWithoutPart, recordReadOnlyWritable, recordIdWritten,
 //   recordKindChangeAccepted, recordUnknownKindAccepted, recordMissingPartIgnored, recordAuditPerTable,
-//   recordNotMarked
+//   recordNotMarked, recordRefusalCrashes, recordRefusalLeaks
 
 import { randomUUID } from "node:crypto";
 
@@ -191,9 +191,12 @@ export function createRecords({ fault, boundTenant, record }) {
 
       // The shop's check constraint on the company part: the database refuses the last insert.
       const refused = chosen === "companies" && String(body.registrationNo).startsWith("VOID-");
-      if (refused && fault !== "recordPartialWrite") return problem(500, "Eolent.Internal", "Something went wrong");
+      const refusal = () => fault === "recordRefusalCrashes"
+        ? problem(500, "Eolent.Internal", "Something went wrong")
+        : problem(409, "Eolent.RefusedByDatabase", fault === "recordRefusalLeaks" ? `shop.party_companies refused ${body.registrationNo}` : "The existing database refused the record; nothing was written");
+      if (refused && fault !== "recordPartialWrite") return refusal();
       const key = addParty(String(body.name), kind);
-      if (refused) return problem(500, "Eolent.Internal", "Something went wrong");
+      if (refused) return refusal();
       if (fault === "recordIdWritten" && body.id) db.parties.get(key).id = String(body.id);
       for (const table of [part, chosen]) {
         if (table) insert(table, key, Object.fromEntries(PROPERTIES[table].filter((p) => body[p] !== undefined).map((p) => [p, body[p]])));
