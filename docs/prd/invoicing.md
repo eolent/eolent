@@ -39,7 +39,7 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 
 - **S1.** The tenant administrator registers a seller by choosing a Parties company. A seller has a default currency, an accounting currency, a default payment term in days, a default print language and a default payment method (`bankTransfer` unless changed), and can be deactivated. A seller that is deactivated or has no active number series cannot be chosen for a new invoice. The same holds for a seller whose company in Parties is deactivated or erased: no invoice is created, duplicated or confirmed for it. A credit note is the exception to the refusals of this requirement (CN4).
 - **S2.** A seller has any number of **bank accounts** (name, IBAN, SWIFT, account number); at most one is the default. An invoice names one of its seller's bank accounts or none.
-- **S3.** **A change that takes two writes happens whole or not at all** (**planned** in .NET): replacing the active number series (the old one retired and the new one added), adding or choosing a default bank account, and removing the default one are each one transaction. .NET commits in two steps today, so a failure between them leaves a seller with no active series or no default account; Kotlin is right.
+- **S3.** **A change that takes two writes happens whole or not at all**: replacing the active number series (the old one retired and the new one added), adding or choosing a default bank account, and removing the default one are each one transaction, so a failure between them cannot leave a seller without an active series or without a default account.
 - **N1.** A seller has at most one active series per document type (invoice, credit note), and never two series with the same format, whatever their types (the numbers of a format belong to one series). A series has a **format** and a **first counter**. The format must contain exactly one `{counter:0000}` (the zeros give the padding: four zeros pad to four digits) and may contain `{yyyy}` (the year of the issue date) and fixed text. With `{yyyy}` the counter restarts at the first counter every year.
 - **N2.** The document number is taken when an invoice is confirmed, **inside the transaction that confirms it**: either the invoice is confirmed and the number is used, or neither happens. A failed confirmation leaves no gap. Two confirmations at once get different numbers. The counter is a row that the platform's sequence service updates inside that transaction (not a database sequence object, which would not roll back), so a rollback gives the number back. The order inside the transaction is fixed: the reads and checks, the number from the series, the invoice and its event data written, then the commit; the event of K2 is built after the number is taken (the platform guarantees that order).
 - **N3.** A document number is unique per seller. Two invoices of one seller never share one, whatever created them. This holds across document types: a credit note never has the number of an invoice of the same seller.
@@ -55,6 +55,11 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 - **P2.** A **price list** has a name, belongs to one customer group, and has an optional valid-from and valid-to date (an open end is open); valid-from is not after valid-to. A price list with prices cannot be deleted.
 - **P3.** A **product price** is the price of **one unit** of a product in a price list, not negative, in one currency or in any currency (an empty currency means any). There is at most one price per product, price list and currency.
 - **P4.** **Price resolution.** When an invoice's customer has a group, and a price list of that group is valid on the invoice's tax point date (the issue date when there is none), and has a price for the product, the line's unit price is that price and **the client cannot override it**. Several qualifying prices: a price whose currency equals the invoice currency wins over a price for any currency; then the price list with the latest valid-from; then the price that was created last (by creation time, then by id). Without such a price, or without a customer group, the unit price is typed. The price is resolved again for every line with an active product when the customer, the currency or the tax point date of a draft changes, and when an invoice is duplicated. When no price applies any more, a line keeps its unit price as a typed one, with one exception: a change of the **currency** is refused while a line has a price from a price list that has no price in the new currency, because the number would keep its value and change its meaning. Confirming a draft is refused while a line has an active product, a price applies to it now and the line has another one; where no price applies, the typed price stands. Nobody issues an amount they have not seen; saving the line again takes the price that applies.
+- **IM1.** **Products and prices are imported from rows** (**planned** in Kotlin), by the [import contract](../../spec/import.md): a check that writes nothing, then all rows or none. A row is made by the same use case as a create, so every rule of a create holds for it, and between the rows of one request. It needs `Invoicing.Products.Import` or `Invoicing.ProductPrices.Import` **and** `Invoicing.Catalog.Manage`. Invoices, credit notes, tax rates, units, customer groups and price lists are not imported.
+  - **Already there.** A product is recognised by its **SKU**, a price by its **price list, product and currency** together (an empty currency, "any", is a currency of its own). A row whose record exists is skipped and changes nothing, also a price with another amount.
+  - **Rows without a key.** A product without an SKU has no key: nothing is skipped, and each import of the row creates a product. A price always has its key, because a row without a price list or a product is an error.
+  - **Linked records** are named: the unit by its name (`unit`), the price list by its name (`priceList`), the product by its SKU (`product`). They exist before the import; nothing is created to make a name match, so a product without an SKU cannot be named. Naming them needs `Invoicing.Catalog.Read` **as well**: `Manage` does not include it, and without it every name is unknown. Every product has a unit, and every price a price list and a product, so both imports need it.
+  - **What a file cannot say:** that a record is deactivated, and anything of a record that a create does not take. Rows do not change records.
 - **P5.** A query tells a client which price would apply to a product on an invoice, and from which price list, so that a screen can show it before the line is saved.
 
 ### Invoices
@@ -175,7 +180,7 @@ Left out: a refusal or an approval when the limit is exceeded, conversion betwee
 - **X1.** Every change of a draft, every confirmation and every change of a catalog record requires the version the user last saw; a stale change is refused (`412`/`428`, as the API conventions define).
 - **X2.** Creating a draft, a line, a seller or any catalog record, and confirming, can be repeated safely with an idempotency key. A repeated confirmation never takes a second number.
 - **X3.** A user sees and changes only what their permissions allow, in their tenant (the platform's tenant isolation applies to every table). There is **no row-level restriction per seller** in v1: a user who may read invoices reads the invoices of every seller of the tenant.
-- **X4.** Two requests that race past a uniqueness check are answered with the validation error of the check, or with `409 Invoicing.Request.Conflict`, never with an unexpected error (**planned** in .NET; Kotlin does this).
+- **X4.** Two requests that race past a uniqueness check are answered with the validation error of the check, or with `409 Invoicing.Request.Conflict`, never with an unexpected error.
 
 ### Contract offered to other modules (ADR 0009)
 
@@ -214,6 +219,7 @@ All permissions follow the [permission contract](../../spec/permissions.md). Dra
 | `Invoicing.CreditNotes.Confirm` | confirm a draft credit note: it takes a number and lowers what an invoice charges, so it is separate from confirming invoices |
 | `Invoicing.Sellers.Manage` | register and change sellers, their bank accounts and series |
 | `Invoicing.Catalog.Read` / `Manage` | read the catalog; change tax rates, units, products, groups, price lists, prices and customer settings |
+| `Invoicing.Products.Import`, `Invoicing.ProductPrices.Import` | import products and prices from rows, together with `Invoicing.Catalog.Manage`, and `Invoicing.Catalog.Read` to name linked records (IM1) |
 | `Invoicing.Migration.Resolve` (scope `host`) | the migration-only lookup |
 | `Invoicing.Invoices.Send`, `Invoicing.CreditNotes.Send` | send a confirmed document by e-mail (**planned**, PD3) |
 | `Invoicing.Invoices.ForgetRecipients` | remove the addresses from the trace of a send (**planned**, PD5) |
@@ -236,6 +242,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 - Proving or recording that a credit note reached the customer; offsetting a credit against another invoice; the time limit for corrections (nothing is refused by age).
 - Recording payments (the [payments](payments.md) module), payment matching, reminders, recurring invoices. Sending and the PDF are PD1 to PD5.
 - Exchange-rate tables: the conversion rate is typed on the invoice.
+- Import of anything but products and prices, and an import that updates records (IM1).
 - Price quantities and price tiers, and discounts other than DC1 to DC6; a line has a unit price or a typed total.
 - Row-level restriction per seller.
 - Fiscal receipts, e-invoicing formats (ISDOC, Peppol), advance payments.
@@ -243,7 +250,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 ## 9. Decisions of the design
 
 1. **One rounding rule.** Half away from zero everywhere, on decimals. The old system rounded line totals this way and VAT and totals to even; the difference appears only at an exact midpoint and is at most one smallest unit. Old invoices keep their stored figures (G3).
-2. **Money is decimal.** Amounts are decimals in the currency's decimals; quantities have four decimals; the conversion rate has up to six.
+2. **Money is decimal.** Amounts are decimals in the currency's decimals; quantities have four decimals; the conversion rate has up to six. A price, an amount or a total above 999 999 999 999.99 in either direction, a quantity above 9 999 999 999.9999 and a conversion rate with more than 12 digits before the point are refused as a validation error, also when only a multiplication or a sum makes a line total or a total at confirmation that large. The error is `Eolent.Validation.Invalid` at the field; for a line total at `/lineTotal`, and at `/lines` where a change of the header or the confirmation makes it too large.
 3. **Accounting totals add up.** The accounting grand total is the total of lines in the accounting currency plus the sum of the accounting VAT (the formula is in I3); the old system converted the grand total on its own and could differ by one smallest unit.
 4. **The document number is a series, a year and a counter**, not a bare integer. Old numbers are kept as text (N4).
 5. **Currencies are ISO codes**, not rows; the duplicate legacy currency disappears in the migration.
@@ -276,7 +283,7 @@ None blocks the design. The build records the questions it could not settle in t
 
 ## 11. Enforced by
 
-This section lists the checks that keep the code in line with this PRD. Reading both implementations on 2026-12-29 found two differences in behaviour, the subjects of S3 and X4; the payment method is on both prints. The checks of the rows marked **planned** are not running yet; the section is updated as each one is built. A requirement that is not listed has **no check yet**.
+This section lists the checks that keep the code in line with this PRD. Reading both implementations on 2026-12-29 found two differences in behaviour, the subjects of S3 and X4, which .NET has since closed; the payment method is on both prints. The checks of the rows marked **planned** are not running yet; the section is updated as each one is built. A requirement that is not listed has **no check yet**.
 
 | Requirement | Check |
 |---|---|
@@ -285,6 +292,7 @@ This section lists the checks that keep the code in line with this PRD. Reading 
 | N2, N4 | The platform's sequence service (gap-free inside the unit of work); a concurrency contract test on both databases |
 | I3, I7 and the rounding rule (design decision 1) | Domain tests with the worked examples of the old data dictionary, including the cases where the old rounding differed |
 | I5, I2 (line changes), I6 | Domain and acceptance tests; a conformance test for the conflict on a confirmed invoice |
+| IM1 | HTTP tests of the module on both databases: the check that writes nothing, all or nothing, the keys and a product without an SKU, linked records by name, both permissions. **Planned, not running** in Kotlin |
 | P4, P5 | Domain tests of the price resolution with every tie-break |
 | K2 (atomic with N2) | The platform's outbox with data built after numbering; a data contract test that a confirmed invoice and its event exist together, and that a failed confirmation leaves neither |
 | I12, I12a to I12e | HTTP tests: a draft, another tenant's invoice and an unknown invoice have no link (a); a link opens the page, expires one minute after creation (a fake clock), belongs to one invoice and tenant (b); a second request is `410` and so is an expired one, and of two requests at once exactly one gets the page (c); the response carries `Referrer-Policy`, `Cache-Control` and the Content-Security-Policy, and a test of the log capture finds no full URL in the log, in the audit entry, nor in the output of the `410` path (d, e); the response carries `base-uri`, `form-action` and `frame-ancestors` too (e). The operation joins the module manifest with the others (generated by the module's tests) |
@@ -298,5 +306,5 @@ This section lists the checks that keep the code in line with this PRD. Reading 
 | DC1 to DC6 | **Planned, not running**: domain tests with worked examples of the rounding, several rates, 0 and 100 percent, a credit in full and in three parts that nets to zero, existing invoices unchanged; the print |
 | IP1 to IP5 | **Planned, not running**: domain tests of the sum, the dates, the order of payments and credits and the amount due on each boundary day; HTTP tests of the refusals; the print |
 | CL1 to CL3 | **Planned, not running**: domain tests of the order of the terms and of the position (credited, unknown, other currency), HTTP tests of permissions |
-| S3, X4 | **Planned, not running** in .NET: a test that fails the second write and finds the seller unchanged, and a race test on both databases |
+| S3, X4 | In both implementations, on each of their databases: a test that fails the second write and finds the seller unchanged, and race tests |
 | C1, the job for e-mails kept before | **Planned, not running**: a test with a company erased before, the job, and a repeat |

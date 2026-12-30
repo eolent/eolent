@@ -16,7 +16,7 @@ The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-edi
 
 | Thing | Convention | Example |
 |---|---|---|
-| Path segments | plural nouns, lowercase, hyphen-separated | `/api/v1/users`, `/api/v1/audit-logs` |
+| Path segments | plural nouns, lowercase, hyphen-separated; a run of capitals in a name is one word, and a capital that starts a lower-case word begins the next (`VATRate` is `vat-rates`, its id `vatRateId`) | `/api/v1/users`, `/api/v1/audit-logs` |
 | Path parameters | `camelCase` | `/api/v1/users/{userId}` |
 | JSON properties and query parameters | `camelCase` | `createdAt`, `includeTotal` |
 | Enum values | `camelCase` strings | `"pendingApproval"` |
@@ -95,6 +95,8 @@ For a resource `users` in module `identity`:
 | Custom action on a collection | `POST /api/v1/products/actions/sync` (one literal path per action) | `200` or `202` | The same rules as a custom action on a row: its own `operationId` (`<module><Resource><Verb>`), `x-eolent-permission` and responses. It answers a record that the action declares, never the list. The path cannot clash with a row's (`/<plural>/{id}` has two segments after the version, a collection action three, a row action four); the literal segment `actions` is reserved, so no id and no nested resource is called `actions` (a collection action `/roles/actions/permissions` and a child collection `/roles/{roleId}/permissions` never meet: `actions` is never a `roleId`, and a literal segment wins over the `{id}` template). The tools write `200`; a `202` is written by hand. It belongs to a top-level entity: a child's collection (`/<parent>/{parentId}/<children>`) has none. One verb is a row action or a collection action of an entity, never both |
 
 Nested resources are used only when the child cannot exist without its parent: `/api/v1/roles/{roleId}/permissions`.
+
+**Lines** of a record are not a nested resource. A record with lines carries them in its own representation, its create and update save them, and it has the collection action `preview` for computed values ([lines contract](lines.md)).
 
 The one singleton resource is `me`, the current caller, with sub-resources such as `/api/v1/me/access`. Its `operationId` follows the same rule, for example `identityMeAccessGet`.
 

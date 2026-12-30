@@ -26,6 +26,7 @@ The specification is the language-neutral contract that every Eolent implementat
 | [import.md](import.md) | Import: many records of one entity from rows in one request, checked first without writing, all or nothing, with linked records named by their name |
 | [load.md](load.md) | Load: the data of an old application into a new one, with a mapping file ([schema](load-mapping.schema.json), [examples](load-examples/)), marks, repeated runs and a check against the old database |
 | [tooling/tools.v1.json](tooling/tools.v1.json) | The 18 tools of the development-time MCP server `eolent mcp`: names, input schemas and annotations that every stack's server must match (descriptions are per stack) ([tooling/README.md](tooling/README.md)) |
+| [lines.md](lines.md) | Lines of a record: saved with it in one request, one version, totals computed by the server with a preview, one audit entry per changed line |
 | [examples/](examples/) | Example manifests; each must validate against the schema |
 | [conformance/](conformance/README.md) | Layout and categories of the black-box conformance tests |
 
@@ -35,7 +36,7 @@ Every module ships a manifest that declares what it provides, so tools and agent
 
 - identity (`name`, `version`, `displayName`, `description`) and `dependencies`
 - `permissions`, `features` and `settings`
-- `entities`, with tenancy, soft-delete, auditing behaviour (`auditing`, `auditReads`) and `sensitiveProperties`
+- `entities`, with tenancy, soft-delete, auditing behaviour (`auditing`, `auditReads`), `sensitiveProperties` and, for the lines of a record, `linesOf`
 - `operations`: each API operation with the permission, feature and entity it uses. It is to be generated from the code by the build, not written by hand, and checked against the OpenAPI description once the consistency check lands (D11); until then it is not verified ([ADR 0007](../docs/adr/0007-manifest-0-2.md))
 - `agentTools`: the operations the module opts in to expose to AI agents, each with a risk class and an approval flag
 - `errors`: the error codes the module defines
@@ -114,3 +115,4 @@ The manifest carries a `manifestVersion`. While the specification is a draft (`0
 - **0.1** (API conventions, 2026-12-30, draft; the manifest stays at `0.2`) Search in lists: `q` is a condition like a filter, composes with `filter`, `sort`, `limit`, `cursor` and `includeTotal`, and no response leaves matches out without a `nextCursor` ([API conventions](api-conventions.md) section 5). A list that answers a search as one page with `nextCursor: null`, or refuses `q` together with a filter or a sort, does not conform. The API conventions category gains cases that run when the fixtures name `resource.search`, so a deployment that fails them today keeps passing the suite until it adds that section: add it with the change of the list, not before.
 - **v1** (tooling) The field `type` of `add_module` and `add_entity` also takes `text` (long text, with `length` up to 40,000, default 20,000), and a field takes the optional `group` (the title of a section of the form; an optional extension of `v1`). A stack offers them once its pin names this commit or a later one.
 - **v1** (tooling) A field of `add_module` and `add_entity` takes the optional `sortable` and `filterable` (an optional extension of `v1`): the list can be sorted or filtered by it, with an index. A stack offers them once its pin names this commit or a later one.
+- **0.1** (lines, manifest, audit, record access, import, 2026-12-30, draft; the manifest stays at `0.2`) Added the lines contract ([lines.md](lines.md), [ADR 0046](../docs/adr/0046-lines-of-a-record.md)): the optional entity property `linesOf`, the lines saved with their record by its create and update, the collection action `preview`, a list of lines as their only operation, and the optional property `parent` of an [audit entry](audit.md). A new conformance category *lines* (capability `lines`, fixtures section `lines`, stub `conformance/stub/lines.mjs`). No released manifest declares `linesOf`, so nothing existing changes.
