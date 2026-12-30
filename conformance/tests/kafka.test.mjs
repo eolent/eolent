@@ -41,6 +41,20 @@ async function settled(topic, extra) {
   await new Promise((r) => setTimeout(r, 300));
 }
 
+// The entries of the job that handles what was read, as the runs of tenant A's list (spec/jobs.md, section 9): one for
+// each accepted message, whatever its type's subscribers make of it. Only this file writes to the topics.
+async function handled() {
+  let count = 0;
+  let cursor = null;
+  do {
+    const res = await request(cfg, { path: `/api/v1/job-runs?filter[job]=Kafka.Messages.Handle&limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, principal: "tenantA" });
+    assert.equal(res.status, 200, `listing the runs: ${res.status} ${res.text.slice(0, 200)}`);
+    count += res.json.items.length;
+    cursor = res.json.nextCursor;
+  } while (cursor);
+  return count;
+}
+
 const create = (marker) =>
   request(cfg, { method: "POST", path: collectionPath, principal: "tenantA", body: { ...createBody, name: marker } });
 
@@ -124,5 +138,23 @@ describe("kafka in", { skip: needs(cfg, "cap:kafkaIn") }, () => {
     await settled(kafka.inTopic, { tenantid: a.id });
     assert.equal(await effects(type), 0, "a type the application publishes was accepted");
     assert.equal(await effects(source), 0, "a source of the application was accepted");
+  });
+
+  test("a message whose data is not an object is refused", { skip: needs(cfg, "cap:jobs") }, async () => {
+    const before = await handled();
+    for (const data of ["text", JSON.stringify({ marker: "as text" }), 5, true, [{ marker: "in a list" }]]) {
+      write(kafka.inTopic, message("unused", { tenantid: a.id, data }));
+    }
+    await settled(kafka.inTopic, { tenantid: a.id });
+    assert.equal((await handled()) - before, 1, "only the good message after them is to be handled");
+  });
+
+  test("a message without data is accepted", { skip: needs(cfg, "cap:jobs") }, async () => {
+    const before = await handled();
+    const { data, ...bare } = message("unused", { tenantid: a.id });
+    write(kafka.inTopic, bare);
+    write(kafka.inTopic, message("unused", { tenantid: a.id, data: null }));
+    await settled(kafka.inTopic, { tenantid: a.id });
+    assert.equal((await handled()) - before, 3, "the two without data and the good message after them are to be handled");
   });
 });

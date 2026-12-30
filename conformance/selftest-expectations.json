@@ -346,6 +346,12 @@
     "kafkaForgedAccepted": [
       "a message cannot pose as the application"
     ],
+    "kafkaOtherDataAccepted": [
+      "a message whose data is not an object is refused"
+    ],
+    "kafkaNoDataRefused": [
+      "a message without data is accepted"
+    ],
     "queueRefusedAdds": [
       "a change that is refused adds no entry"
     ],

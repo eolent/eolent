@@ -1,10 +1,11 @@
 // The kafka module of the stub (spec/kafka.md): topics kept in memory, one partition each. The self-test reads and
 // writes them with kafka-cli.mjs. Faults: kafkaNothingWritten, kafkaWrongKey, kafkaNoContentType, kafkaRefusedWritten,
-// kafkaRepeatTwice, kafkaNoTenantAccepted, kafkaOtherTenantAccepted, kafkaForgedAccepted
+// kafkaRepeatTwice, kafkaNoTenantAccepted, kafkaOtherTenantAccepted, kafkaForgedAccepted,
+// kafkaOtherDataAccepted, kafkaNoDataRefused
 
 export const KAFKA_TOPICS = { out: "eolent.out", trusted: "eolent.in", tenant: "eolent.in.a" };
 
-export function createKafka({ fault, tenantA, createWidget }) {
+export function createKafka({ fault, tenantA, createWidget, addEntry }) {
   const topics = new Map();
   const seen = new Set();
   const topic = (name) => topics.get(name) ?? topics.set(name, []).get(name);
@@ -20,13 +21,19 @@ export function createKafka({ fault, tenantA, createWidget }) {
       if (fault !== "kafkaNoTenantAccepted") return;
       tenant = tenantA;
     }
+    const { data } = event;
+    if (data === undefined || data === null) {
+      if (fault === "kafkaNoDataRefused") return;
+    } else if ((typeof data !== "object" || Array.isArray(data)) && fault !== "kafkaOtherDataAccepted") return;
     const forged = event.source.startsWith("urn:eolent:") || event.type === "widgets.widget.created";
     if (forged && fault !== "kafkaForgedAccepted") return;
-    if (!forged && event.type !== "conformance.kafka.received") return;
     const claim = `${name}|${tenant}|${event.source}|${event.id}`;
     if (seen.has(claim) && fault !== "kafkaRepeatTwice") return;
     seen.add(claim);
-    createWidget(tenant, event.data.marker);
+    // Every accepted message is an entry of Kafka.Messages.Handle; only the conformance type has a subscriber.
+    addEntry(tenant, event.id);
+    const marker = data?.marker;
+    if ((forged || event.type === "conformance.kafka.received") && marker !== undefined) createWidget(tenant, marker);
   }
 
   return {

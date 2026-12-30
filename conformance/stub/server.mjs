@@ -121,7 +121,7 @@ function resolveCulture(tag) {
 
 export function createStub({ fault, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [], localRoles = false, mailSmtp } = {}) {
   const widgets = []; // { id, tenantId, name, version }
-  const kafka = createKafka({ fault, tenantA: TENANT_A, createWidget: (tenantId, name) => widgets.push({ id: randomUUID(), tenantId, name, version: "1" }) });
+  const kafka = createKafka({ fault, tenantA: TENANT_A, createWidget: (tenantId, name) => widgets.push({ id: randomUUID(), tenantId, name, version: "1" }), addEntry: (tenantId, key) => jobs.handled(tenantId, "Kafka.Messages.Handle", key) });
   const audit = []; // entries
   const idempotency = new Map(); // key -> { hash, status, body }
   const issued = new Map(); // token with a groups claim -> its payload
