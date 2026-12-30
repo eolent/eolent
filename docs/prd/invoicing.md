@@ -58,7 +58,7 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 - **IM1.** **Products and prices are imported from rows** (**planned** in Kotlin), by the [import contract](../../spec/import.md): a check that writes nothing, then all rows or none. A row is made by the same use case as a create, so every rule of a create holds for it, and between the rows of one request. It needs `Invoicing.Products.Import` or `Invoicing.ProductPrices.Import` **and** `Invoicing.Catalog.Manage`. Invoices, credit notes, tax rates, units, customer groups and price lists are not imported.
   - **Already there.** A product is recognised by its **SKU**, a price by its **price list, product and currency** together (an empty currency, "any", is a currency of its own). A row whose record exists is skipped and changes nothing, also a price with another amount.
   - **Rows without a key.** A product without an SKU has no key: nothing is skipped, and each import of the row creates a product. A price always has its key, because a row without a price list or a product is an error.
-  - **Linked records** are named: the unit by its name (`unit`), the price list by its name (`priceList`), the product by its SKU (`product`). They exist before the import; nothing is created to make a name match, so a product without an SKU cannot be named. Naming them needs `Invoicing.Catalog.Read` **as well**: `Manage` does not include it, and without it every name is unknown. A price names a price list and a product, so an import of prices always needs it; an import of products does when a row names a unit.
+  - **Linked records** are named: the unit by its name (`unit`), the price list by its name (`priceList`), the product by its SKU (`product`). They exist before the import; nothing is created to make a name match, so a product without an SKU cannot be named. Naming them needs `Invoicing.Catalog.Read` **as well**: `Manage` does not include it, and without it every name is unknown. Every product has a unit, and every price a price list and a product, so both imports need it.
   - **What a file cannot say:** that a record is deactivated, and anything of a record that a create does not take. Rows do not change records.
 - **P5.** A query tells a client which price would apply to a product on an invoice, and from which price list, so that a screen can show it before the line is saved.
 
@@ -219,7 +219,7 @@ All permissions follow the [permission contract](../../spec/permissions.md). Dra
 | `Invoicing.CreditNotes.Confirm` | confirm a draft credit note: it takes a number and lowers what an invoice charges, so it is separate from confirming invoices |
 | `Invoicing.Sellers.Manage` | register and change sellers, their bank accounts and series |
 | `Invoicing.Catalog.Read` / `Manage` | read the catalog; change tax rates, units, products, groups, price lists, prices and customer settings |
-| `Invoicing.Products.Import`, `Invoicing.ProductPrices.Import` | import products and prices from rows, together with `Invoicing.Catalog.Manage` (IM1) |
+| `Invoicing.Products.Import`, `Invoicing.ProductPrices.Import` | import products and prices from rows, together with `Invoicing.Catalog.Manage`, and `Invoicing.Catalog.Read` to name linked records (IM1) |
 | `Invoicing.Migration.Resolve` (scope `host`) | the migration-only lookup |
 | `Invoicing.Invoices.Send`, `Invoicing.CreditNotes.Send` | send a confirmed document by e-mail (**planned**, PD3) |
 | `Invoicing.Invoices.ForgetRecipients` | remove the addresses from the trace of a send (**planned**, PD5) |
