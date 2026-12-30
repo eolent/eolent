@@ -258,7 +258,7 @@ describe("history", { skip: needs(cfg, "cap:history") }, () => {
       const made = await create({}, { kind, principal: "hs.owner" });
       await change(made, { [kind.textProperty]: fresh() }, { kind });
       const entries = await history(made.id, 2, { kind, principal: "hs.owner" });
-      assert.deepEqual(entries.map((e) => e.kind), ["update", "create"], "the change of another person is not in it");
+      assert.deepEqual(entries.map((e) => e.kind), ["update", "create"], "the change of another person is in it");
     });
 
     test("the history of another person's record is 404", async () => {

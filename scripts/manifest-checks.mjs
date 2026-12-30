@@ -102,7 +102,11 @@ export function checkManifest(m) {
     const own = (m.operations ?? []).filter((o) => o.entity === e.name);
     const read = own.filter((o) => o.method === "GET" && /\{[^/]+\}\/history$/.test(o.path));
     if (own.length && read.length === 0) out.push(`entity "${e.name}" has history but no operation GET .../{id}/history`);
-    for (const o of read) if (!o.permission?.endsWith(".ReadHistory")) out.push(`operation "${o.operationId}" reads a history and needs the entity's ReadHistory permission`);
+    // The manifest has no plural of an entity: the collection in the path is it, in kebab case (spec/api-conventions.md section 2).
+    for (const o of read) {
+      const plural = o.path.split("/").at(-3).replaceAll("-", "");
+      if (o.permission?.toLowerCase() !== `${prefix}${plural}.ReadHistory`.toLowerCase()) out.push(`operation "${o.operationId}" reads a history and needs the entity's ReadHistory permission`);
+    }
   }
 
   for (const p of m.permissions ?? []) {

@@ -66,7 +66,7 @@ A value the audit log recorded as `redacted` stays so: `path` and `redacted`, no
 Names are **looked up when the history is read** and are not written into the log, which cannot be erased. A name is given only when the caller may see it; without it the entry has the id alone, and an interface says "a user" or "a record" with the id.
 
 - **People** (`actor.name`, `onBehalfOf.name`, and the names of an owner in `changes`): a caller who holds `Identity.People.Read` or `Identity.Users.Read` gets the display name the person has now, also of a person who is disabled. A display name that contains `@` is an address and is not given. A person who is gone has no name. A `name` that an entry of the log carries MUST NOT be used.
-- **Linked records** (`oldName`, `newName` of a change of a reference property): the name the linked record has now, only when the caller could read that record: its permission, the tenant and record access. The name of a soft-deleted record is given only to a caller who may restore it.
+- **Linked records** (`oldName`, `newName` of a change of a reference property): the name the linked record has now, only when the caller could read that record: its permission, the tenant and record access. The name of a soft-deleted record is given only to a caller who, besides that, may restore it.
 
 ## 4. What it does not promise
 
