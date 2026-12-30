@@ -193,3 +193,24 @@ test("an entity with history is audited tenant data with its ReadHistory permiss
   assert.match(said((m) => (m.operations[2].permission = "BillingCore.Invoices.Read")), /needs the entity's ReadHistory permission/);
   assert.match(said((m) => m.entities.push({ name: "InvoiceLine", linesOf: "BillingCore.Invoice", history: true })), /cannot declare history/);
 });
+
+test("an entity with bulk has the permissions for many and its actions use them", () => {
+  const op = (operationId, method, path, permission) => ({ operationId, method, path, permission, entity: "Invoice" });
+  const bulk = (m) => {
+    m.permissions.push({ name: "BillingCore.Invoices.DeleteMany" }, { name: "BillingCore.Invoices.ChangeMany" });
+    m.entities[0].bulk = true;
+    m.operations.push(
+      op("billingCoreInvoicesUpdate", "PATCH", "/api/v1/invoices/{invoiceId}", "BillingCore.Invoices"),
+      op("billingCoreInvoicesDeleteMany", "POST", "/api/v1/invoices/actions/delete-many", "BillingCore.Invoices.DeleteMany"),
+      op("billingCoreInvoicesChangeMany", "POST", "/api/v1/invoices/actions/change-many", "BillingCore.Invoices.ChangeMany")
+    );
+  };
+  const said = (mutate) => problems((m) => { bulk(m); mutate(m); }).join("\n");
+  assert.deepEqual(problems(bulk), []);
+  assert.match(said((m) => (m.permissions[2].scope = "host")), /no tenant permission "BillingCore.<Plural>.DeleteMany"/);
+  assert.match(said((m) => m.permissions.pop()), /no tenant permission "BillingCore.<Plural>.ChangeMany"/);
+  assert.match(said((m) => (m.operations[3].permission = "BillingCore.Invoices")), /needs the entity's DeleteMany permission/);
+  assert.match(said((m) => m.operations.push(op("billingCoreInvoicesRestoreMany", "POST", "/api/v1/invoices/actions/restore-many", "BillingCore.Invoices.DeleteMany"))), /only an entity with soft delete restores/);
+  assert.match(said((m) => m.agentTools.push({ operation: "billingCoreInvoicesDeleteMany", risk: "medium", requiresApproval: true })), /must have risk "high"/);
+  assert.match(said((m) => m.entities.push({ name: "InvoiceLine", linesOf: "BillingCore.Invoice", bulk: true })), /cannot declare bulk/);
+});
