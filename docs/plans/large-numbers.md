@@ -1,6 +1,6 @@
 # Whole numbers of 64 bits in the API
 
-Status: proposal, not decided. Raised by the key that people use as a number ([ADR 0018](../adr/0018-imported-entities.md), decision 21).
+Status: decided 2026-12-30, the recommendation below as it stands. The rule is in the [API conventions](../../spec/api-conventions.md) (section 4) and in decision 21. Raised by the key that people use as a number ([ADR 0018](../adr/0018-imported-entities.md), decision 21).
 
 ## The problem
 
@@ -8,7 +8,7 @@ A browser reads a JSON number as a floating point number. A whole number beyond 
 
 ## Where we stand
 
-The [API conventions](../../spec/api-conventions.md) have no rule about large numbers. Today:
+Before this decision the [API conventions](../../spec/api-conventions.md) had no rule about large numbers, and:
 
 - Both backends answer a 64-bit property as a JSON number, described as an integer of format `int64`.
 - Both backends also read such a property from a JSON string of digits.
@@ -16,13 +16,13 @@ The [API conventions](../../spec/api-conventions.md) have no rule about large nu
 
 Decision 21 gives the number property "the type of the key", so for a 64-bit key it inherits the problem.
 
-## Recommendation
+## Decision
 
-Decide the new property now, while no client reads it.
+Decided for the new property now, while no client reads it.
 
 1. **The number of a 64-bit key is a string** in every answer and in events and audit entries: `{ "type": "string", "pattern": "^-?[0-9]+$" }`, the decimal digits without a sign for zero or positive values and without leading zeros. It is read-only, so no client computes with it or sends it in a body. The server still compares and orders it as a number: `sort` is numeric and `filter[number]` takes the digits.
 2. **The number of a key of 32 bits or less stays a JSON integer.**
-3. Decision 21 then reads "of the type of the key; a 64-bit key is given as a string of its digits".
+3. Decision 21 reads "of the type of the key; a 64-bit key is given as a string of its digits".
 
 The type depends on the column, not on the values it holds today, so an answer never changes its type when the numbers grow.
 
