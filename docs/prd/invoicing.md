@@ -200,6 +200,7 @@ Left out: a refusal or an approval when the limit is exceeded, conversion betwee
 - **G6.** **Sellers, tax rates, invoices and credit notes are loaded** (**planned** in Kotlin) by the [load contract](../../spec/load.md). Old figures are stored as they are and never recalculated. A row is rejected when the database or a reference cannot take it (a number that already exists, a missing customer or invoice); totals that differ from the lines, or credit notes above their invoice, are loaded and marked. A loaded credit note shows the parties of its invoice.
 - **G7.** Each loaded document raises the series of its seller above its number, so the next number a person gets is free also when a load stops half way. A series is never lowered.
 - **G8.** The check of a load compares, by seller, year and currency, the totals of the old invoices and credit notes with the loaded ones.
+- **G9.** A loaded invoice gets a payment state only from payments ([Payments](payments.md), G4). Where the old system says nothing about them, the state is absent (unknown, never `unpaid`) and, when Payments is installed, the invoice is marked. Without Payments nothing changes.
 
 ## 5. Lifecycles
 

@@ -81,7 +81,9 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 
 - **G1.** **Every payment row of the old system becomes a payment** (**planned** in Kotlin) with its own date and amount, by the [load contract](../../spec/load.md). The balance of the invoice and its paid state in Invoicing are written with it, because a load publishes no events.
 - **G2.** Where the old system holds only that an invoice was paid, the load writes **one payment of the open amount** on the paid date and marks it. Without a date the payment takes the invoice's due date and the mark says so.
-- **G3.** **Never a paid state without a payment.** A row the module cannot store as a payment, such as a negative amount, is rejected and listed. A loaded invoice with no payment has no balance until something is recorded.
+- **G3.** **Never a paid state without a payment.** A row the module cannot store is rejected and listed.
+- **G4.** **Where the old system gives payments, a loaded invoice with none is unpaid** (overdue by its date) right after the load: it gets the balance an invoice confirmed here has from its confirmation (P6). Where the old system says nothing about payments, as a whole or of one invoice, the invoice has **no payment state**, is not taken for unpaid, and is marked. An invoice with a total below zero has no state either.
+- **G5.** **A negative old payment is money given back and is loaded as a refund** (P3) of a payment of the same invoice: the one the mapping names, or else the latest one before it that has that much left, and then it is marked. A negative row with no such payment (more than any one payment holds, or an invoice with no payment) is rejected with `Payments.Legacy.RefundWithoutPayment` and listed. The owner then either corrects the old data or the mapping (the refund must point to the invoice that was paid, not to its credit note) and loads again, or accepts the row in the check and records the money by hand after the load.
 
 ## 5. Lifecycles
 
