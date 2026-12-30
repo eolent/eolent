@@ -177,7 +177,7 @@ An entry is a run (section 4) with `trigger` `queue`, `scheduledAt` the time it 
 
 ### 9.4 Operations
 
-A queued job is listed with the jobs of the tenant, with `queue` `true`, no next occurrence, and `canRetry` `true` for a caller who holds the job's `runPermission` (absent or `false` otherwise), so that a client offers running again only to who may do it. Its entries are runs: `GET /api/v1/job-runs` with `filter[job]` and `filter[status]=failed` is the list of those that failed. It cannot be started with `.../actions/run`: `409 Jobs.Runs.QueuedJob`.
+A queued job is listed with the jobs of the tenant, with `queue` `true`, no next occurrence, and `canRetry` `true` for a caller who holds the job's `runPermission` (absent or `false` otherwise), so that a client offers running again only to who may do it. By the same rule `canBeStarted`, of every listed job, is `true` when the job is not queued, declares a `runPermission` and the caller holds it, and is absent or `false` otherwise. Its entries are runs: `GET /api/v1/job-runs` with `filter[job]` and `filter[status]=failed` is the list of those that failed. It cannot be started with `.../actions/run`: `409 Jobs.Runs.QueuedJob`.
 
 | Operation | Method and path | Permission |
 |---|---|---|
