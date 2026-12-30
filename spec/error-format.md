@@ -54,6 +54,7 @@ Example:
 | `405` | The path exists but not for this method. The response carries an `Allow` header | `Eolent.MethodNotAllowed` |
 | `406` | The `Accept` header allows no representation the API can produce | `Eolent.NotAcceptable` |
 | `409` | The request conflicts with the current state of the resource, for example a duplicate | module code |
+| `409` | A unique rule of the data refuses a save and the module has no answer of its own for it (section 4a) | `Eolent.Duplicate` |
 | `409` | The operation changes roles, grants or role assignments, or invites a user and names roles, and the deployment takes grants from an external source (the full list and the order of checks: [permission contract](permissions.md) sections 1 and 2) | `Eolent.ExternallyManaged` |
 | `412` | `If-Match` does not match the current version | `Eolent.PreconditionFailed` |
 | `413` | The request body exceeds the allowed size | `Eolent.PayloadTooLarge` |
@@ -112,6 +113,32 @@ Example:
 }
 ```
 
+## 4a. A unique value that is taken
+
+A unique rule of the data can refuse a save: a create, a change, or another operation that writes. Where the module has an answer of its own for the rule, such as the code of a duplicate key, that answer stays. Where it has none, for example for a unique index that somebody added by hand, the answer MUST be `409` with the code `Eolent.Duplicate`, and never `500`. It is the same whether the clash was found before the save or by the database, as when two requests arrive together.
+
+The problem MAY carry the extension property `properties`: an array of the names, as the API writes them (`camelCase`), of the properties of the rule, without the tenant. An implementation includes it only when it knows the properties of the rule and each of them is a property of the resource's representation; the `detail` then names them. Without it the problem has no `detail`. The answer MUST NOT contain a value, the name of an index, a constraint, a table or a column, or anything of the record that holds the value, its id included.
+
+```json
+{
+  "type": "urn:eolent:error:Eolent.Duplicate",
+  "title": "This value is already in use",
+  "status": 409,
+  "code": "Eolent.Duplicate",
+  "detail": "Another record has the same registrationNumber.",
+  "properties": ["registrationNumber"],
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+}
+```
+
+**What the answer gives away.** It says that what the caller sent for those properties is taken by some record, which may be one the caller cannot see: a record of another person or department ([record access](record-access.md)) or a deleted one ([soft delete](soft-delete.md)). That is what a module's own duplicate answer already says (record access R4, soft delete section 6). The names of the properties are public in the description and the values are the caller's own, so an entity with own records needs no other answer.
+
+**Another tenant.** A unique rule of tenant data MUST include the tenant, so that the answer never speaks of another tenant's record (section 6). Where an implementation knows that the rule which refused a save of tenant data does not include the tenant, it is a fault of the module: it MUST NOT answer `Eolent.Duplicate`, and answers as for any other unhandled failure. An implementation may not know the columns of a rule that exists only in the database, such as an index written into a migration, if it keeps no model of it and does not read the database's catalogue; where it does not know the rule, it answers `Eolent.Duplicate` without `properties`, and whoever writes such a rule includes the tenant in it.
+
+**The logs.** The database's message of a refused save holds the values that were sent. An implementation SHOULD NOT write them to a log because a caller sent a value that is taken: a library of the database layer that logs that message by itself is best turned off.
+
+A row of an [import](import.md) that breaks such a rule keeps the item code `Eolent.Validation.Duplicate`.
+
 ## 5. Localization
 
 - The `code` and `errors[].code` values are never translated.
@@ -128,7 +155,7 @@ Example:
 
 ## 7. Description in OpenAPI
 
-The OpenAPI description declares the problem details schema once, under `components.schemas.Problem`, and each operation references it for the error statuses it can return. Operations list the statuses they can return in addition to the framework-wide ones in section 2, which do not need to be repeated on every operation: `401`, `403`, `404`, `405`, `429`, `500` and `503`. The media type for all of them is `application/problem+json`.
+The OpenAPI description declares the problem details schema once, under `components.schemas.Problem`, and each operation references it for the error statuses it can return. Operations list the statuses they can return in addition to the framework-wide ones in section 2, which do not need to be repeated on every operation: `401`, `403`, `404`, `405`, `429`, `500` and `503`. The media type for all of them is `application/problem+json`. An operation need not list `409` for `Eolent.Duplicate` alone (section 4a): a rule added to the database is not known to the description.
 
 ## 8. Conformance
 

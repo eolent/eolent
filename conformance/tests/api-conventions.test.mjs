@@ -4,11 +4,11 @@ import { test, describe, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { loadConfig, needs } from "../lib/config.mjs";
-import { request } from "../lib/http.mjs";
+import { request, listAll } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
 const cfg = loadConfig();
-const { collectionPath, createBody, updateBody, sortProperty } = cfg.fixtures.resource;
+const { collectionPath, createBody, updateBody, sortProperty, longText, unique } = cfg.fixtures.resource;
 
 describe("API conventions", () => {
   const created = [];
@@ -65,6 +65,61 @@ describe("API conventions", () => {
     const bad = await request(cfg, { path: `${collectionPath}?sort=noSuchProperty`, principal: "tenantA" });
     const p = assertProblem(bad, { status: 400, code: "Eolent.Validation" });
     assert.ok(p.errors?.some((e) => e.code === "Eolent.Validation.UnknownValue" && e.parameter === "sort"));
+  });
+
+  describe("long text", { skip: !longText && "no longText in the fixtures" }, () => {
+    const create = (value) => request(cfg, { method: "POST", path: collectionPath, principal: "tenantA", body: { ...createBody, name: `long ${randomUUID()}`, [longText?.property]: value } });
+    // Lines and a character outside ASCII: nothing of the value may be changed on the way.
+    const valueOf = (length) => "line \u017e\n".repeat(Math.ceil(length / 7)).slice(0, length);
+
+    test("a read returns the whole value and no item of the list has the property", async () => {
+      const value = valueOf(longText.maxLength);
+      const made = await create(value);
+      assert.equal(made.status, 201, `creating a record with a long text: ${made.status} ${made.text.slice(0, 200)}`);
+      assert.equal(made.json[longText.property], value, "the answer of create does not have the whole value");
+      const read = await request(cfg, { path: `${collectionPath}/${made.json.id}`, principal: "tenantA" });
+      assert.equal(read.status, 200);
+      assert.equal(read.json[longText.property], value, "the read does not have the whole value");
+      const { res, items } = await listAll(cfg, collectionPath, "tenantA");
+      assert.equal(res?.status, 200, "the collection cannot be listed in full");
+      assert.ok(items.some((i) => i.id === made.json.id), "the record is not in the list");
+      assert.ok(items.every((i) => !(longText.property in i)), "an item of the list has the long-text property");
+    });
+
+    test("the description of a list item does not have the long-text property", async () => {
+      const res = await request(cfg, { path: "/openapi/v1.json" });
+      assert.equal(res.status, 200);
+      const resolve = (schema) => (schema?.$ref ? schema.$ref.slice(2).split("/").reduce((o, k) => o?.[k], res.json) : schema);
+      const list = resolve(res.json.paths?.[collectionPath]?.get?.responses?.["200"]?.content?.["application/json"]?.schema);
+      const item = resolve(resolve(list?.properties?.items)?.items);
+      assert.ok(item?.properties, "the list operation does not describe its items");
+      assert.ok(!(longText.property in item.properties), "the item schema of the list has the long-text property");
+    });
+
+    test("a value over the largest length is a validation error at its pointer", async () => {
+      const res = await create(valueOf(longText.maxLength + 1));
+      const p = assertProblem(res, { status: 400, code: "Eolent.Validation" });
+      assert.ok(p.errors?.some((e) => e.code === "Eolent.Validation.TooLong" && e.pointer === `/${longText.property}`), "expected a TooLong item at the property");
+    });
+  });
+
+  describe("unique values", { skip: !unique && "no unique in the fixtures" }, () => {
+    test("a taken value is 409 Eolent.Duplicate that names properties and never the value", async () => {
+      const value = `u${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+      const create = () => request(cfg, { method: "POST", path: collectionPath, principal: "tenantA", body: { ...createBody, name: `unique ${randomUUID()}`, [unique.property]: value } });
+      const first = await create();
+      assert.equal(first.status, 201, `creating a record: ${first.status} ${first.text.slice(0, 200)}`);
+      const second = await create();
+      const p = assertProblem(second, { status: 409, code: "Eolent.Duplicate" });
+      assert.ok(!second.text.includes(value), "the answer repeats the value");
+      assert.ok(!second.text.includes(first.json.id), "the answer names the other record");
+      if (p.properties === undefined) {
+        assert.equal(p.detail, undefined, "a detail without properties");
+      } else {
+        assert.ok(Array.isArray(p.properties) && p.properties.length > 0, "properties is not a list of names");
+        assert.ok(p.properties.every((n) => n in first.json), "a name is not a property of the resource");
+      }
+    });
   });
 
   describe("concurrency", { skip: needs(cfg, "cap:concurrency") || !updateBody && "no updateBody in the fixtures" }, () => {
