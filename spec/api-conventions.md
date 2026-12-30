@@ -134,7 +134,7 @@ List operations MUST support `limit`, `cursor`, `sort` and `includeTotal`. They 
 | `cursor` | Opaque token from a previous response's `nextCursor` | none (first page) |
 | `sort` | Comma-separated property names; a leading `-` means descending | the resource's documented default order |
 | `filter[<property>]` | Equality filter; a comma-separated list means "any of" | none |
-| `q` | Free-text search, when the resource supports it | none |
+| `q` | Free-text search, when the resource supports it: a condition on the list, as a filter is | none |
 | `includeTotal` | Boolean. When `true`, the response includes `totalCount` | `false` |
 
 The response is an envelope:
@@ -149,6 +149,8 @@ The response is an envelope:
 
 The `totalCount` property in this example is present only when the request sets `includeTotal=true`; generated clients MUST treat it as optional.
 
+- A response MUST NOT leave matching items out without saying so: while more items match the request than the pages so far have returned, `nextCursor` is not `null`.
+- `q` narrows the list and composes with `filter`, `sort`, `limit`, `cursor` and `includeTotal`: the pages of a search are followed as the pages of any list, `totalCount` counts the matches, and a request that names `q` together with a declared filter or sort is answered, not refused. Which properties `q` looks into is the resource's choice. A cursor belongs to the request it came from: a client follows it with the same `q`, filters and sort. What a list answers to another combination is not specified, and the conformance suite does not check it.
 - `nextCursor` is always written, and is `null` on the last page. Cursors are opaque and expire; clients MUST NOT parse them.
 - `totalCount` is present only when the request sets `includeTotal=true`, because counting can be expensive.
 - Range filters use `filter[<property>][gte]`, `[gt]`, `[lte]` and `[lt]`. A list operation declares what it supports with three extensions: `x-eolent-filterable` and `x-eolent-sortable`, each an array of property names, and `x-eolent-searchable`, a boolean. Both arrays name only properties that the item has, so a resource that omits `createdAt` and `updatedAt` (section 4) does not list them. A request that filters or sorts by a property not in the declared array MUST return a validation error and MUST NOT be silently ignored. `q` is accepted only where the operation declares `x-eolent-searchable: true`. A declared property name MAY be a dotted path to a nested property of the item (for example `actor.id`), and is then used as is inside the brackets, as in `filter[actor.id]`.
