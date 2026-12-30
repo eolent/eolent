@@ -26,6 +26,8 @@
 
 - [Vision](docs/vision.md): what Eolent is and why
 - [Architecture](docs/architecture.md): layers, modules and technology choices
+- [Tutorial: screens on an existing database](docs/tutorials/screens-on-an-existing-database.md): your own tables with sign-in and lists; needs a release after 0.2.0-alpha.20
+- [Tutorial: records from a spreadsheet](docs/tutorials/importing-a-spreadsheet.md): the Excel import of a list; needs a release after 0.2.0-alpha.20
 - [Module author guide](docs/module-author-guide.md): how to write a module, the recipes and the mistakes of the first two
 - [Company sign-in and permission services](docs/company-sign-in-and-permission-services.md): an identity provider, a session service or proxy, groups as roles, a permission service, and why not a shared key
 - [Security model](docs/security-model.md): the framework's rules (tenant isolation, permissions, own records, audit, secret settings, outgoing calls, webhooks, files, errors), the specification section and the conformance tests behind each, and what is not covered
