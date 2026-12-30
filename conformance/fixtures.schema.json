@@ -78,7 +78,7 @@
           "properties": { "property": { "type": "string" } }
         },
         "search": {
-          "description": "Optional. The list of the resource takes `q` (spec/api-conventions.md section 5). `property` is a string property that `q` looks into and that the create operation accepts any value of. `filter` is a declared filter, `id` or the property itself, that the case combines with `q`. Needs no capability; without it the cases are skipped.",
+          "description": "Optional. The list of the resource takes `q` (spec/api-conventions.md section 5). `property` is a string property that `q` looks into and that the create operation accepts any value of. `filter` names a filter the list declares, such as `id` or the property itself, that the case combines with `q`. Needs no capability; without it the cases are skipped.",
           "type": "object",
           "required": ["property"],
           "additionalProperties": false,
