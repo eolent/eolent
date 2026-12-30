@@ -313,6 +313,28 @@
       "a source that cannot answer gives 503 Unavailable, never a pass",
       "a source that cannot answer still passes a check for an Everyone permission, while another check answers 503"
     ],
+    "queueRefusedAdds": [
+      "a change that is refused adds no entry"
+    ],
+    "queueRunsTwice": [
+      "the entries added with a change run once each, in the tenant, under their keys",
+      "a failed entry is run again with the permission and keeps its identifier"
+    ],
+    "queueFailureStops": [
+      "an entry that fails every attempt ends failed and does not stop the others"
+    ],
+    "queueRetryPermissionIgnored": [
+      "running again without the job's run permission returns 403 Forbidden"
+    ],
+    "queueRetryLeaks": [
+      "another tenant cannot run an entry again, and running all again stays in the caller's tenant"
+    ],
+    "queuePauseIgnored": [
+      "a paused queued job starts no entry and runs what waited when resumed"
+    ],
+    "queueManualStartAllowed": [
+      "a queued job cannot be started by hand"
+    ],
     "jobsIdempotencyIgnored": [
       "starting a job creates one run, and the same Idempotency-Key returns that run"
     ],

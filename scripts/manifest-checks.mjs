@@ -113,6 +113,12 @@ export function checkManifest(m) {
   }
   // A job's run permission is declared here, with the scope that matches the job's tenancy (spec/jobs.md, section 2).
   for (const j of m.jobs ?? []) {
+    // A queued job has no times of its own, is always of a tenant, and needs a permission to run a failed entry again (spec/jobs.md, section 9).
+    if (j.queue === true) {
+      for (const p of ["schedule", "missedRuns"]) if (j[p] !== undefined) out.push(`job "${j.name}" is queued and must not declare "${p}"`);
+      if (j.tenancy === "host") out.push(`job "${j.name}" is queued, so its tenancy must be "perTenant" or "boundTenant"`);
+      if (j.runPermission === undefined) out.push(`job "${j.name}" is queued and must declare a "runPermission"`);
+    }
     const cal = j.schedule?.calendar;
     if (cal !== undefined && cal.startsWith("workingDays") && !BUILT_IN_CALENDARS.has(cal)) out.push(`job "${j.name}" names calendar "${cal}"; names starting with "workingDays" are reserved for the built-in calendars (${[...BUILT_IN_CALENDARS].join(", ")})`);
     if (j.runPermission === undefined) continue;

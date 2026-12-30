@@ -2,7 +2,7 @@
 
 > **Status:** draft `0.1`. Everything here can change until the first release.
 
-This contract defines background jobs: work that no request starts, run on a schedule or started by a person. It covers how a module declares a job, how a schedule is read, how each occurrence runs once across several instances of an application, what the jobs module exposes, and how jobs meet tenancy, audit and events. It builds on the [tenancy contract](tenancy.md), the [permission contract](permissions.md), the [audit log contract](audit.md), the [event envelope](events.md) and the [API conventions](api-conventions.md). The decision behind it is [ADR 0019](../docs/adr/0019-background-jobs-and-the-scheduler.md).
+This contract defines background jobs: work that no request starts, run on a schedule, started by a person, or queued by a change. It covers how a module declares a job, how a schedule is read, how each occurrence runs once across several instances of an application, what the jobs module exposes, and how jobs meet tenancy, audit and events. It builds on the [tenancy contract](tenancy.md), the [permission contract](permissions.md), the [audit log contract](audit.md), the [event envelope](events.md) and the [API conventions](api-conventions.md). The decision behind it is [ADR 0019](../docs/adr/0019-background-jobs-and-the-scheduler.md).
 
 The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
@@ -35,6 +35,7 @@ A module declares its jobs in the manifest's `jobs` array ([module.schema.json](
 
 | Property | Required | Description |
 |---|---|---|
+| `queue` | no | `true` for a queued job (section 9). Default `false` |
 | `name` | yes | PascalCase segments separated by dots, starting with the module prefix, like a setting ([ADR 0004](../docs/adr/0004-naming-and-versioning-conventions.md)). Unique within the module. It is the job's identifier in the API, in runs and in audit entries, and never changes |
 | `displayName`, `description` | no | Text for people; absent when the job declares none |
 | `schedule` | no | When the job runs (section 3). Without it the job runs only when started |
@@ -64,7 +65,8 @@ Every occurrence is a **run**: a row of the jobs module.
 | `job` | The job's `name` |
 | `tenantId` | The tenant the run is for; absent for `host` jobs |
 | `scheduledAt` | The occurrence; for a run started by a person, the time it was requested |
-| `trigger` | `schedule`, `manual` or `code` |
+| `trigger` | `schedule`, `manual`, `code` or `queue` |
+| `key` | Only on an entry of a queued job (section 9) |
 | `startedBy` | Absent unless the run is `manual`: the actor who started it (`type`, `id`, as in the [audit log contract](audit.md), section 3) |
 | `status` | `queued`, `running`, `retryWaiting`, `succeeded`, `failed` or `skipped` |
 | `attempt` | The number of the current or last attempt, starting at 1 |
@@ -134,3 +136,66 @@ The conformance suite checks, through the API, against the conformance stub and 
 - the working days of each calendar of section 6 match the conformance data for the current and the next year ([`conformance/data/holidays.json`](../conformance/data/holidays.json)); because an API does not show a calendar's days, each implementation runs this check in its own tests against that file.
 
 The event `jobs.run.failed` is checked once the conformance event sink exists ([conformance suite](conformance/README.md), events). Time-dependent behaviour (cron, missed runs, daylight saving, takeover after a stopped instance, one run per occurrence with several instances) is tested in each implementation's own tests with a controlled clock and concurrent instances on every database it supports, not by the black-box suite.
+
+## 9. Queued jobs
+
+A **queued job** is a job that works through entries, one for each thing to be done, which the application adds as part of its own changes: send this document to another system, work out that total again, fetch the details of this new record. The decision behind it is [ADR 0048](../docs/adr/0048-queued-jobs.md). Everything in sections 1 to 8 holds for a queued job unless this section says otherwise.
+
+### 9.1 What to use
+
+| Need | Use |
+|---|---|
+| Work at a time: every night, every working day | A scheduled job |
+| Work for one record because it changed, tried again on its own until it works, with a list of what did not | A queued job |
+| Telling every module that something happened | An event ([event envelope](events.md)) |
+| Telling another system over HTTP that something happened | A webhook ([event envelope](events.md), section 9) |
+
+An event has no list of failures that a person works with, and one subscriber that fails causes the event to be delivered to all of them again. A module that needs a list and a retry of its own subscribes to the event, or writes in the change itself, and adds an entry.
+
+### 9.2 Declaring
+
+A job with `"queue": true` in the manifest is a queued job. It MUST NOT declare `schedule` or `missedRuns`, its `tenancy` is `perTenant` or `boundTenant`, and it MUST declare a `runPermission`, which is what lets a person run a failed entry again. `timeout` and `retry` apply to each entry.
+
+```json
+{ "name": "Invoicing.Erp.Send", "tenancy": "perTenant", "queue": true,
+  "retry": { "maxAttempts": 8, "backoff": "PT1M" }, "runPermission": "Invoicing.Erp.Retry" }
+```
+
+### 9.3 Entries
+
+An entry is a run (section 4) with `trigger` `queue`, `scheduledAt` the time it was added, and a `key`: a text of 1 to 200 characters that says what to work on, normally the identifier of a record.
+
+- **Added with the change.** An entry is added in the unit of work of the change that causes it: either both are committed or neither is. Code adds it, in the current tenant; no API operation adds an entry. Without a tenant it is refused. A [load](load.md) adds none.
+- **The key is all it carries.** The job reads what it needs when it runs, so it works on the record as it is then, and the queue keeps no copy of the data. A key MUST NOT contain personal data or a secret.
+- **One entry, one run.** Two entries with the same key are two entries. They are not merged, no order among entries is promised, and two entries of one key can run at the same time.
+- **Several workers.** However many instances the application has, an entry is never worked on by two of them at the same time, by the claim of section 4. An attempt that is interrupted is run again, so an entry is done **at least once**, and a queued job MUST be safe to run again for the same entry.
+- **No overlap rule.** The rule of section 4 that one run of a job per tenant is in progress does not apply to entries.
+- **Fairness.** Waiting entries MUST NOT keep scheduled and manual runs from starting, and the entries of one tenant MUST NOT keep those of another waiting until they are all done.
+- **Giving up.** After the last attempt the entry is `failed`, keeps its `error`, and `jobs.run.failed` is published; its `data` also carries `key`. Other entries go on.
+- **Pause.** Pausing a queued job in a tenant (section 5) stops entries from starting; they are still added and wait. Entries of a suspended tenant wait too.
+- **Kept.** Ended entries are removed like other runs (section 4), a failed one no sooner than a succeeded one.
+
+### 9.4 Operations
+
+A queued job is listed with the jobs of the tenant, with `queue` `true` and no next occurrence. Its entries are runs: `GET /api/v1/job-runs` with `filter[job]` and `filter[status]=failed` is the list of those that failed. It cannot be started with `.../actions/run`: `409 Jobs.Runs.QueuedJob`.
+
+| Operation | Method and path | Permission |
+|---|---|---|
+| Run a failed entry again | `POST /api/v1/job-runs/{jobRunId}/actions/retry` | `Jobs.Runs.Read` and the job's `runPermission` |
+| Run all failed entries of a job again, in the current tenant | `POST /api/v1/jobs/{jobName}/actions/retry-failed` | `Jobs.Runs.Read` and the job's `runPermission` |
+
+Running again keeps the entry: the same `id` and `key`, `status` `queued`, and a new set of attempts counted from the first. The first operation answers `202` with the run; for an entry that is not `failed`, or a run that is not an entry, it answers `409 Jobs.Runs.NotFailed`. The second answers `202` with `{ "count": n }`, `n` being `0` when nothing had failed; for a job that is not queued it answers `404`. Each is audited like a start by hand (section 7): an `action` entry on `Jobs.JobSchedule` with `action` `retry` or `retry-failed`.
+
+### 9.5 Conformance
+
+A deployment that claims `workQueue` provides, for the run, a queued job and an operation that adds its entries together with a change ([conformance suite](conformance/README.md)). The suite checks that:
+
+- the entries added with a change run, each once, in the tenant, and are listed with `trigger` `queue` and their `key`; no other tenant sees them;
+- a change that is refused adds no entry;
+- an entry that fails every attempt ends `failed` after `maxAttempts` attempts and does not stop the others;
+- a failed entry is run again with the permission and not without it, keeps its `id`, and a succeeded one is `409 Jobs.Runs.NotFailed`; another tenant gets `404`;
+- running all failed entries again runs those of the caller's tenant only;
+- a paused queued job starts no entry, and runs what waited when resumed;
+- starting a queued job by hand is `409 Jobs.Runs.QueuedJob`.
+
+The claim across instances, the takeover of an interrupted attempt, fairness, and an entry that is added or rolled back with its change on every database are tested by each implementation.
