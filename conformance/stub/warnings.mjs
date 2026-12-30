@@ -136,7 +136,7 @@ export function createWarningsStub({ fault, auditDelayMs = 50 } = {}) {
             if (!refused.length) fine.push({ row, passed });
           }
           if (!errors.length && !body.dryRun) for (const { row } of fine) records.push({ id: randomUUID(), tenantId: p.tenant, version: 1, data: row });
-          return json(200, { dryRun: body.dryRun === true, imported: errors.length || body.dryRun ? 0 : fine.length, ids: [], errors });
+          return json(200, { dryRun: body.dryRun === true, created: errors.length || body.dryRun ? 0 : fine.length, skipped: 0, errors });
         }
         if (third === "delete-many") {
           if (!can("Sales.Deals.DeleteMany")) return forbidden();

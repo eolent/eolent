@@ -202,10 +202,10 @@ describe("warnings", { skip: needs(cfg, "cap:warnings") }, () => {
       path: `${wr.collectionPath}/actions/import`,
       principal: "tenantA",
       headers: confirm(key),
-      body: { rows: [body(fresh()), body(name)] }
+      body: { dryRun: false, rows: [body(fresh()), body(name)] }
     });
     assert.equal(res.status, 200, `the import: ${res.status}`);
-    assert.equal(res.json.imported, 0);
+    assert.equal(res.json.created, 0);
     assert.deepEqual(res.json.errors.map((e) => [e.row, e.code, e.confirm]), [[2, wr.namesake.code, undefined]]);
   });
 
