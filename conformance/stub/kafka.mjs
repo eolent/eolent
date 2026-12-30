@@ -1,7 +1,7 @@
 // The kafka module of the stub (spec/kafka.md): topics kept in memory, one partition each. The self-test reads and
 // writes them with kafka-cli.mjs. Faults: kafkaNothingWritten, kafkaWrongKey, kafkaNoContentType, kafkaRefusedWritten,
 // kafkaRepeatTwice, kafkaNoTenantAccepted, kafkaOtherTenantAccepted, kafkaForgedAccepted,
-// kafkaOtherDataAccepted, kafkaNoDataRefused
+// kafkaOtherDataAccepted, kafkaNoDataRefused, kafkaBase64Accepted
 
 export const KAFKA_TOPICS = { out: "eolent.out", trusted: "eolent.in", tenant: "eolent.in.a" };
 
@@ -21,11 +21,12 @@ export function createKafka({ fault, tenantA, createWidget, addEntry }) {
       if (fault !== "kafkaNoTenantAccepted") return;
       tenant = tenantA;
     }
+    if (event.data_base64 !== undefined && event.data_base64 !== null && fault !== "kafkaBase64Accepted") return;
     const { data } = event;
     if (data === undefined || data === null) {
       if (fault === "kafkaNoDataRefused") return;
     } else if ((typeof data !== "object" || Array.isArray(data)) && fault !== "kafkaOtherDataAccepted") return;
-    const forged = event.source.startsWith("urn:eolent:") || event.type === "widgets.widget.created";
+    const forged = decodeURIComponent(event.source).toLowerCase().startsWith("urn:eolent:") || event.type === "widgets.widget.created";
     if (forged && fault !== "kafkaForgedAccepted") return;
     const claim = `${name}|${tenant}|${event.source}|${event.id}`;
     if (seen.has(claim) && fault !== "kafkaRepeatTwice") return;

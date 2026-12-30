@@ -39,7 +39,8 @@ A message is a CloudEvent in the structured mode. A deployment MAY turn other fo
 
 - it is larger than the configured limit (default 256 KiB), is not a JSON object, or lacks `specversion` `1.0`, `id`, `source` or `type`;
 - it has a `data` that is not a JSON object (a string, a number, a boolean or an array). A message without `data`, or with `null`, is accepted and its data is the empty object `{}`;
-- its `source` begins with `urn:eolent:`, or its `type` is one that a module of the application publishes: what the application says about itself cannot be said from outside;
+- it carries `data_base64`. A consumer MUST refuse it and MUST NOT take it for a message without data: the payload would be lost without a trace;
+- its `source` begins with `urn:eolent:`, in any letter case and also once percent-encoded characters are decoded, or its `type` is one that a module of the application publishes: what the application says about itself cannot be said from outside;
 - on a `trusted` topic it has no `tenantid`, or names a tenant that does not exist or is suspended;
 - on a topic of one tenant it names another tenant. Without `tenantid` it is taken to be for the topic's tenant.
 
@@ -64,6 +65,6 @@ Reading the database's changes, a schema registry, Avro or Protobuf, other broke
 A deployment that claims `kafkaOut` or `kafkaIn` gives the suite a command that writes to and reads from its topics ([conformance suite](conformance/README.md)). The suite checks that:
 
 - out: a change that publishes a chosen event is followed by a record on the topic with the envelope, the `content-type` header, the key and the tenant of the change; a change that is refused writes none;
-- in: a message has its effect in its tenant and in no other; the same message twice has one effect; a message without a tenant on a trusted topic, one for another tenant on a tenant's topic, one of a type the application publishes, one with a source of the application and one whose `data` is not an object have none; a message without `data` is accepted. The last two are told apart by the runs of `Kafka.Messages.Handle`, so they are checked where the deployment also claims `jobs`; a message without a tenant on a tenant's topic has its effect in that tenant.
+- in: a message has its effect in its tenant and in no other; the same message twice has one effect; a message without a tenant on a trusted topic, one for another tenant on a tenant's topic, one of a type the application publishes, one with a source of the application (also in another case or percent-encoded), one whose `data` is not an object and one with `data_base64` have none; a message without `data` is accepted. The last three are told apart by the runs of `Kafka.Messages.Handle`, so they are checked where the deployment also claims `jobs`; a message without a tenant on a tenant's topic has its effect in that tenant.
 
 Sending and handling that fail, the start without a broker and the removal of stored messages are tested by each implementation.

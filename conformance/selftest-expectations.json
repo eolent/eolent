@@ -349,6 +349,9 @@
     "kafkaOtherDataAccepted": [
       "a message whose data is not an object is refused"
     ],
+    "kafkaBase64Accepted": [
+      "a message with data_base64 is refused"
+    ],
     "kafkaNoDataRefused": [
       "a message without data is accepted"
     ],

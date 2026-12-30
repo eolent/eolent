@@ -134,7 +134,8 @@ describe("kafka in", { skip: needs(cfg, "cap:kafkaIn") }, () => {
     const type = marker("type");
     const source = marker("source");
     write(kafka.inTopic, message(type, { tenantid: a.id, type: kafka.eventType }));
-    write(kafka.inTopic, message(source, { tenantid: a.id, source: "urn:eolent:module:identity" }));
+    const forms = ["urn:eolent:module:identity", "URN:Eolent:module:identity", "urn:eolent%3Amodule%3Aidentity", "urn%3Aeolent%3Amodule:identity"];
+    for (const form of forms) write(kafka.inTopic, message(source, { tenantid: a.id, source: form }));
     await settled(kafka.inTopic, { tenantid: a.id });
     assert.equal(await effects(type), 0, "a type the application publishes was accepted");
     assert.equal(await effects(source), 0, "a source of the application was accepted");
@@ -147,6 +148,14 @@ describe("kafka in", { skip: needs(cfg, "cap:kafkaIn") }, () => {
     }
     await settled(kafka.inTopic, { tenantid: a.id });
     assert.equal((await handled()) - before, 1, "only the good message after them is to be handled");
+  });
+
+  test("a message with data_base64 is refused", { skip: needs(cfg, "cap:jobs") }, async () => {
+    const before = await handled();
+    const { data, ...bare } = message("unused", { tenantid: a.id });
+    write(kafka.inTopic, { ...bare, data_base64: Buffer.from(JSON.stringify({ marker: "in base64" })).toString("base64") });
+    await settled(kafka.inTopic, { tenantid: a.id });
+    assert.equal((await handled()) - before, 1, "only the good message after it is to be handled");
   });
 
   test("a message without data is accepted", { skip: needs(cfg, "cap:jobs") }, async () => {
