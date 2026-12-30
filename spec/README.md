@@ -37,7 +37,7 @@ Every module ships a manifest that declares what it provides, so tools and agent
 
 - identity (`name`, `version`, `displayName`, `description`) and `dependencies`
 - `permissions`, `features` and `settings`
-- `entities`, with tenancy, soft-delete, auditing behaviour (`auditing`, `auditReads`), `sensitiveProperties` `history` and, for the lines of a record, `linesOf`
+- `entities`, with tenancy, soft-delete, auditing behaviour (`auditing`, `auditReads`), `sensitiveProperties`, `history` and, for the lines of a record, `linesOf`
 - `operations`: each API operation with the permission, feature and entity it uses. It is to be generated from the code by the build, not written by hand, and checked against the OpenAPI description once the consistency check lands (D11); until then it is not verified ([ADR 0007](../docs/adr/0007-manifest-0-2.md))
 - `agentTools`: the operations the module opts in to expose to AI agents, each with a risk class and an approval flag
 - `errors`: the error codes the module defines
