@@ -12,7 +12,7 @@ A public open-source ERP on another framework, with 69 tables in PostgreSQL. Its
 
 1. A command read the database with a user that may only read, and wrote a report. It changed nothing.
 2. The questions of the report were answered: 186 for the whole database, 158 of them needed only for writing.
-3. A second command wrote two modules with their screens: 12 tables of customers, suppliers and products that may be written, and 6 tables of sales, read-only.
+3. A second command wrote two modules with their screens: 12 tables of customers, suppliers and products that may be written, and 6 tables of sales, read-only. The other 41 tables were only read and described in the report: nothing was generated for them, so what follows was tried on 18 tables, not on the whole database.
 4. A generated script added the columns that Eolent needs to the old tables and filled them. The old columns and their data stay as they are.
 
 ## What worked
