@@ -91,8 +91,9 @@ describe("many rows", { skip: needs(cfg, "cap:bulk") }, () => {
       assert.equal(now[bk.change.property], bk.change.value);
       assert.equal(now.version, answered[i].version);
       assert.notEqual(now.version, r.version);
-      // What set does not carry stays as it was.
-      const rest = ({ version, [bk.change.property]: changed, ...others }) => others;
+      // What set does not carry stays as it was, except what the server sets on a write.
+      const byServer = ["version", "updatedAt", bk.change.property, ...(bk.serverProperties ?? [])];
+      const rest = (record) => Object.fromEntries(Object.entries(record).filter(([name]) => !byServer.includes(name)));
       assert.deepEqual(rest(now), rest(r));
     }
   });

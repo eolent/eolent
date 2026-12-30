@@ -48,6 +48,7 @@
     },
     "lockedCode": "Sales.Order.Locked",
     "unlistedProperty": "code",
+    "serverProperties": ["revision"],
     "limit": 200,
     "principals": {
       "noMany": {
