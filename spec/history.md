@@ -20,7 +20,7 @@ The caller needs `Module.Plural.ReadHistory` **and** the permission of the recor
 
 The record is then found **by the rules of its own read**: a record of another tenant, one that [record access](record-access.md) hides from the caller, one that was never there and one that is purged or deleted for good are `404 Eolent.NotFound`, one answer for all. So the owner of an own record who holds `ReadHistory` sees its history without the entity's `readAll`, entries made by others included.
 
-**A soft-deleted record** ([soft delete](soft-delete.md)) is `404` for its read, and its history is `404` too, **except for a caller who holds the entity's `Restore` permission**: that caller reads the history, so as to see what was deleted and by whom before restoring it. Record access applies as before. After a restore the history is whole for everyone who may read it.
+**A soft-deleted record** ([soft delete](soft-delete.md)) is `404` for its read, and its history is `404` too, whoever asks, a holder of `Restore` included. After a restore the history is whole, the delete and the restore in it.
 
 ## 3. The answer
 

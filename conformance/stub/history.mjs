@@ -11,7 +11,7 @@
 //   hsOldestFirst, hsNoValues, hsExtraProperties, hsOtherRecords, hsReadsShown, hsDeniedShown, hsCursorIgnored,
 //   hsDefaultPage50, hsLimitUnchecked, hsSortIgnored, hsSensitiveShown, hsNeedsAuditRead, hsNoHistoryPermission,
 //   hsNoReadPermission, hsUnknownIsEmpty, hsOtherTenant, hsNoNames, hsNameFromLog, hsNamesToAll, hsNoReferenceName,
-//   hsReferenceNameToAll, hsDeletedToAll, hsDeletedToNone, hsHardDeletedShown, hsNoLines, hsLinesOfOthers, hsNoParent,
+//   hsReferenceNameToAll, hsDeletedShown, hsDeletedToRestorer, hsRestoreForgets, hsHardDeletedShown, hsNoLines, hsLinesOfOthers, hsNoParent,
 //   hsOwnerNeedsReadAll, hsOwnOpen
 
 import { createServer } from "node:http";
@@ -170,10 +170,7 @@ export function createHistoryStub({ fault, auditDelayMs = 50 } = {}) {
         if (!r && fault === "hsOwnOpen") r = records.find((x) => x.id === second && x.tenantId === p.tenant);
         if (r && k.owned && fault === "hsOwnerNeedsReadAll" && !can(`${k.perm}.ReadAll`)) r = undefined;
         if (r?.isGone && fault !== "hsHardDeletedShown") r = undefined;
-        if (r?.isDeleted && !r.isGone) {
-          const restorer = can(`${k.perm}.Restore`) && fault !== "hsDeletedToNone";
-          if (!restorer && fault !== "hsDeletedToAll") r = undefined;
-        }
+        if (r?.isDeleted && fault !== "hsDeletedShown" && !(fault === "hsDeletedToRestorer" && can(`${k.perm}.Restore`))) r = r.isGone ? r : undefined;
         if (!r && fault !== "hsUnknownIsEmpty") return notFound();
 
         for (const name of url.searchParams.keys()) if (!["limit", "cursor"].includes(name) && fault !== "hsSortIgnored") return invalid(name);
@@ -182,6 +179,7 @@ export function createHistoryStub({ fault, auditDelayMs = 50 } = {}) {
 
         const mine = log
           .filter((e) => e.tenantId === r?.tenantId)
+          .filter((e) => fault !== "hsRestoreForgets" || !r.restoredAt || e.occurredAt >= r.restoredAt)
           .filter((e) => e.outcome === "succeeded" || fault === "hsDeniedShown")
           .filter((e) => e.kind !== "read" || fault === "hsReadsShown")
           .filter((e) => {
@@ -200,6 +198,7 @@ export function createHistoryStub({ fault, auditDelayMs = 50 } = {}) {
         found.isDeleted = false;
         found.version++;
         record(p, traceId, { kind: "restore", resource: { type: k.type, id: found.id } });
+        found.restoredAt = new Date(clock).toISOString();
         return json(200, show(found));
       }
 

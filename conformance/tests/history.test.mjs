@@ -211,12 +211,13 @@ describe("history", { skip: needs(cfg, "cap:history") }, () => {
     assert.deepEqual([blind?.old, blind?.new, blind?.oldName, blind?.newName], [a.id, b.id, undefined, undefined], "a name is given to a caller who may not see the linked record");
   });
 
-  test("the history of a deleted record is only for a caller who may restore it", { skip: needs(cfg, "hs.reader") }, async () => {
+  test("a deleted record has no history until it is restored", { skip: needs(cfg, "hs.reader") }, async () => {
     const made = await create();
+    await history(made.id, 1);
     await remove(made);
+    // tenantA may restore the record and gets no more than anybody else.
+    notFound(await get(made.id));
     notFound(await get(made.id, { principal: "hs.reader" }));
-    const deleted = await history(made.id, 2);
-    assert.deepEqual(deleted.map((e) => e.kind), ["delete", "create"]);
     const res = await request(cfg, { method: "POST", path: `${one(hs, made.id)}/actions/restore`, principal: "tenantA" });
     assert.equal(res.status, 200, `restore: ${res.status}`);
     assert.deepEqual((await history(made.id, 3, { principal: "hs.reader" })).map((e) => e.kind), ["restore", "delete", "create"]);
