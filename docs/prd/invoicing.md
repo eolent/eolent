@@ -250,7 +250,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 ## 9. Decisions of the design
 
 1. **One rounding rule.** Half away from zero everywhere, on decimals. The old system rounded line totals this way and VAT and totals to even; the difference appears only at an exact midpoint and is at most one smallest unit. Old invoices keep their stored figures (G3).
-2. **Money is decimal.** Amounts are decimals in the currency's decimals; quantities have four decimals; the conversion rate has up to six.
+2. **Money is decimal.** Amounts are decimals in the currency's decimals; quantities have four decimals; the conversion rate has up to six. A price, an amount or a total above 999 999 999 999.99 in either direction, a quantity above 9 999 999 999.9999 and a conversion rate with more than 12 digits before the point are refused as a validation error, also when only a multiplication or a sum makes a line total or a total at confirmation that large.
 3. **Accounting totals add up.** The accounting grand total is the total of lines in the accounting currency plus the sum of the accounting VAT (the formula is in I3); the old system converted the grand total on its own and could differ by one smallest unit.
 4. **The document number is a series, a year and a counter**, not a bare integer. Old numbers are kept as text (N4).
 5. **Currencies are ISO codes**, not rows; the duplicate legacy currency disappears in the migration.
