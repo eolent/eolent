@@ -27,7 +27,7 @@ const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v
 const singleFaults = expectations.singleFaults;
 
 const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "audit", "bound-tenant", "imported-entities", "imported-records", "groups", "external-grants", "single-mode", "jobs", "work-queue", "kafka", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail", "inbound-mail", "files", "everyone-role"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|records over several tables|assignments from groups|external grants|the source|deployment mode|single mode|jobs|work queue|kafka out|kafka in|secret settings|described responses|webhooks|incoming webhooks|mail|inbound mail|inbound mail with a shared secret|files|everyone role|long text|unique values)$/;
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|records over several tables|assignments from groups|external grants|the source|deployment mode|single mode|jobs|work queue|kafka out|kafka in|secret settings|described responses|webhooks|incoming webhooks|mail|inbound mail|inbound mail with a shared secret|files|everyone role|long text|unique values|JSON field)$/;
 
 function runSuite(port, fixtures, permissionPort, receiverPort, catcherPort) {
   return new Promise((resolve) => {
