@@ -1,0 +1,90 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "fixturesVersion": "0.1",
+  "tenants": {
+    "a": {
+      "id": "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10"
+    },
+    "b": {
+      "id": "9c2d1a3e-4f5b-4a6c-8d7e-0f1a2b3c4d5e"
+    }
+  },
+  "principals": {
+    "tenantA": {
+      "tokenEnv": "EOLENT_TOKEN_TENANT_A"
+    },
+    "tenantB": {
+      "tokenEnv": "EOLENT_TOKEN_TENANT_B"
+    }
+  },
+  "resource": {
+    "collectionPath": "/api/v1/deals",
+    "createBody": {
+      "title": "conformance record"
+    },
+    "permission": "Sales.Deals.Create"
+  },
+  "history": {
+    "collectionPath": "/api/v1/deals",
+    "record": {},
+    "textProperty": "title",
+    "resourceType": "Sales.Deal",
+    "sensitiveProperty": "accountNumber",
+    "actorName": "Jana Novakova",
+    "principals": {
+      "reader": {
+        "tokenEnv": "EOLENT_TOKEN_HS_READER"
+      },
+      "noHistory": {
+        "tokenEnv": "EOLENT_TOKEN_HS_NOHISTORY"
+      },
+      "noRead": {
+        "tokenEnv": "EOLENT_TOKEN_HS_NOREAD"
+      },
+      "noNames": {
+        "tokenEnv": "EOLENT_TOKEN_HS_NONAMES"
+      },
+      "noReference": {
+        "tokenEnv": "EOLENT_TOKEN_HS_NOREFERENCE"
+      }
+    },
+    "reference": {
+      "idProperty": "customerId",
+      "collectionPath": "/api/v1/customers",
+      "createBody": {},
+      "nameProperty": "name"
+    },
+    "lines": {
+      "line": {},
+      "textProperty": "description",
+      "resourceType": "Sales.DealLine"
+    },
+    "plain": {
+      "collectionPath": "/api/v1/memos",
+      "record": {},
+      "textProperty": "title",
+      "resourceType": "Sales.Memo"
+    },
+    "owned": {
+      "collectionPath": "/api/v1/visits",
+      "record": {},
+      "textProperty": "title",
+      "resourceType": "Sales.Visit",
+      "principals": {
+        "owner": {
+          "tokenEnv": "EOLENT_TOKEN_HS_OWNER"
+        },
+        "other": {
+          "tokenEnv": "EOLENT_TOKEN_HS_OTHER"
+        }
+      }
+    }
+  },
+  "deployment": {
+    "tenancy": "multi",
+    "capabilities": [
+      "audit",
+      "history"
+    ]
+  }
+}

@@ -15,6 +15,8 @@ An implementation MUST record an audit entry for each of these (section 1.1 says
 - any other successful mutating operation on such an entity, including custom actions ([API conventions](api-conventions.md)), recorded with `kind` `action`
 - every request, reads included, in which a host principal acts within a tenant by the tenant-switching permission (`Tenants.Tenants.Switch`), whichever way the tenant was resolved: header or host name. The trigger is a `tenantScoped` operation; a `none` operation never produces a `tenantSwitch` entry, even when tenant resolution succeeds. The entry has `kind` `tenantSwitch`, and a mutation made this way also produces its ordinary entry
 
+**Lines.** A save of a record with [lines](lines.md) writes an entry for the record and one for each line that was created, changed or removed, each with `parent` ([lines contract](lines.md) section 8).
+
 **Imported entities** ([ADR 0018](../docs/adr/0018-imported-entities.md)). A change of a record that is kept in several tables is one entry and one audit event, with the `resource` of the entity that the request named and changes named by its properties, not one per table. Another entity that shares the record's root gets no entry. Changes that the other application makes in its database are not in the log and publish no events.
 
 An implementation MUST also write an entry with outcome `denied` for each of these attempts, whether the request is a read or a change, subject to the rate limit and the best-effort rule below:
@@ -57,6 +59,7 @@ An audit entry is a JSON object. Property names are `camelCase`.
 | `operation` | string | no | The `operationId` of the API operation, when the action came through the API |
 | `action` | string | for `kind` `action` | The custom action name as in its path. For another mutating operation, the `operationId`; for the purge of a deleted record ([soft delete contract](soft-delete.md)), `purge` on an entry of kind `delete` |
 | `resource` | object | for all kinds except `tenantSwitch` and the rate-limit summary entry (section 1), and for a `denied` entry other than that summary when the operation names an entity; the summary never carries one; a `denied` entry on an operation that names no entity (for example a `none` operation) omits it | `type` (the module's PascalCase name, a dot, then the manifest entity name, for example `Identity.User` for entity `User` in module `identity`) and `id`. `id` is absent for a `denied` create, which has no resource yet, for an action on a whole collection such as an [import](import.md) or a [load](load.md), for a list, and when the request named an id that is not visible in the current tenant |
+| `parent` | object | on an entry of a line | The record that the line belongs to ([lines contract](lines.md)): `type` as in `resource.type` and `id`. Only on an entry of a record of a lines entity |
 | `changes` | array | no | The change set (section 5) |
 | `changesTruncated` | boolean | no | `true` only when `changes` was capped and omits some items |
 | `suppressed` | integer | no | Only on a `denied` entry written at the end of a rate-limit window: the number of denied attempts of the actor that were counted and not recorded (section 1) |
@@ -156,6 +159,8 @@ Both are `tenantScoped` and return only entries whose `tenantId` is the current 
 
 The list operation supports `limit`, `cursor`, `sort` and `includeTotal` as in the API conventions. It declares `x-eolent-filterable` with `occurredAt` (range filters `gte`, `gt`, `lte`, `lt`), `actor.id`, `actor.type`, `onBehalfOf.id`, `kind`, `outcome`, `operation`, `resource.type`, `resource.id` and `traceId`, and `x-eolent-sortable` with `occurredAt`; it is not searchable. Dotted names address nested properties of the entry, so filters take the form `filter[actor.id]=...`. This is a deliberate extension of the property naming in the API conventions. Results are sorted by `occurredAt` descending unless the client sorts otherwise. The collection has no create, update or delete operation.
 
+The entries of **one record** are also read through that record, without any permission of the log, by the [history contract](history.md).
+
 ## 7. Integrity and retention
 
 - Entries are append-only. No API operation, and no application code path outside retention and the redaction of section 7.1, can change or delete an entry, and the log accepts entries only from the audit events of section 1.1
@@ -194,3 +199,4 @@ A conforming implementation passes the following checks, allowing for the delay 
 - the list operation returns only the current tenant's entries, including under filters, and a request for another tenant's entry returns the same response as for a nonexistent one
 - the log has no operation that creates, updates or deletes an entry
 - every entry has the required properties for its `kind` and `actor.type`
+- an entry of a line has `parent` with the type and id of its record (the category *lines*)

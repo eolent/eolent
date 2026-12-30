@@ -64,6 +64,52 @@ export function checkManifest(m) {
     }
   }
 
+  // A lines entity is part of its parent (spec/lines.md): same module, same tenancy, one level, one per parent, and only its list.
+  const linesOfParent = new Map(); // parent name -> lines entity name
+  for (const e of m.entities ?? []) {
+    if (e.linesOf === undefined) continue;
+    const parentName = e.linesOf.startsWith(prefix) ? e.linesOf.slice(prefix.length) : undefined;
+    const parent = parentName === undefined ? undefined : entityList.get(parentName);
+    if (parent === undefined) {
+      out.push(`entity "${e.name}" linesOf "${e.linesOf}" must name an entity of this module, as "${prefix}<Entity>"`);
+      continue;
+    }
+    if (parent === e) out.push(`entity "${e.name}" cannot be its own lines`);
+    else if (parent.linesOf !== undefined) out.push(`entity "${e.name}" is the lines of "${parentName}", which is itself lines: lines have no lines`);
+    if (linesOfParent.has(parentName)) out.push(`entity "${parentName}" has two lines entities, "${linesOfParent.get(parentName)}" and "${e.name}"`);
+    else linesOfParent.set(parentName, e.name);
+    if ((e.tenancy ?? "tenantScoped") !== (parent.tenancy ?? "tenantScoped")) out.push(`entity "${e.name}" must have the tenancy of its parent "${parentName}"`);
+    for (const key of ["softDelete", "import", "history"]) if (e[key] === true) out.push(`entity "${e.name}" is lines and cannot declare ${key}`);
+    if (e.recordAccess !== undefined) out.push(`entity "${e.name}" is lines and cannot declare recordAccess`);
+    // Its only operation is the list, with a permission that reads the parent.
+    const reads = new Set((m.operations ?? []).filter((o) => o.entity === parentName && o.method === "GET").map((o) => o.permission));
+    const own = (m.operations ?? []).filter((o) => o.entity === e.name);
+    if (own.length > 1) out.push(`entity "${e.name}" is lines and has only its list, not ${own.length} operations`);
+    for (const o of own) {
+      if (o.method !== "GET" || o.path.includes("{")) out.push(`operation "${o.operationId}": lines are written through their parent, "${e.name}" has only its list`);
+      else if (!reads.has(o.permission)) out.push(`operation "${o.operationId}" lists lines and needs a permission that reads "${parentName}"`);
+    }
+    for (const ev of m.events ?? []) if (ev.entity === e.name && ev.direction === "publishes") out.push(`event "${ev.name}" is about lines; the events are the parent's`);
+  }
+
+  // An entity with a history (spec/history.md) is audited tenant data, and the module declares its ReadHistory permission.
+  for (const e of m.entities ?? []) {
+    if (e.history !== true) continue;
+    if (e.auditing === false) out.push(`entity "${e.name}" has history but is not audited`);
+    if (e.tenancy === "none") out.push(`entity "${e.name}" has history but is not tenant data`);
+    const own = (m.operations ?? []).filter((o) => o.entity === e.name);
+    const read = own.filter((o) => o.method === "GET" && /\{[^/]+\}\/history$/.test(o.path));
+    if (read.length === 0) out.push(`entity "${e.name}" has history but no operation GET .../{id}/history`);
+    // The manifest has no plural of an entity: the collection in the path is it, in kebab case (spec/api-conventions.md section 2).
+    const plurals = read.map((o) => o.path.split("/").at(-3).replaceAll("-", ""));
+    const isOwn = (name, plural) => name?.toLowerCase() === `${prefix}${plural}.ReadHistory`.toLowerCase();
+    const declared = (m.permissions ?? []).some(
+      (p) => (p.scope ?? "tenant") === "tenant" && (plurals.length ? plurals.some((plural) => isOwn(p.name, plural)) : p.name.startsWith(prefix) && p.name.endsWith(".ReadHistory")),
+    );
+    if (!declared) out.push(`entity "${e.name}" has history but the module declares no tenant permission "${prefix}<Plural>.ReadHistory"`);
+    for (const [i, o] of read.entries()) if (!isOwn(o.permission, plurals[i])) out.push(`operation "${o.operationId}" reads a history and needs the entity's ReadHistory permission`);
+  }
+
   for (const p of m.permissions ?? []) {
     // The Everyone role holds tenant permissions only (spec/permissions.md, section 2).
     if (p.heldByEveryone === true && (p.scope ?? "tenant") !== "tenant") out.push(`permission "${p.name}" is held by everyone but has scope "${p.scope}"; only a tenant permission can be`);
