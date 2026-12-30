@@ -39,6 +39,7 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 
 - **S1.** The tenant administrator registers a seller by choosing a Parties company. A seller has a default currency, an accounting currency, a default payment term in days, a default print language and a default payment method (`bankTransfer` unless changed), and can be deactivated. A seller that is deactivated or has no active number series cannot be chosen for a new invoice. The same holds for a seller whose company in Parties is deactivated or erased: no invoice is created, duplicated or confirmed for it. A credit note is the exception to the refusals of this requirement (CN4).
 - **S2.** A seller has any number of **bank accounts** (name, IBAN, SWIFT, account number); at most one is the default. An invoice names one of its seller's bank accounts or none.
+- **S3.** **A change that takes two writes happens whole or not at all** (**planned** in .NET): replacing the active number series (the old one retired and the new one added), adding or choosing a default bank account, and removing the default one are each one transaction. .NET commits in two steps today, so a failure between them leaves a seller with no active series or no default account; Kotlin is right.
 - **N1.** A seller has at most one active series per document type (invoice, credit note), and never two series with the same format, whatever their types (the numbers of a format belong to one series). A series has a **format** and a **first counter**. The format must contain exactly one `{counter:0000}` (the zeros give the padding: four zeros pad to four digits) and may contain `{yyyy}` (the year of the issue date) and fixed text. With `{yyyy}` the counter restarts at the first counter every year.
 - **N2.** The document number is taken when an invoice is confirmed, **inside the transaction that confirms it**: either the invoice is confirmed and the number is used, or neither happens. A failed confirmation leaves no gap. Two confirmations at once get different numbers. The counter is a row that the platform's sequence service updates inside that transaction (not a database sequence object, which would not roll back), so a rollback gives the number back. The order inside the transaction is fixed: the reads and checks, the number from the series, the invoice and its event data written, then the commit; the event of K2 is built after the number is taken (the platform guarantees that order).
 - **N3.** A document number is unique per seller. Two invoices of one seller never share one, whatever created them. This holds across document types: a credit note never has the number of an invoice of the same seller.
@@ -46,7 +47,7 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 
 ### Customers and the catalog
 
-- **C1.** The customer of an invoice is an **active** company of Parties. A customer belongs to at most one **customer group** and has at most one invoicing e-mail (up to 320 characters). The settings of a customer (its group and its invoicing e-mail) can be set only for a company that exists and is not erased. When Parties erases a company, Invoicing consumes its event `parties.company.erased` and removes the invoicing e-mail. The snapshots of confirmed invoices are not touched (I4).
+- **C1.** The customer of an invoice is an **active** company of Parties. A customer belongs to at most one **customer group** and has at most one invoicing e-mail (up to 320 characters). The settings of a customer (its group and its invoicing e-mail) can be set only for a company that exists and is not erased. When Parties erases a company, Invoicing consumes its event `parties.company.erased` and removes the invoicing e-mail. An e-mail kept for a company erased before Invoicing did this is removed by the job `Invoicing.Erasure.Clean` (**planned**), which has no schedule, is started per tenant by a person with `Invoicing.Catalog.Manage`, asks the Parties lookup for each customer that has an e-mail, and can be repeated; the audit entries of those settings are cleaned as D5 of the [Parties PRD](parties.md) says. The snapshots of confirmed invoices are not touched (I4).
 - **C2.** The tenant keeps **customer groups** (a name, up to 255 characters). A group that has customers or price lists cannot be deleted; it can be deactivated.
 - **T1.** The tenant keeps **tax rates**: a name, a rate in percent (0 to 100, up to two decimals), an optional validity period and a flag for the standard rate. A tax rate that a line uses is never deleted. VAT is grouped by the **rate**, so two tax rates with the same percent give one VAT row.
 - **U1.** The tenant keeps **units of measurement** (a name). A unit that active products use cannot be deleted.
@@ -98,11 +99,83 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 - **CN11.** Credit notes have their own operations, under `/api/v1/credit-notes`: list (filtered by the corrected invoice, seller, customer, status, issue date, tax point date and number), get, change, delete, confirm, print and print link; a draft is created under its invoice (`POST /api/v1/invoices/{invoiceId}/credit-notes`). A response names the corrected invoice and its document number. No invoice operation returns or changes a credit note, and no credit note operation an invoice.
 - **CN12.** A confirmed credit note is printed as I11, I12a to I12e say for an invoice, in its print language, for every language the invoice print has. It is titled as a credit note (in Czech "Opravný daňový doklad"), and shows its own number, the **number of the corrected invoice**, the reason, the parties of the snapshot with their tax numbers, the issue date, the date of the correction (the tax point date), the negative differences per rate of the tax base and the VAT and in total, the conversion rate and accounting amounts when the currency differs, and the reverse-charge statement when the flag is set. It shows no due date, bank account or payment method; the variable symbol, where shown, is the corrected invoice's number.
 
+### Unpaid and overdue invoices
+
+Invoicing owns these lists: the payment state is kept on the invoice (I15, K3), so no list reads Payments. **Planned.**
+
+- **L1.** The invoice list (I10) can be filtered by **payment state** (`filter[paymentState]`, any of `unpaid`, `partlyPaid`, `paid`, `unknown`; `unknown` is a confirmed invoice with no state, I15) and by **due date** (`filter[dueDate][lt]`, `[lte]`, `[gt]`, `[gte]`), and sorted by the due date. Both filters return confirmed invoices only.
+- **L2.** What is **outstanding** on a confirmed invoice with a payment state is the grand total plus the credited total (CN9, zero until credit notes exist) less the paid amount, never below zero. An invoice response shows it as `outstanding`; without a payment state it is absent.
+- **L3.** An invoice is **unpaid** when its state is `unpaid` or `partlyPaid` and something is outstanding. It is **overdue** when it is unpaid and its due date is **before** the day of the question: on the due date it is not yet overdue. The day is `asOf` when the client gives one and today in UTC otherwise; a screen sends the user's own date. `filter[unpaid]=true` and `filter[overdue]=true` apply these definitions. An invoice credited in full, one with a total of zero and a negative one are in neither. With instalments (IP4) the amount that is due counts.
+- **L4.** An invoice **with no payment state is never called unpaid or overdue**, because nothing is known of it (I15). The screen has an "Unpaid" and an "Overdue" view with the columns due date, customer, grand total and outstanding, says how many confirmed invoices have no state, and, when no invoice has one, says that payments are not recorded in this application instead of showing an empty "nothing is overdue". The lists follow Payments with the delay of its delivery.
+
+Left out: totals per customer and ageing buckets, reminders, a due date moved to a working day (the stored date counts; section 10), and lists in Payments itself.
+
+### Invoices created from another module
+
+For an order module and the like. **Planned.** The write is one of [ADR 0009](../adr/0009-cross-module-references.md), decision 8.
+
+- **O1.** The Contracts offer **create a draft invoice for a source**. It is not an HTTP operation, the host decides which module may call it, and the calling module checks its own permission for the current principal first. It takes the **source** (the calling module's name, a source type, a source id of at most 100 characters and an optional label of at most 255, for example the order number), a seller, a customer, optionally a currency, conversion rate, dates, payment term, payment method, reverse-charge flag, bank account and note, and at least one line (narration, quantity, tax rate, and a unit price or a typed total, optionally a product). It applies the rules of I1, I2, I8, I9, S1 and C1 and returns the draft's id. It never confirms and takes no number.
+- **O2.** **Once per source.** Within a tenant at most one invoice has a given (module, type, id). A call for a source that has one, draft or confirmed, returns it (id, status and document number) and changes nothing, publishes nothing and audits nothing, whatever the other arguments are. When that draft was deleted, the source is free and a call creates a new one. Two calls at once create one: the loser fails with the unit of work's conflict, and its repeat finds the winner's. A source that was invoiced and credited keeps its invoice; a second invoice for the same order needs another source id.
+- **O3.** **All or nothing.** The write takes part in the **caller's unit of work** and never commits by itself: the order, the stock movement, the draft, its `invoicing.invoice.created` event and the audit entries are committed together or not at all. A refusal by a rule of Invoicing is returned as the same validation error as over HTTP, and the caller does not commit.
+- **O4.** **Prices.** Without the flag `agreedPrice`, a line follows P4; a given unit price that differs from a price that applies is refused (`Invoicing.Line.PriceDiffers`), never silently replaced. With the flag the given unit price is **agreed in the source**: it is not resolved again on a change of the customer or tax point date, confirmation does not refuse it, and a change of the currency is refused while such a line exists. A user who changes the price of such a line removes the flag and P4 applies.
+- **O5.** The invoice shows **where it came from**: `source` (module, type, id, label) is read-only, returned by the invoice operations and by the lookup of K1, shown on the screen as "created from", not printed, and not copied by a duplicate (I6) or onto a credit note. The label is a sensitive property and must not name a person. The Contracts also offer **find by source**, which returns the invoice's id, status and number, draft included.
+- **O6.** The draft is Invoicing's from then on: a user with the permission can change and delete it as any draft. The source module learns of deletion and confirmation from `invoicing.invoice.deleted` and `.confirmed` (which carry the invoice id) and must not assume the draft still matches the order.
+
+Left out: changing or cancelling the draft from the source, confirming from the source, credit notes from a source, the same over HTTP.
+
+### PDF and sending by e-mail
+
+**Planned.** The libraries and the font are [ADR 0044](../adr/0044-pdf-of-documents.md).
+
+- **PD1.** A user who may read invoices downloads the **PDF** of a confirmed invoice, and one who may read credit notes that of a confirmed credit note (`GET /api/v1/invoices/{invoiceId}/pdf`, `GET /api/v1/credit-notes/{creditNoteId}/pdf`). A draft is refused (`409 Invoicing.Invoice.NotConfirmed`). The PDF shows what the print of I11 or CN12 shows, from the same snapshot, in the same print language and with the same rule for languages not yet released ([languages](../languages.md)). The file name is the document number with characters that a file system refuses replaced. It is made on request and not stored. The response carries `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`.
+- **PD2.** The server makes the PDF with a library of its own process, **without a browser**, and embeds its font. A document with a character that no configured font has is refused (`Invoicing.Pdf.CharacterNotSupported`) rather than printed with gaps; the deployment can add font files. Long documents continue on further pages with the table heading repeated and page numbers. The printable page (I11) stays.
+- **PD3.** A user with `Invoicing.Invoices.Send` (`Invoicing.CreditNotes.Send` for a credit note) **sends** a confirmed document by e-mail (`POST .../actions/send`, `Idempotency-Key` required): one to ten recipients, by default the customer's invoicing e-mail (C1), and optionally a message of at most 2000 characters. Without any recipient it is refused. The subject and the standard text are in the print language; the reply-to is the general e-mail of the seller's company as the snapshot holds it; the sender is the platform's. The PDF is attached. The e-mail goes through the platform's **mail sender** ([mail contract](../../spec/mail.md)) in the same unit of work as its record (PD4), so a failed request sends nothing. The mail module is an optional dependency: without it the operation answers `409 Invoicing.Send.NotAvailable`.
+- **PD4.** Each send leaves a **trace** on the document, read by `GET .../sends`: when, by whom, the recipients, the SHA-256 of the attached file, and the status `queued`, `sent` (the relay accepted it, which is not proof of delivery) or `failed` with the reason, taken from the events of the mail module. The message text is not kept. Recipients are sensitive properties: not in events or audit entries. The document itself does not change (I5).
+- **PD5.** **Erasure.** When Parties erases a company, Invoicing removes the recipients from the traces of its documents (the date, status and hash stay) as well as the invoicing e-mail (C1). An address of a contact person that is not the customer company's cannot be found from the erasure of that person: `GET /api/v1/invoice-sends?filter[recipient]=` finds the traces with an address, and `POST /api/v1/invoice-sends/{sendId}/actions/forget-recipients` (`Invoicing.Invoices.ForgetRecipients`) removes them.
+
+Left out: sending on confirmation, several documents in one message, editing templates, a logo, reminders, delivery or reading receipts, recording the customer's consent, keeping the sent file, signing the PDF, PDF/A and structured e-invoices.
+
+### Discounts
+
+**Planned.** Discounts are percentages; a discount of a fixed amount stays a negative line (I3b).
+
+- **DC1.** An invoice line with a unit price can have a **line discount** `discountPercent` (0 to 100, two decimals). Its line total is `quantity × unit price × (1 − p / 100)`, rounded once as in I2. The amount of the discount shown is the rounded `quantity × unit price` less the line total. A line with a typed total has none. A discount applies on top of a price from a price list (P4); the unit price stays the list price.
+- **DC2.** An invoice can have a **document discount** `discountPercent` (0 to 100, two decimals). It is applied **per tax rate**: for each rate, `discount = round(sum of the line totals × p / 100)` half away from zero, and the **base** is the sum less that discount. VAT is `base × rate / 100` as in I3. It applies to every line, negative lines included.
+- **DC3.** The **total of lines** of I3 stays the total without VAT that the VAT rows are built on, that is the sum of the bases, after all discounts; consumers of K1, the events and the accounting conversion read it unchanged. The response and the preview also give the subtotal before the document discount and the discount of each rate. The rule of I3b is unchanged and no discount can take a non-negative rate below zero.
+- **DC4.** The print and the PDF show for each line the unit price, the discount percent and the line total, and, with a document discount, the subtotal, the percent and the discount per rate, then base and VAT ([Article 226 (8) of the VAT Directive](https://www.legislation.gov.uk/eudr/2006/112/article/226) asks for discounts not included in the unit price; [Article 79 (b)](https://www.legislation.gov.uk/eudr/2006/112/article/79) leaves a discount given at the time of supply out of the taxable amount).
+- **DC5.** A credit note copies the document discount (CN2) and by-line lines the line discount; neither can be changed. A by-line quantity is computed as DC1 says, negated. The document discount is applied, per rate, to the sum of the by-line lines and not to by-rate lines, whose amount is already a base (CN3). The remainder rule of CN6 and the limit of CN5 work on bases and VAT as stored, so crediting in full, at once or in parts, still nets to zero. The full credit of CN3 by lines is used when the lines, after the discount, add up to the invoice's VAT rows.
+- **DC6.** A duplicate copies both discounts. Lines from another module (O1) may carry a line discount. Invoices without a discount, and all loaded ones, keep their figures (G3).
+
+Left out: discounts for early payment (a later correction, not a discount on the invoice), price tiers and quantity discounts, a discount kept on a customer or price list, fixed amounts.
+
+### Payment in instalments
+
+**Planned.**
+
+- **IP1.** A draft invoice can have **instalments**: 2 to 60 pairs of a due date and an amount greater than zero, with strictly increasing dates, none before the issue date, set and replaced as a whole. While it has them, its due date is the last of those dates and is not set on its own. A draft may have a sum that does not yet match; the screen offers to split the total into a chosen number of monthly amounts, the last taking the remainder.
+- **IP2.** Confirming is refused unless the amounts add up to the grand total (`Invoicing.Invoice.InstalmentsDoNotAddUp`), and with `paidAtConfirmation` or the method `cashOnDelivery`. From then on the instalments are part of the issued document (I4, I5): the print and PDF list them, and K1 returns them. A duplicate copies the amounts with the dates moved by the difference of the issue dates.
+- **IP3.** A **credit note** has no instalments. What is credited reduces the **latest** instalments first, computed on reading; the stored schedule does not change.
+- **IP4.** What is **paid** covers the **earliest** instalments first. The **amount due** on a day is the sum of the instalments, after IP3, whose date is before that day, less the paid amount, never below zero. The invoice is overdue when something is due (L3); the response shows the amount and the next due date. The payment state (I15) stays one for the whole invoice.
+- **IP5.** [Payments](payments.md) needs no change: a payment is for the invoice, not for an instalment, and its balance is the invoice's.
+
+Left out: interest, fees, a schedule changed after confirmation (credit and issue anew, or an agreement outside the system), instalments as tax documents of their own, instalments on advance payments.
+
+### Credit limit and payment term of a customer
+
+**Planned.** Both are kept by Invoicing with the customer settings (C1), because they mean something only here.
+
+- **CL1.** A customer can have its own **payment term** in days (0 to 3650). A new draft without a payment term or due date in the request takes the customer's, then the seller's (I1, I8). Changing it, or the customer of a draft, changes no existing due date. The screen notes a term above 60 days, which between businesses needs an express agreement that is not grossly unfair ([Directive 2011/7/EU, Article 3 (5)](https://eur-lex.europa.eu/eli/dir/2011/7/oj)).
+- **CL2.** A customer can have a **credit limit**: an amount and its currency. It is a **warning, never a refusal**: what a customer owes is known only as far as payments are recorded (I15), and a wrong block stops a sale. Creating and confirming work as before.
+- **CL3.** A user who may read invoices can ask for a customer's **credit position**: the limit, the **open amount** (what is outstanding, L2, on confirmed invoices of all sellers in the limit's currency whose state is `unpaid` or `partlyPaid`), the **unknown amount** (confirmed invoices in that currency with no payment state, grand total plus credited total), whether there are invoices in other currencies, and `exceeded` when the open amount, plus the draft named in the question, is above the limit. The draft screen shows the warning before confirmation, and names the unknown amount beside it.
+
+Left out: a refusal or an approval when the limit is exceeded, conversion between currencies, a limit per seller or customer group, a term per customer group.
+
 ### Concurrency, repeats and permissions
 
 - **X1.** Every change of a draft, every confirmation and every change of a catalog record requires the version the user last saw; a stale change is refused (`412`/`428`, as the API conventions define).
 - **X2.** Creating a draft, a line, a seller or any catalog record, and confirming, can be repeated safely with an idempotency key. A repeated confirmation never takes a second number.
 - **X3.** A user sees and changes only what their permissions allow, in their tenant (the platform's tenant isolation applies to every table). There is **no row-level restriction per seller** in v1: a user who may read invoices reads the invoices of every seller of the tenant.
+- **X4.** Two requests that race past a uniqueness check are answered with the validation error of the check, or with `409 Invoicing.Request.Conflict`, never with an unexpected error (**planned** in .NET; Kotlin does this).
 
 ### Contract offered to other modules (ADR 0009)
 
@@ -142,6 +215,8 @@ All permissions follow the [permission contract](../../spec/permissions.md). Dra
 | `Invoicing.Sellers.Manage` | register and change sellers, their bank accounts and series |
 | `Invoicing.Catalog.Read` / `Manage` | read the catalog; change tax rates, units, products, groups, price lists, prices and customer settings |
 | `Invoicing.Migration.Resolve` (scope `host`) | the migration-only lookup |
+| `Invoicing.Invoices.Send`, `Invoicing.CreditNotes.Send` | send a confirmed document by e-mail (**planned**, PD3) |
+| `Invoicing.Invoices.ForgetRecipients` | remove the addresses from the trace of a send (**planned**, PD5) |
 
 ## 7. Events
 
@@ -159,9 +234,9 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 
 - **Other corrections** of a confirmed invoice than a credit note (CN1 to CN12): a document that **raises** the amount (a debit note); a change of anything but amounts in place (a wrong customer or rate is corrected by crediting in full and issuing a new invoice); a credit note without an invoice, for several invoices or as a periodic summary (§ 45 (4)); cancelling or crediting a credit note; correcting the base of a bad debt (§ 46).
 - Proving or recording that a credit note reached the customer; offsetting a credit against another invoice; the time limit for corrections (nothing is refused by age).
-- Sending an invoice by e-mail, recording payments (the [payments](payments.md) module), payment matching, reminders, recurring invoices, a PDF generator on the server.
+- Recording payments (the [payments](payments.md) module), payment matching, reminders, recurring invoices. Sending and the PDF are PD1 to PD5.
 - Exchange-rate tables: the conversion rate is typed on the invoice.
-- Discounts, price quantities and price tiers; a line has a unit price or a typed total.
+- Price quantities and price tiers, and discounts other than DC1 to DC6; a line has a unit price or a typed total.
 - Row-level restriction per seller.
 - Fiscal receipts, e-invoicing formats (ISDOC, Peppol), advance payments.
 
@@ -191,12 +266,17 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 - A wrong tax rate (§ 43) corrected by a full credit note at the rates of the original and a new invoice.
 - What a seller that is not a VAT payer should see as the title of the document, and whether anything of § 45 or of a reverse-charge supply is missing from CN12.
 - Whether negative invoices issued before I3b need a correction of their own.
+- **Lists (L3).** An invoice is overdue from the day after its stored due date, also when that date is a Saturday, Sunday or holiday. Whether [§ 607 of the Czech Civil Code](https://businesscenter.podnikatel.cz/pravo/zakony/obcansky-zakonik/f4580853/) moves a due date agreed as a day is for a lawyer to confirm; default interest is not computed.
+- **E-mail (PD3).** An electronic tax document may be used with the consent of the recipient ([§ 26 of the Czech VAT Act](https://businesscenter.podnikatel.cz/pravo/zakony/dph/f2548742/), [Article 232 of the VAT Directive](https://eur-lex.europa.eu/eli/dir/2006/112/oj)). The module records no consent in this version; whether it must is to be confirmed.
+- **Keeping what was sent (PD1, PD4).** The PDF is made again on request from the frozen data, and only the hash of a sent file is kept. Whether that meets the duty to keep the document with its origin, integrity and legibility ([§ 34 and § 35 of the Czech VAT Act](https://businesscenter.podnikatel.cz/pravo/zakony/dph/f2548742/)) or the sent file itself has to be stored is to be confirmed.
+- **Discounts (DC2, DC5).** Rounding the document discount once per rate, and applying it to negative lines of the same invoice.
+- **Instalments (IP2 to IP4).** The schedule does not change the tax point or the VAT of the supply; it is not the payment calendar that serves as a tax document (§ 31 of the Czech VAT Act). The order in which payments and credits are set against instalments is the module's own rule for showing what is due and may differ from what the contract or [§ 1932 and § 1933 of the Civil Code](https://businesscenter.podnikatel.cz/pravo/zakony/obcansky-zakonik/f4632837/) say.
 
 None blocks the design. The build records the questions it could not settle in the strategy repository's open-questions list for the owner: the format of the real document numbers, the tenant boundary of the selling organisations, what reverse charge needs beyond the flag (I3a), and whether foreign-currency invoices are issued at all.
 
 ## 11. Enforced by
 
-This section lists the checks that keep the code in line with this PRD. The checks of the rows marked **planned** are not running yet; the section is updated as each one is built. A requirement that is not listed has **no check yet**.
+This section lists the checks that keep the code in line with this PRD. Reading both implementations on 2026-12-29 found two differences in behaviour, the subjects of S3 and X4; the payment method is on both prints. The checks of the rows marked **planned** are not running yet; the section is updated as each one is built. A requirement that is not listed has **no check yet**.
 
 | Requirement | Check |
 |---|---|
@@ -212,3 +292,11 @@ This section lists the checks that keep the code in line with this PRD. The chec
 | I13, I14, I15, K3, K4 | Domain and acceptance tests of the module, including that an older version of the payment state changes nothing; the data of `confirmed` and of `payment-state-changed` is checked against the hub's schemas in `scripts/module-events-schema.test.mjs`. **Planned**: the data of `confirmed` in the hub's conformance tests |
 | X1, X2, X3 | The platform's conformance suite and the module's HTTP tests |
 | G1 to G4 | The migration tests of the module and the migration check |
+| L1 to L4 | **Planned, not running**: domain tests of the two definitions (the due date itself, credited totals, unknown state), HTTP tests of the filters on PostgreSQL and SQL Server, screen tests of the empty and unknown cases |
+| O1 to O6 | **Planned, not running**: Contracts tests with a sample caller on every database: a repeat, a repeat after a delete, two calls at once, a rollback of the caller that leaves no draft and no event, the price rules, permissions and tenant isolation |
+| PD1 to PD5 | **Planned, not running**: tests that read the text back out of the PDF (Czech characters, several pages, a credit note), a refused character, the headers; with a mail catcher: one message per key, nothing on rollback, the attachment's hash equals the trace, the status from the mail events, the erasure of recipients, no address in events, audit or log |
+| DC1 to DC6 | **Planned, not running**: domain tests with worked examples of the rounding, several rates, 0 and 100 percent, a credit in full and in three parts that nets to zero, existing invoices unchanged; the print |
+| IP1 to IP5 | **Planned, not running**: domain tests of the sum, the dates, the order of payments and credits and the amount due on each boundary day; HTTP tests of the refusals; the print |
+| CL1 to CL3 | **Planned, not running**: domain tests of the order of the terms and of the position (credited, unknown, other currency), HTTP tests of permissions |
+| S3, X4 | **Planned, not running** in .NET: a test that fails the second write and finds the seller unchanged, and a race test on both databases |
+| C1, the job for e-mails kept before | **Planned, not running**: a test with a company erased before, the job, and a repeat |

@@ -158,11 +158,21 @@ The list operation supports `limit`, `cursor`, `sort` and `includeTotal` as in t
 
 ## 7. Integrity and retention
 
-- Entries are append-only. No API operation, and no application code path outside retention, can change or delete an entry, and the log accepts entries only from the audit events of section 1.1
+- Entries are append-only. No API operation, and no application code path outside retention and the redaction of section 7.1, can change or delete an entry, and the log accepts entries only from the audit events of section 1.1
 - A tenant's entries are tenant-scoped data. They follow the isolation rules of the [tenancy contract](tenancy.md), including that they never appear in another tenant's results
 - Retention is set per deployment. Removing entries because their retention period ended is not an audit event, but the deployment MUST keep an operational record of it (what range was removed and when); this contract defines no format for that record
 - `tenantSwitch` entries for host reads can be numerous. Deployments SHOULD give them their own retention period. They MUST NOT be sampled or dropped before that period ends; the retention rule above is the only reason to remove them. The write volume is a known cost of the rule
 - A deployment MAY forward entries to an external store. Entries are exported in the form in section 2
+
+### 7.1 Redacting what was kept of an erased record
+
+The one change an entry can undergo ([ADR 0043](../docs/adr/0043-redacting-audit-entries-of-erased-records.md)). Support is **planned**.
+
+- The audit module MAY offer, to code and never over HTTP, **redact the entries of an erased record**, named by resource type and id. Only the module that owns the entity calls it, and only for a record it has erased on a data-protection request; records that belong to it (the addresses of an erased company) are named the same way.
+- For each entry of that resource in the current tenant, every item of `changes` whose property is sensitive (section 5) **under the manifest loaded now** loses `old` and `new` and gets `redacted` `true`. An item already redacted is unchanged.
+- Nothing else changes: not the `id`, time, actor, kind, outcome, resource, paths or the other values, and no entry is added to or removed from what it describes. An entry that was changed gets `x-redactedAt`.
+- The same is done to audit events of that resource that are not yet written to the log (waiting, failed, dead) and to stored webhook deliveries of them.
+- The redaction is itself recorded: one entry per record, `kind` `action`, `action` `redact`, the resource, and `x-redactedEntries` with the number of entries changed. A repeat that changes none records nothing.
 
 ## 8. Conformance
 

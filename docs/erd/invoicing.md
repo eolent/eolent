@@ -80,6 +80,8 @@ The counters are kept by the platform's sequence service: a row per key that the
 
 `customerCompanyId` (uuid, the Parties company, no foreign key; unique per tenant), `customerGroupId` (foreign key, null), `invoicingEmail` (text 320, null).
 
+**Planned (CL1, CL2).** `paymentTermDays` (int, null, 0 to 3650), `creditLimit` (numeric 14,2, null, not negative) and `creditCurrency` (char 3, null), the last two set together.
+
 ### PriceList and ProductPrice
 
 `PriceList`: `name` (text 255), `customerGroupId` (foreign key), `validFrom`, `validTo` (date, null), `status`. Check: `validTo` is null or not before `validFrom`.
@@ -92,7 +94,7 @@ The counters are kept by the platform's sequence service: a row per key that the
 | `documentType` | text | no | `invoice` or `creditNote`. A credit note is a row of this table (CN1, [ADR 0042](../adr/0042-credit-notes-and-the-sign-of-amounts.md)) |
 | `correctsInvoiceId` | uuid | yes | Not null exactly for a credit note: the invoice it corrects (foreign key with the tenant) |
 | `reason` | text(1000) | yes | Of a credit note; not null when it is confirmed. A sensitive property (not in the audit log) |
-| `creditedTotal`, `creditedTotalAccounting` | numeric(14,2) | no | Of an invoice: the sums of the confirmed credit notes' grand totals, zero or negative, default 0 (CN9) |
+| `creditedTotal`, `creditedTotalAccounting` | numeric(14,2) | no | Of an invoice: the sums of the confirmed credit notes' grand totals, zero or negative (`ck_invoicing_invoice_credited_total`), default 0 (CN9) |
 | `sellerId` | uuid | no | Foreign key |
 | `customerCompanyId` | uuid | no | Parties company, no foreign key |
 | `currency` | char(3) | no | |
@@ -115,11 +117,21 @@ The counters are kept by the platform's sequence service: a row per key that the
 
 A credit note copies its seller, customer, currency, `conversionRate`, `accountingCurrency`, `isReverseCharge`, `printLanguage`, `paymentMethod` and, at confirmation, the snapshot without the bank account from its invoice (CN2, CN4); its `bankAccountId` is null, `paidAtConfirmation` false, `paymentTermDays` 0, `dueDate` the issue date (not shown) and the payment state columns stay null.
 
-Checks: `documentType` in `invoice`, `creditNote`; `correctsInvoiceId` is not null exactly for `creditNote`; a confirmed credit note has a `reason` and a `grandTotal` below zero (there is **no** such check on the sign of an invoice: rows confirmed before I3b may be negative); `status` in `draft`, `confirmed`; a confirmed invoice has `documentNumber`, `confirmedAt`, all four totals and a snapshot; a draft has none of them. There is no check between the three dates: a due date before the issue date is the user's business. Indexes: `(tenantId, correctsInvoiceId)`, `(tenantId, sellerId, issueDate)`, `(tenantId, customerCompanyId)`, `(tenantId, taxPointDate)` where confirmed (tax reads), `(tenantId, documentNumber)`, unique `(tenantId, legacyId)` where not null.
+**Discounts (DC1 to DC3, planned).** `Invoice.discountPercent` and `InvoiceLine.discountPercent` (numeric 5,2, not null, default 0, 0 to 100; a line without a unit price has 0). `InvoiceVatRow.discount` (numeric 14,2, default 0): the document discount of the rate, so `base` stays the taxed amount and `base + discount` is the sum of the line totals.
+
+**Lists (L1 to L3, planned).** No new column: the filters read `status`, `paymentState`, `dueDate`, `grandTotal`, `creditedTotal` and `paidAmount`. An index on `(tenantId, dueDate)` where confirmed serves them.
+
+Checks: `documentType` in `invoice`, `creditNote`; `correctsInvoiceId` is not null exactly for `creditNote`; a confirmed credit note has a `reason` and a `grandTotal` below zero (there is **no** such check on the sign of an invoice: rows confirmed before I3b may be negative); `creditedTotal` and `creditedTotalAccounting` are zero or negative (`ck_invoicing_invoice_credited_total`); `status` in `draft`, `confirmed`; a confirmed invoice has `documentNumber`, `confirmedAt`, all four totals and a snapshot; a draft has none of them. There is no check between the three dates: a due date before the issue date is the user's business. Indexes: `(tenantId, correctsInvoiceId)`, `(tenantId, sellerId, issueDate)`, `(tenantId, customerCompanyId)`, `(tenantId, taxPointDate)` where confirmed (tax reads), `(tenantId, documentNumber)`, unique `(tenantId, legacyId)` where not null.
+
+**Source (O1 to O5, planned).** `sourceModule` (text 100), `sourceType` (text 100), `sourceId` (text 100), `sourceLabel` (text 255), all null for an invoice made in Invoicing; the first three are set together. `sourceKey` (text 64, internal, null without a source): the lower-case hexadecimal SHA-256 of `{length of module}:{module}{length of type}:{type}{id}` in UTF-8. Unique `(tenantId, sourceKey)` where not null: a hash, because databases compare text differently (with or without regard to case and accents) and the source must match exactly. No foreign key: the source belongs to another module. `InvoiceLine.agreedPrice` (boolean, default false, O4).
 
 ### InvoiceLine
 
 `invoiceId` (foreign key), `position` (int, unique per invoice), `productId` (foreign key, null), `narration` (text 1000), `quantity` (numeric 14,4), `unitPrice` (numeric 14,2, null when the total was typed), `taxRateId` (foreign key), `taxRatePercent` (numeric 5,2: the rate at the time, copied), `lineTotal` (numeric 14,2), `correctsLineId` (uuid, null: the line of the corrected invoice that a by-line credit note line credits; a foreign key with the tenant). On a credit note the quantity and the line total are signed differences (CN8); a by-rate line (CN3) has no `correctsLineId`, no `productId`, no unit price, the quantity -1 and the tax rate of an invoice line of that percent. A line belongs to a draft until the invoice is confirmed; the application refuses changes afterwards (I5), and a trigger-free check is not possible on both databases, so the contract test proves it.
+
+### InvoiceInstalment
+
+**Planned (IP1).** `invoiceId` (foreign key with the tenant), `dueDate`, `amount` (numeric 14,2, greater than zero). Unique `(tenantId, invoiceId, dueDate)`. `Invoice.dueDate` holds the last date, so what reads the due date keeps working.
 
 ### InvoiceVatRow
 
@@ -128,6 +140,10 @@ Checks: `documentType` in `invoice`, `creditNote`; `correctsInvoiceId` is not nu
 ### PrintLink
 
 The print link of a confirmed invoice or credit note (I12, CN12): `id`, `tenantId`, `invoiceId` (foreign key with the tenant), `tokenHash` (the hash of the secret part of the URL, 32 bytes; the secret itself is never stored), `createdAt`, `expiresAt` (`createdAt` plus one minute) and `usedAt` (null until the link is consumed). Unique `tokenHash`. Consuming is one statement that sets `usedAt` where it is null and `expiresAt` has not passed and reads the number of rows it changed: one row means the caller got the page, none means `410` (I12c). The row is a credential's trace, not business data: it is not audited and not versioned. A retention step deletes rows a day after they expire (the application runs it when a new link is created; no read path deletes). Because a deleted row is indistinguishable from a link that never existed, **an unknown link is `410` too** (I12c): the response never depends on whether the row is still there. The index on `expiresAt` serves that deletion.
+
+### InvoiceSend
+
+**Planned (PD4).** `invoiceId` (foreign key with the tenant), `recipients` (text, null once removed), `replyTo` (text 320, null), `pdfSha256` (32 bytes), `status` (`queued`, `sent`, `failed`), `failureReason` (text 50, null), `sentBy` (uuid), `createdAt`. The mail key is `invoicing:send:<id>`, which holds no personal data. Index `(tenantId, invoiceId)`.
 
 ## 4. What the database enforces and what it cannot
 
