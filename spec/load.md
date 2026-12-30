@@ -136,7 +136,7 @@ A row is **rejected** when it cannot be stored truthfully or safely. It is alway
 
 - a value has the wrong type, is too long or too precise, or a required value is empty and has no `default`;
 - it breaks a unique rule, also against a deleted record ([soft delete contract](soft-delete.md) section 6);
-- a reference has an old value and no record to point to, or points to a deleted record;
+- a reference has an old value and no record to point to, or points to a deleted record. Where the old row it names has a tombstone (section 9.3), the record was erased here: the code is `Eolent.Load.ReferenceErased`, with the name of the field, so that it is told apart from a reference that the mapping gets wrong;
 - a text is not valid UTF-8 or holds the zero character;
 - it breaks a rule that the database enforces;
 - it breaks a rule that the module has not named as one that may be marked.
@@ -371,7 +371,7 @@ There is **no tolerance**. A check **passes** only when each of these is zero or
 | `samples` | for 20 records of each entity: `entity`, `legacyId`, `id`, `old`, `new` |
 
 - In `counts`, `read` MUST equal the sum of `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted` and `erased`.
-- A `code` of a rejection or a mark is an item code of the [error format](error-format.md) or a code of the module, or one of `defaulted`, `no-owner` and `unresolved`. A code in `listed` is one of `kept`, `gone`, `deleted`, `erased`, `not-updatable`, `merge-difference`, `merge-refused`, `missing-file`, `refused-file`, `unmatched-user`, `inexact-time`, `outside-series`, `expired-history` and `unused-acceptance`.
+- A `code` of a rejection or a mark is an item code of the [error format](error-format.md) or a code of the module, or one of `Eolent.Load.ReferenceErased`, `defaulted`, `no-owner` and `unresolved`. A code in `listed` is one of `kept`, `gone`, `deleted`, `erased`, `not-updatable`, `merge-difference`, `merge-refused`, `missing-file`, `refused-file`, `unmatched-user`, `inexact-time`, `outside-series`, `expired-history` and `unused-acceptance`.
 - The samples are the records with the smallest ids, so two checks show the same ones.
 
 ## 13. Secrets and personal data
