@@ -184,18 +184,23 @@ Two changes by a load have their ordinary entry as well, with the same actor: an
 | `id` | derived as in section 8.2 from the entity `history:<Module.Entity>` and the legacy identifier of the change, `<source>:<from>:<key>` |
 | `occurredAt` | the old time |
 | `kind` | `create`, `update` or `delete` |
-| `actor` | `type` `system`, `x-component` `load`, `x-source` the `source` of the mapping, `x-sourceUserId` the old user's id |
+| `actor` | `type` `system`, `x-component` `load`, `x-source` the `source` of the mapping, `x-sourceUserId` the old user's id when there is one |
 | `resource` | the loaded record |
 | `changes` | the carried fields |
 
 - Entries MUST be published as audit events. A load MUST NOT write the log directly.
-- **No personal data enters the log.** An entry MUST NOT hold the name or address of the old user.
+- **No personal data enters the log.** An entry MUST NOT hold the name or address of the old user. `x-sourceUserId` is written only when the value of the `user` column is a whole number or a UUID: an old log that names its users by sign-in name or address gives no `x-sourceUserId`.
 - A field that is secret, listed in `sensitiveProperties`, or a reference is recorded with `redacted` `true` and no values.
 - A text field that is not sensitive carries its values only when its change in the mapping says `confirmed`. Otherwise it is `redacted`.
 - A field that the mapping does not name is not carried. Old messages in free text MUST NOT be carried.
+- An old value is carried as the field would hold it: the `transform` and `map` of the field's rule apply, and moments are read in the time zone of the mapping. A value that cannot be read as the type of the field (for an enumeration, as one of its names) makes that change `redacted`.
+- A field that holds any id counts as a reference.
 - `plan` MUST list every field whose values would be carried.
-- An entry older than the retention period is not written, and is listed.
-- History of an erased record is not carried.
+- An entry older than the retention period is not written, and is listed (`expired-history`). The retention of the audit log is a setting of the deployment, so the run is told it; without it no entry counts as old.
+- History of an erased record is not carried. History is carried only for a record that the load map holds and that is not deleted; the changes of a merged row go to the record of its survivor.
+- A change without a usable key, time or `kind` is rejected like a row. So are two changes with one key.
+- A change is published once. The load map remembers it in the same transaction, and a later run publishes nothing for it, also when the old row was changed since: the log is append-only.
+- The history of an entity without an audit log cannot be carried; `plan` and `run` MUST refuse such a mapping.
 
 ## 8. Identifiers
 
@@ -271,13 +276,16 @@ A loaded record keeps its old number. `series` in the mapping names the entities
 
 ## 10. Duplicates and merges
 
-`merge` in the mapping names, per entity, the fields by which `duplicates` groups records, each optionally compared in lower case (`lowerCase`) or by letters and digits only (`lettersAndDigits`, which also ignores case). `duplicates` writes `load/merge.csv`, UTF-8 with the header `entity,group,legacyId,survivor,confirmed`.
+`merge` in the mapping names, per entity, the fields by which `duplicates` groups records, each optionally compared in lower case (`lowerCase`) or by letters and digits only (`lettersAndDigits`, which also ignores case). `duplicates` writes `load/merge.csv`, UTF-8 with the header `entity,group,legacyId,survivor,confirmed,name`.
+
+`name` is there for the person who confirms: what they know the row by, such as its name field, or the values that the rule compares when the entry has no such field. `duplicates` writes it, and a value that a spreadsheet would run as a formula is held back as in the users file. When the file is read back the column is ignored, and a file without it is valid. The name MUST NOT be written to the tables of the load, to a log or to the report.
 
 - Only a group whose every row has `confirmed` `yes` is merged. It MUST have exactly one row with `survivor` `yes`.
 - The merged record has the values of the survivor. A value that differs in another row of the group is listed.
 - Every reference to a row of the group points to the survivor's record.
 - A merge of records that an earlier run already loaded as separate records MUST NOT be done; it is listed. Load into an empty database instead.
 - `duplicates` MUST NOT change the confirmations that the file already has.
+- A row that `duplicates` adds to a group is not confirmed, so the group is not merged until a person confirms it. `plan` and `run` MUST name and count every group that has confirmed and unconfirmed rows.
 
 ## 11. Users, passwords and files
 
