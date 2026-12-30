@@ -12,7 +12,7 @@ Orders, requests and tickets of an application are known to people by a number. 
 A generator MAY give a new entity a number from a series.
 
 1. **The number is a text property of the entity**, set by the module when the record is created. No request holds it, and it never changes.
-2. **The series is per tenant and per entity, and gap-free** in the sense the kernels already give: a create that fails takes no number, and a number that was given is never given again, also after a delete.
+2. **The series is per tenant and per entity, and gap-free for creates:** a create that fails takes no number. A number that was given is never given again, so deleting a record leaves a hole, which is meant.
 3. **The number names the record** wherever a name is shown: the first column of the list, the title of the record and the pickers of references. The list is searched by it.
 4. **The format is code of the module.** The generated default is the counter with zeros in front to six digits. A prefix or a year is the owner's edit, made before the first record.
 5. **It is unique per tenant** in the database.
@@ -23,5 +23,5 @@ No contract of the hub changes: the property is an ordinary property of the API 
 
 ## Consequences
 
-- A record with such a number cannot be written by a load (ADR 0045), which keeps old numbers. An application that loads old records adds a path of its own for them and raises the series.
+- The generator gives such a record no way to be written by a load (ADR 0045): the series would number it anew, and a load keeps old numbers. An application that loads old records adds a path of its own that writes each old number and then raises the series past the highest one, so no number is given twice. Until it is raised, a series starts at 1.
 - A series is a point of serialisation of its creates, which suits documents and does not suit a high-volume log.
