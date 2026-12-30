@@ -205,7 +205,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "lines", "softDelete", "load", "importedRecords"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "history", "lines", "softDelete", "load", "importedRecords"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -369,6 +369,196 @@
           "properties": {
             "creator": { "$ref": "#/$defs/principal" },
             "importer": { "$ref": "#/$defs/principal" }
+          }
+        }
+      }
+    },
+    "history": {
+      "description": "Required when the deployment claims the capability history (spec/history.md): an entity with history, soft delete and a sensitive property. tenantA holds its permissions, ReadHistory and Restore included, sees names and creates linked records; tenantB holds its ReadHistory and read permissions.",
+      "type": "object",
+      "required": [
+        "collectionPath",
+        "record",
+        "textProperty",
+        "resourceType",
+        "sensitiveProperty",
+        "actorName",
+        "principals"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "collectionPath": {
+          "type": "string",
+          "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+        },
+        "record": {
+          "type": "object",
+          "description": "The properties of a right record, without textProperty."
+        },
+        "textProperty": {
+          "type": "string",
+          "description": "A string property of the record that a create and an update write and the history shows."
+        },
+        "resourceType": {
+          "type": "string"
+        },
+        "sensitiveProperty": {
+          "type": "string",
+          "description": "A string property that the audit log redacts."
+        },
+        "actorName": {
+          "type": "string",
+          "description": "The display name of the tenantA principal, not an address."
+        },
+        "principals": {
+          "description": "Users of tenant A. reader holds the read and ReadHistory permissions of the entity and no Restore and no permission of the audit log; noHistory holds the read permission and not ReadHistory or Update; noRead holds ReadHistory and not the read permission. Optional: noNames, as reader without Identity.People.Read and Identity.Users.Read; noReference, as reader without the read permission of the linked record.",
+          "type": "object",
+          "required": [
+            "reader",
+            "noHistory",
+            "noRead"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "reader": {
+              "$ref": "#/$defs/principal"
+            },
+            "noHistory": {
+              "$ref": "#/$defs/principal"
+            },
+            "noRead": {
+              "$ref": "#/$defs/principal"
+            },
+            "noNames": {
+              "$ref": "#/$defs/principal"
+            },
+            "noReference": {
+              "$ref": "#/$defs/principal"
+            }
+          }
+        },
+        "reference": {
+          "description": "Optional. A reference of the record to another entity.",
+          "type": "object",
+          "required": [
+            "idProperty",
+            "collectionPath",
+            "createBody",
+            "nameProperty"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "idProperty": {
+              "type": "string",
+              "pattern": "Id$"
+            },
+            "collectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "createBody": {
+              "type": "object"
+            },
+            "nameProperty": {
+              "type": "string",
+              "description": "The property that names a linked record."
+            }
+          }
+        },
+        "lines": {
+          "description": "Optional. The entity has lines (spec/lines.md): a right line without textProperty.",
+          "type": "object",
+          "required": [
+            "line",
+            "textProperty",
+            "resourceType"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "line": {
+              "type": "object"
+            },
+            "textProperty": {
+              "type": "string"
+            },
+            "resourceType": {
+              "type": "string",
+              "description": "The resource type of a line."
+            }
+          }
+        },
+        "plain": {
+          "description": "Optional. An entity with history and without soft delete.",
+          "type": "object",
+          "required": [
+            "collectionPath",
+            "record",
+            "textProperty",
+            "resourceType"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "record": {
+              "type": "object",
+              "description": "The properties of a right record, without textProperty."
+            },
+            "textProperty": {
+              "type": "string",
+              "description": "A string property of the record that a create and an update write and the history shows."
+            },
+            "resourceType": {
+              "type": "string"
+            }
+          }
+        },
+        "owned": {
+          "description": "Optional. An entity with history and own records (rule person).",
+          "type": "object",
+          "required": [
+            "collectionPath",
+            "record",
+            "textProperty",
+            "resourceType",
+            "principals"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "record": {
+              "type": "object",
+              "description": "The properties of a right record, without textProperty."
+            },
+            "textProperty": {
+              "type": "string",
+              "description": "A string property of the record that a create and an update write and the history shows."
+            },
+            "resourceType": {
+              "type": "string"
+            },
+            "principals": {
+              "description": "Users of tenant A who hold the entity's permissions, ReadHistory included, and not its readAll.",
+              "type": "object",
+              "required": [
+                "owner",
+                "other"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "owner": {
+                  "$ref": "#/$defs/principal"
+                },
+                "other": {
+                  "$ref": "#/$defs/principal"
+                }
+              }
+            }
           }
         }
       }

@@ -15,6 +15,7 @@ import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
 import { createSoftDeleteStub } from "./stub/soft-delete.mjs";
 import { createImportStub } from "./stub/import.mjs";
 import { createLinesStub } from "./stub/lines.mjs";
+import { createHistoryStub } from "./stub/history.mjs";
 import { createLoadStub, LD_KEY } from "./stub/load.mjs";
 import { createPeopleStub } from "./stub/people.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
@@ -492,6 +493,73 @@ for (const [fault, expected] of Object.entries(expectations.linesFaults)) {
   if (r.code === 0) failures.push(`lines fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`lines fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: lines fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 11. The category "history" has a stub of its own (stub/history.mjs) and fixtures of its own.
+function runHistory(port, fixtures = join(here, "fixtures", "example-history.json")) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: fixtures,
+      EOLENT_TOKEN_TENANT_A: "token-hs-admin",
+      EOLENT_TOKEN_TENANT_B: "token-hs-b",
+      EOLENT_TOKEN_HS_READER: "token-hs-reader",
+      EOLENT_TOKEN_HS_NOHISTORY: "token-hs-nohistory",
+      EOLENT_TOKEN_HS_NOREAD: "token-hs-noread",
+      EOLENT_TOKEN_HS_NONAMES: "token-hs-nonames",
+      EOLENT_TOKEN_HS_NOREFERENCE: "token-hs-noref",
+      EOLENT_TOKEN_HS_OWNER: "token-hs-owner",
+      EOLENT_TOKEN_HS_OTHER: "token-hs-other",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "history.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withHistory(fault, fn) {
+  const server = createHistoryStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const hsSuites = ["history", "history of own records"];
+const hsGood = await withHistory(undefined, runHistory);
+const hsCounts = counts(hsGood.out);
+if (hsGood.code !== 0 || hsCounts.fail !== 0 || hsCounts.skipped !== 0) {
+  failures.push(`the correct history stub should pass, got ${JSON.stringify(hsCounts)}:\n${hsGood.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct history stub passes: ${hsCounts.pass} tests`);
+}
+// The same stub with the optional parts of the fixtures left out: their tests are skipped and the rest pass.
+const hsLeast = JSON.parse(readFileSync(join(here, "fixtures", "example-history.json"), "utf8"));
+for (const part of ["reference", "lines", "plain", "owned"]) delete hsLeast.history[part];
+for (const principal of ["noNames", "noReference"]) delete hsLeast.history.principals[principal];
+const hsLeastDir = mkdtempSync(join(tmpdir(), "eolent-selftest-"));
+writeFileSync(join(hsLeastDir, "history.json"), JSON.stringify(hsLeast));
+const hsSmall = await withHistory(undefined, (port) => runHistory(port, join(hsLeastDir, "history.json")));
+rmSync(hsLeastDir, { recursive: true });
+const hsSmallCounts = counts(hsSmall.out);
+if (hsSmall.code !== 0 || hsSmallCounts.fail !== 0 || hsSmallCounts.skipped !== 4) {
+  failures.push(`the history stub without the optional parts should pass with four tests skipped, got ${JSON.stringify(hsSmallCounts)}:\n${hsSmall.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct history stub passes without the optional parts: ${hsSmallCounts.pass} tests, ${hsSmallCounts.skipped} skipped`);
+}
+const hsGoodNames = new Set([...hsGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.historyFaults)) {
+  for (const title of expected) if (!hsGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withHistory(fault, runHistory);
+  const failed = failedTests(r.out).filter((n) => !hsSuites.includes(n));
+  if (r.code === 0) failures.push(`history fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`history fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: history fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {
