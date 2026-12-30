@@ -28,7 +28,7 @@ This replaces the line of the architecture overview for document stores, in this
 | DnsClient | Apache-2.0 | yes |
 | SharpCompress, ZstdSharp.Port | MIT | yes |
 | Snappier | BSD-3-Clause | yes |
-| MongoDB Java driver | read and recorded in ADR 0014 with the step that adds it | |
+| MongoDB Java driver | Apache-2.0 ([ADR 0014](0014-kotlin-spring-implementation.md)) | yes |
 
 The **server** is under the Server Side Public License (SSPL), which is not a permissive licence. Eolent does not distribute it: the package talks to a server that the deployer chooses and is responsible for, as with the other infrastructure services. Tests and the development setup start the public server image; who runs them accepts the server's terms for it. A deployer checks those terms, above all when they offer MongoDB itself to others as a service.
 
