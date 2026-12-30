@@ -9,7 +9,7 @@ The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-edi
 ## 1. What is localized
 
 - **Messages** are texts the system shows to a person: UI labels, menu titles, and the `title` and `detail` of error responses. They are translated and follow this contract
-- **Data** is what users store: names, descriptions, documents. It is never translated by the framework, and an API returns it as stored
+- **Data** is what users store: names, descriptions, documents. It is never translated by the framework, and an API returns it as stored (a record MAY keep a text in several languages, [content languages](content-languages.md))
 - **Codes and identifiers** (error codes, permission names, event types, enum values) are never translated
 
 Formatting of numbers, dates and currencies follows the culture of the request and is done by the client or by the message itself (section 3), not stored in data. Dates and times in API data stay RFC 3339 in UTC ([API conventions](api-conventions.md)).

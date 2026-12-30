@@ -186,6 +186,13 @@
           "type": "boolean",
           "default": false
         },
+        "translatedProperties": {
+          "description": "Text properties of the entity that may also hold a text in other languages of the tenant (spec/content-languages.md, ADR 0054). Not a secret, a sensitive or a key property; the module depends on localization (the schema cannot enforce it).",
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" }
+        },
         "auditing": { "type": "boolean", "default": true },
         "auditReads": {
           "description": "Record successful reads of this entity in the audit log (spec/audit.md). Requires auditing. Implementations that do not support it must refuse to load a manifest that sets it.",
