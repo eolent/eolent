@@ -16,7 +16,7 @@ The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-edi
 
 | Thing | Convention | Example |
 |---|---|---|
-| Path segments | plural nouns, lowercase, hyphen-separated | `/api/v1/users`, `/api/v1/audit-logs` |
+| Path segments | plural nouns, lowercase, hyphen-separated; a run of capitals in a name is one word, and a capital that starts a lower-case word begins the next (`VATRate` is `vat-rates`, its id `vatRateId`) | `/api/v1/users`, `/api/v1/audit-logs` |
 | Path parameters | `camelCase` | `/api/v1/users/{userId}` |
 | JSON properties and query parameters | `camelCase` | `createdAt`, `includeTotal` |
 | Enum values | `camelCase` strings | `"pendingApproval"` |
