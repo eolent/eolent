@@ -129,7 +129,7 @@ All permissions follow the [permission contract](../../spec/permissions.md).
 | Permission | Allows |
 |---|---|
 | `Parties.Companies.Read` / `Create` / `Update` / `Deactivate` | company operations |
-| `Parties.Companies.Import` | import companies from rows, together with `Parties.Companies.Create` (IM1) |
+| `Parties.Companies.Import` | import companies from rows, together with `Parties.Companies.Create`, and with `Parties.People.Read` when a row names the person of a self-employed company (IM1) |
 | `Parties.People.Read` / `Create` / `Update` / `Deactivate` | person operations |
 | `Parties.People.Import` | import people from rows, together with `Parties.People.Create` (IM1) |
 | `Parties.Memberships.Read` / `Create` / `Update` / `End` | membership and hierarchy operations |

@@ -17,7 +17,7 @@ rules:
 
 # ADR 0054: Texts of a record in several languages
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 
 ## Context

@@ -102,6 +102,12 @@ export function loadConfig(env = process.env) {
       tokens[`ra.${key}`] = token;
     }
   }
+  if (claims("moduleForbidden")) {
+    const mf = fixtures.moduleForbidden;
+    if (!mf) throw new Error('the deployment claims "moduleForbidden" but the fixtures have no "moduleForbidden" section');
+    if (mf.holder === mf.plain) throw new Error('moduleForbidden: "holder" and "plain" name the same principal');
+    for (const key of [mf.holder, mf.plain]) if (!fixtures.principals?.[key]) throw new Error(`moduleForbidden names the principal "${key}", which "principals" does not have`);
+  }
   if (claims("signInReset")) {
     if (!fixtures.signInReset) throw new Error('the deployment claims "signInReset" but the fixtures have no "signInReset" section');
     // The principals of this category are named signInReset.principals; their tokens are kept as sr.<name>.
@@ -126,6 +132,26 @@ export function loadConfig(env = process.env) {
     if (!loadKey) throw new Error(`load: environment variable ${fixtures.load.keyEnv} is not set`);
   }
   if (claims("contentLanguages") && !fixtures.contentLanguages) throw new Error('the deployment claims "contentLanguages" but the fixtures have no "contentLanguages" section');
+  if (claims("lines")) {
+    if (!fixtures.lines) throw new Error('the deployment claims "lines" but the fixtures have no "lines" section');
+    // The principals of this category are named lines.principals and lines.owned.principals; their tokens are kept as ln.<name>.
+    const twice = Object.keys(fixtures.lines.owned?.principals ?? {}).find((key) => key in fixtures.lines.principals);
+    if (twice) throw new Error(`lines: the principal "${twice}" is named in lines.principals and in lines.owned.principals; give one another name`);
+    for (const [key, p] of Object.entries({ ...fixtures.lines.principals, ...fixtures.lines.owned?.principals })) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`lines principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`ln.${key}`] = token;
+    }
+  }
+  if (claims("history")) {
+    if (!fixtures.history) throw new Error('the deployment claims "history" but the fixtures have no "history" section');
+    // The principals of this category are named history.principals and history.owned.principals; their tokens are kept as hs.<name>.
+    for (const [key, p] of Object.entries({ ...fixtures.history.principals, ...fixtures.history.owned?.principals })) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`history principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`hs.${key}`] = token;
+    }
+  }
   if (claims("softDelete")) {
     if (!fixtures.softDelete) throw new Error('the deployment claims "softDelete" but the fixtures have no "softDelete" section');
     // The principals of this category are named softDelete.principals; their tokens are kept as sd.<name>.
