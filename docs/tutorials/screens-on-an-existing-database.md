@@ -82,8 +82,6 @@ eolent web sync
 cd web && npm run typecheck && npm test && cd ..
 ```
 
-With the version this page was written against, the type check and one test fail in `web/src/modules/sales/customer.test.tsx`: add `fireEvent` and `waitFor` to its import from `@testing-library/react`.
-
 ## 6. The adoption script, on the copy
 
 The screens need one added column, `eolent_id`, in each imported table. **Read the script first**, `import/Sales.adopt.postgresql.sql`, then run it as the owner of the tables, not in a transaction:

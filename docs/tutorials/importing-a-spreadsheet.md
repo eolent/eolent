@@ -31,15 +31,7 @@ eolent migrations add AddNote      # only if the entity is new too
 eolent web sync
 ```
 
-`web sync` does not add the button to a screen that already exists, and the screens command does not overwrite it. With your work committed, move the screen aside, write it again and compare:
-
-```bash
-mv web/src/modules/catalog/note.tsx ../note.before.tsx
-npx --package @eolent/web@<version> eolent-web screens --definition src/Shop.Catalog/entities/Note.json --web web
-git diff --no-index ../note.before.tsx web/src/modules/catalog/note.tsx
-```
-
-On a screen you have not changed, the difference is three lines. If you changed it, take your file back and add those three lines.
+`import add` puts the button into the list screen that exists, and `web sync` does the same for a screen written before: three lines in `note.tsx`, and `note.import.tsx` with its test. Your own edits are kept. When you changed the screen exactly where the button goes, the screen is left as it is and the report names it, with the lines to add by hand.
 
 ## 2. Who may import
 
@@ -49,7 +41,7 @@ A person needs both `Catalog.Products.Import` and `Catalog.Products.Create`. Wit
 
 Open the list, choose _Import from Excel_ and then _Download template_. Write one record in each row.
 
-- **The file must be `.xlsx`.** A `.csv` is not read: open it in your spreadsheet program, check the columns, and save it as `.xlsx`.
+- **The file must be `.xlsx`.** A `.csv` is not read, and the window says so: open it in your spreadsheet program, check the columns, and save it as `.xlsx`.
 - Keep the template's column names. A column it does not know stops the whole file, so remove totals and notes of your own.
 - Only the first sheet is read. Empty rows are skipped, and the row numbers in errors are the sheet's own.
 - A code such as `00123` keeps its zeros in the template's text column.
