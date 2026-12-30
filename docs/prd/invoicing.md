@@ -39,7 +39,7 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 
 - **S1.** The tenant administrator registers a seller by choosing a Parties company. A seller has a default currency, an accounting currency, a default payment term in days, a default print language and a default payment method (`bankTransfer` unless changed), and can be deactivated. A seller that is deactivated or has no active number series cannot be chosen for a new invoice. The same holds for a seller whose company in Parties is deactivated or erased: no invoice is created, duplicated or confirmed for it. A credit note is the exception to the refusals of this requirement (CN4).
 - **S2.** A seller has any number of **bank accounts** (name, IBAN, SWIFT, account number); at most one is the default. An invoice names one of its seller's bank accounts or none.
-- **S3.** **A change that takes two writes happens whole or not at all** (**planned** in .NET): replacing the active number series (the old one retired and the new one added), adding or choosing a default bank account, and removing the default one are each one transaction. .NET commits in two steps today, so a failure between them leaves a seller with no active series or no default account; Kotlin is right.
+- **S3.** **A change that takes two writes happens whole or not at all**: replacing the active number series (the old one retired and the new one added), adding or choosing a default bank account, and removing the default one are each one transaction, so a failure between them cannot leave a seller without an active series or without a default account.
 - **N1.** A seller has at most one active series per document type (invoice, credit note), and never two series with the same format, whatever their types (the numbers of a format belong to one series). A series has a **format** and a **first counter**. The format must contain exactly one `{counter:0000}` (the zeros give the padding: four zeros pad to four digits) and may contain `{yyyy}` (the year of the issue date) and fixed text. With `{yyyy}` the counter restarts at the first counter every year.
 - **N2.** The document number is taken when an invoice is confirmed, **inside the transaction that confirms it**: either the invoice is confirmed and the number is used, or neither happens. A failed confirmation leaves no gap. Two confirmations at once get different numbers. The counter is a row that the platform's sequence service updates inside that transaction (not a database sequence object, which would not roll back), so a rollback gives the number back. The order inside the transaction is fixed: the reads and checks, the number from the series, the invoice and its event data written, then the commit; the event of K2 is built after the number is taken (the platform guarantees that order).
 - **N3.** A document number is unique per seller. Two invoices of one seller never share one, whatever created them. This holds across document types: a credit note never has the number of an invoice of the same seller.
@@ -180,7 +180,7 @@ Left out: a refusal or an approval when the limit is exceeded, conversion betwee
 - **X1.** Every change of a draft, every confirmation and every change of a catalog record requires the version the user last saw; a stale change is refused (`412`/`428`, as the API conventions define).
 - **X2.** Creating a draft, a line, a seller or any catalog record, and confirming, can be repeated safely with an idempotency key. A repeated confirmation never takes a second number.
 - **X3.** A user sees and changes only what their permissions allow, in their tenant (the platform's tenant isolation applies to every table). There is **no row-level restriction per seller** in v1: a user who may read invoices reads the invoices of every seller of the tenant.
-- **X4.** Two requests that race past a uniqueness check are answered with the validation error of the check, or with `409 Invoicing.Request.Conflict`, never with an unexpected error (**planned** in .NET; Kotlin does this).
+- **X4.** Two requests that race past a uniqueness check are answered with the validation error of the check, or with `409 Invoicing.Request.Conflict`, never with an unexpected error.
 
 ### Contract offered to other modules (ADR 0009)
 
@@ -283,7 +283,7 @@ None blocks the design. The build records the questions it could not settle in t
 
 ## 11. Enforced by
 
-This section lists the checks that keep the code in line with this PRD. Reading both implementations on 2026-12-29 found two differences in behaviour, the subjects of S3 and X4; the payment method is on both prints. The checks of the rows marked **planned** are not running yet; the section is updated as each one is built. A requirement that is not listed has **no check yet**.
+This section lists the checks that keep the code in line with this PRD. Reading both implementations on 2026-12-29 found two differences in behaviour, the subjects of S3 and X4, which .NET has since closed; the payment method is on both prints. The checks of the rows marked **planned** are not running yet; the section is updated as each one is built. A requirement that is not listed has **no check yet**.
 
 | Requirement | Check |
 |---|---|
@@ -306,5 +306,5 @@ This section lists the checks that keep the code in line with this PRD. Reading 
 | DC1 to DC6 | **Planned, not running**: domain tests with worked examples of the rounding, several rates, 0 and 100 percent, a credit in full and in three parts that nets to zero, existing invoices unchanged; the print |
 | IP1 to IP5 | **Planned, not running**: domain tests of the sum, the dates, the order of payments and credits and the amount due on each boundary day; HTTP tests of the refusals; the print |
 | CL1 to CL3 | **Planned, not running**: domain tests of the order of the terms and of the position (credited, unknown, other currency), HTTP tests of permissions |
-| S3, X4 | **Planned, not running** in .NET: a test that fails the second write and finds the seller unchanged, and a race test on both databases |
+| S3, X4 | In both implementations, on each of their databases: a test that fails the second write and finds the seller unchanged, and race tests |
 | C1, the job for e-mails kept before | **Planned, not running**: a test with a company erased before, the job, and a repeat |
