@@ -17,6 +17,7 @@ import { createImportStub } from "./stub/import.mjs";
 import { createLinesStub } from "./stub/lines.mjs";
 import { createHistoryStub } from "./stub/history.mjs";
 import { createBulkStub } from "./stub/bulk.mjs";
+import { createWarningsStub } from "./stub/warnings.mjs";
 import { createLoadStub, LD_KEY } from "./stub/load.mjs";
 import { createPeopleStub } from "./stub/people.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
@@ -626,6 +627,66 @@ for (const [fault, expected] of Object.entries(expectations.bulkFaults)) {
   if (r.code === 0) failures.push(`bulk fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`bulk fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: bulk fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 13. The category "warnings" has a stub of its own (stub/warnings.mjs) and fixtures of its own.
+function runWarnings(port, fixtures = join(here, "fixtures", "example-warnings.json")) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: fixtures,
+      EOLENT_TOKEN_TENANT_A: "token-wr-admin",
+      EOLENT_TOKEN_TENANT_B: "token-wr-b",
+      EOLENT_TOKEN_WR_NOCONFIRM: "token-wr-noconfirm",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "warnings.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withWarnings(fault, fn) {
+  const server = createWarningsStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const wrSuites = ["warnings"];
+const wrGood = await withWarnings(undefined, runWarnings);
+const wrCounts = counts(wrGood.out);
+if (wrGood.code !== 0 || wrCounts.fail !== 0 || wrCounts.skipped !== 0) {
+  failures.push(`the correct warnings stub should pass, got ${JSON.stringify(wrCounts)}:\n${wrGood.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct warnings stub passes: ${wrCounts.pass} tests`);
+}
+// The same stub with the optional parts of the fixtures left out: their tests are skipped and the rest pass.
+const wrLeast = JSON.parse(readFileSync(join(here, "fixtures", "example-warnings.json"), "utf8"));
+for (const part of ["import", "deleteMany"]) delete wrLeast.warnings[part];
+const wrLeastDir = mkdtempSync(join(tmpdir(), "eolent-selftest-"));
+writeFileSync(join(wrLeastDir, "warnings.json"), JSON.stringify(wrLeast));
+const wrSmall = await withWarnings(undefined, (port) => runWarnings(port, join(wrLeastDir, "warnings.json")));
+rmSync(wrLeastDir, { recursive: true });
+const wrSmallCounts = counts(wrSmall.out);
+if (wrSmall.code !== 0 || wrSmallCounts.fail !== 0 || wrSmallCounts.skipped !== 2) {
+  failures.push(`the warnings stub without the optional parts should pass with two tests skipped, got ${JSON.stringify(wrSmallCounts)}:\n${wrSmall.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct warnings stub passes without the optional parts: ${wrSmallCounts.pass} tests, ${wrSmallCounts.skipped} skipped`);
+}
+const wrGoodNames = new Set([...wrGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.warningFaults)) {
+  for (const title of expected) if (!wrGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withWarnings(fault, runWarnings);
+  const failed = failedTests(r.out).filter((n) => !wrSuites.includes(n));
+  if (r.code === 0) failures.push(`warnings fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`warnings fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: warnings fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {

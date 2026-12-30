@@ -143,6 +143,15 @@ export function loadConfig(env = process.env) {
       tokens[`bk.${key}`] = token;
     }
   }
+  if (claims("warnings")) {
+    if (!fixtures.warnings) throw new Error('the deployment claims "warnings" but the fixtures have no "warnings" section');
+    // The principals of this category are named warnings.principals; their tokens are kept as wr.<name>.
+    for (const [key, p] of Object.entries(fixtures.warnings.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`warnings principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`wr.${key}`] = token;
+    }
+  }
   if (claims("history")) {
     if (!fixtures.history) throw new Error('the deployment claims "history" but the fixtures have no "history" section');
     // The principals of this category are named history.principals and history.owned.principals; their tokens are kept as hs.<name>.
