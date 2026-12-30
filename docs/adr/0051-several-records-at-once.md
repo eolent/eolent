@@ -1,4 +1,4 @@
-# ADR 0048: Several records changed or deleted in one request
+# ADR 0051: Several records changed or deleted in one request
 
 - **Status:** Accepted
 - **Date:** 2026-12-30

@@ -2,7 +2,7 @@
 
 > **Status:** draft `0.1`. Everything here can change until the first release.
 
-This contract defines how a person deletes, changes or restores **several records of one entity in one request**. It builds on the [tenancy contract](tenancy.md), the [permission contract](permissions.md), the [API conventions](api-conventions.md), the [error format profile](error-format.md), the [audit contract](audit.md), the [import contract](import.md), whose unit of work and row errors it shares, the [soft delete contract](soft-delete.md), the [record access contract](record-access.md) and the [lines contract](lines.md). The decision is [ADR 0048](../docs/adr/0048-several-records-at-once.md).
+This contract defines how a person deletes, changes or restores **several records of one entity in one request**. It builds on the [tenancy contract](tenancy.md), the [permission contract](permissions.md), the [API conventions](api-conventions.md), the [error format profile](error-format.md), the [audit contract](audit.md), the [import contract](import.md), whose unit of work and row errors it shares, the [soft delete contract](soft-delete.md), the [record access contract](record-access.md) and the [lines contract](lines.md). The decision is [ADR 0051](../docs/adr/0051-several-records-at-once.md).
 
 The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
