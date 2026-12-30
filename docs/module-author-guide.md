@@ -4,6 +4,8 @@ How to write a module for Eolent, in the order you do it, with the lessons of th
 
 ## 1. The order of work
 
+**Only an idea so far?** The skill `design-app` of the [Eolent plugin for Claude Code](https://github.com/eolent/eolent-claude-plugin) interviews you about your work, one question at a time, and writes the first PRD and ERD of each module, with what is still open. Without Claude Code, take its [design format](https://github.com/eolent/eolent-claude-plugin/blob/main/plugins/eolent/skills/design-app/design-format.md) as a list of what to find out and write down. Its PRD and ERD are where step 1 and step 2 start, not a replacement for them: they do not have the *Enforced by* table, the keys or the rules of the database. So far the skill has been tried only in interviews with a scripted owner.
+
 1. **PRD** (`docs/prd/<module>.md`): purpose, users, concepts, numbered requirements (each testable, written as `- **C1.** ...`), lifecycles, permissions, events, what is out of scope, an *Enforced by* table. A requirement that nothing checks says so.
 2. **ERD** (`docs/erd/<module>.md`): tables, types, keys, the rules the database enforces and the rules it cannot. Every foreign key inside the module includes `tenantId`. No foreign key to another module (ADR 0009).
 3. **Code** from the template: `eolent module add <Name> --entity <Entity>` (or `dotnet new eolent-module`), then replace the placeholder entity. The five layers and their rules are in ADR 0004 and are checked by the architecture tests.
@@ -42,6 +44,7 @@ How to write a module for Eolent, in the order you do it, with the lessons of th
 - A GET that wrote (seeding the starting data): a read never writes; give the seeding an operation and let the first write call it too.
 - Two requests creating the same sequence at the same moment collided on its unique key: creating must be idempotent in the database, not a check.
 - An address "oldest first" ordered by a random-ish id: order by a creation time, then the id; version-7 ids made in one millisecond are not ordered.
+- A rule between records was checked only in the action that its requirement names. "Two loans never share a day" held when a loan was approved, and was broken when a thing was handed over earlier than planned. Before you write such a rule, list every action that can break it (create, approve, change, move, do it early or late) and test each.
 - A reply that differs between the PATCH and the GET of the same resource: show the same fields from every operation that returns it.
 - Enum-like text compared with case-sensitive keys while the database compares without case: normalise (language tags in lower case) before you store.
 - Test databases (one per test) exhaust the connections of PostgreSQL: small pools that give idle connections back.
