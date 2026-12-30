@@ -355,6 +355,9 @@
     "jobsHostRunsVisible": [
       "host jobs and their runs are invisible to tenant principals"
     ],
+    "jobsCanStartAlways": [
+      "a listed job says canBeStarted only to a caller who holds its run permission"
+    ],
     "jobsRunPermissionIgnored": [
       "starting a job without its run permission returns 403 Forbidden"
     ],
