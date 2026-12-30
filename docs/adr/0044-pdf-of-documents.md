@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-29
 - **Amended:** 2026-12-30, decision 4: the maintainer accepted the SIL Open Font License 1.1 for font files ([ADR 0005](0005-technology-choices-and-dependency-policy.md), rule 5)
+- **Amended:** 2026-12-30, library table: the maintainer accepted the four further notices of what Apache PDFBox contains ([ADR 0005](0005-technology-choices-and-dependency-policy.md), rule 1); `THIRD-PARTY-NOTICES.md` of `eolent-invoicing-pdf` names the owners and gives the credit they ask for
 
 ## Context
 
@@ -14,7 +15,7 @@ The [Invoicing PRD](../prd/invoicing.md) (PD1, PD2) needs a PDF made by the serv
 | .NET: [PDFsharp and MigraDoc](https://github.com/empira/PDFsharp) | [AGPL-3.0 or paid](https://github.com/empira/PDFsharp/blob/master/LICENSE) since 6.5.0; 6.2.4 and earlier 6.x releases are MIT | No: staying on an old release leaves a library without fixes |
 | .NET: [QuestPDF](https://github.com/QuestPDF/QuestPDF) | [free only below a revenue threshold and not for every user](https://github.com/QuestPDF/QuestPDF/blob/main/LICENSE.md) | No: the limit would pass to every user |
 | Both: [iText](https://itextpdf.com/how-buy/AGPLv3-license) | AGPL-3.0 or paid | No |
-| JVM: [Apache PDFBox](https://pdfbox.apache.org/) | Apache-2.0 | **Chosen.** The layout is the module's own |
+| JVM: [Apache PDFBox](https://pdfbox.apache.org/) | Apache-2.0; parts of its jars under further permissive terms ([ADR 0005](0005-technology-choices-and-dependency-policy.md), licence check table) | **Chosen.** The layout is the module's own |
 | JVM: [OpenPDF](https://github.com/LibrePDF/OpenPDF) | MPL-2.0 or LGPL-2.1 | No: neither is a licence of ADR 0005 |
 | JVM: [openhtmltopdf](https://github.com/openhtmltopdf/openhtmltopdf) | LGPL | No, although it would reuse the HTML print |
 | A headless browser | various | No, see the context |
