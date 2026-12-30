@@ -284,7 +284,9 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if (path === "/openapi/v1.json" && req.method === "GET") {
         const setting = { type: "object", required: ["name", "valueType", "scope", "isSet", ...(fault === "describedValueRequired" ? ["value"] : [])], properties: { name: { type: "string" }, valueType: { type: "string" }, scope: { type: "string" }, value: true, isSet: { type: "boolean" }, updatedAt: { type: ["string", "null"], format: "date-time" } } };
         const ok = (schema) => ({ get: { responses: { 200: { content: { "application/json": { schema } } } } } });
-        return json(200, { openapi: "3.1.0", paths: { "/api/v1/settings": ok({ type: "object", required: ["items", "nextCursor"], properties: { items: { type: "array", items: { $ref: "#/components/schemas/SettingResponse" } }, nextCursor: { type: ["string", "null"] } } }), "/api/v1/settings/{settingName}": ok({ $ref: "#/components/schemas/SettingResponse" }), ...recordPaths(fault) }, components: { schemas: { SettingResponse: setting } } });
+        // The list of widgets describes items without the long text. The fault longTextSchemaInList describes it anyway.
+        const widgetItem = { type: "object", properties: { id: { type: "string" }, name: { type: "string" }, code: { type: ["string", "null"] }, ...(fault === "longTextSchemaInList" ? { notes: { type: ["string", "null"] } } : {}) } };
+        return json(200, { openapi: "3.1.0", paths: { "/api/v1/widgets": ok({ type: "object", properties: { items: { type: "array", items: widgetItem }, nextCursor: { type: ["string", "null"] } } }), "/api/v1/settings": ok({ type: "object", required: ["items", "nextCursor"], properties: { items: { type: "array", items: { $ref: "#/components/schemas/SettingResponse" } }, nextCursor: { type: ["string", "null"] } } }), "/api/v1/settings/{settingName}": ok({ $ref: "#/components/schemas/SettingResponse" }), ...recordPaths(fault) }, components: { schemas: { SettingResponse: setting } } });
       }
 
       // The incoming-webhook endpoint: outside the user API's authentication (spec/events.md, section 10).
@@ -563,7 +565,8 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         const w = widgets.find((x) => x.id === item[1] && (x.tenantId === tenant || fault === "crossTenantRead"));
         if (!w) return problem(404, "Eolent.NotFound", "Not found");
         const etag = fault === "noEtag" ? {} : { etag: `"${w.version}"` };
-        if (req.method === "GET") return json(200, { id: w.id, name: w.name, version: w.version }, etag);
+        const notes = fault === "longTextCut" ? w.notes?.slice(0, 100) : w.notes;
+        if (req.method === "GET") return json(200, { id: w.id, name: w.name, version: w.version, notes, code: w.code }, etag);
         // PATCH and DELETE with optimistic concurrency
         const match = req.headers["if-match"];
         if (match === undefined && fault !== "noIfMatchRequired") return problem(428, "Eolent.PreconditionRequired", "Precondition required");
@@ -604,7 +607,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         const start = fault === "ignoreCursor" ? 0 : Number(Buffer.from(url.searchParams.get("cursor") ?? "MA", "base64url").toString() || 0);
         const page = items.slice(start, start + (Number.isFinite(limit) && limit > 0 ? limit : 50));
         const next = start + page.length < total ? Buffer.from(String(start + page.length)).toString("base64url") : null;
-        const body = { items: page.map((w) => ({ id: w.id, name: w.name })), nextCursor: next };
+        const body = { items: page.map((w) => ({ id: w.id, name: w.name, code: w.code, ...(fault === "longTextInList" && w.notes !== undefined ? { notes: w.notes } : {}) })), nextCursor: next };
         if (url.searchParams.get("includeTotal") === "true" && fault !== "noTotalCount") body.totalCount = total;
         return json(200, body);
       }
@@ -629,9 +632,15 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
           return json(seen.status, seen.body, { etag: `"${seen.body.version}"` });
         }
       }
-      const w = { id: randomUUID(), tenantId: tenant, name: body?.name ?? "", version: "1" };
+      if (typeof body?.notes === "string" && body.notes.length > 5000 && fault !== "longTextNoLimit") return validation([{ code: "Eolent.Validation.TooLong", pointer: "/notes", detail: "The value is too long." }]);
+      // A unique rule with no code of the module (spec/error-format.md section 4a), within the tenant.
+      if (typeof body?.code === "string" && widgets.some((x) => x.tenantId === tenant && x.code === body.code)) {
+        if (fault === "duplicate500") return problem(500, "Eolent.Internal", "Something went wrong");
+        return problem(409, "Eolent.Duplicate", "This value is already in use", { detail: fault === "duplicateNamesValue" ? `Another record has the code ${body.code}.` : "Another record has the same code.", properties: ["code"] });
+      }
+      const w = { id: randomUUID(), tenantId: tenant, name: body?.name ?? "", notes: body?.notes, code: body?.code, version: "1" };
       widgets.push(w);
-      const out = { id: w.id, name: w.name, version: w.version };
+      const out = { id: w.id, name: w.name, notes: w.notes, code: w.code, version: w.version };
       if (key !== undefined) idempotency.set(`${tenant}:${key}`, { hash, status: 201, body: out });
       webhooks.publish({
         specversion: "1.0", id: randomUUID(), source: "urn:eolent:module:widgets", type: "widgets.widget.created", time: new Date().toISOString(),

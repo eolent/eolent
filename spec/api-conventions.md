@@ -108,6 +108,18 @@ The one singleton resource is `me`, the current caller, with sub-resources such 
 - Every persisted resource includes `id`, `createdAt` and `updatedAt`, except that a resource of an imported entity, mapped onto a table of an existing database ([ADR 0018](../docs/adr/0018-imported-entities.md)), MAY omit `createdAt` and `updatedAt` when no column of the table is mapped to them (the table has none, or the user did not confirm one); its OpenAPI description then does not declare them, and clients MUST NOT assume those two properties on such a resource. Resources that support optimistic concurrency also include a `version` string, which is their concurrency token, see section 7.
 - **Imported entities** ([ADR 0018](../docs/adr/0018-imported-entities.md)). One resource may be kept in several tables of the other application; it is still one resource with one `id` and one `version`, which changes when any of its rows changes. A read-only imported entity, the state of every imported entity until writing is switched on for it, has no create, update or delete operation: those methods are not declared and answer `405 Eolent.MethodNotAllowed`. A property that holds the other application's codes is a string of names with fixed values in request bodies; in responses it is a string without `enum`, because the database may hold a code that has no name, which is then shown as stored.
 
+### Long text
+
+A **long-text** property is a string property that its module declares as long text: a value that is read as a whole, such as notes or a description of any length. The tools' field type `text` declares one. It has a largest length, which the API enforces (`400 Eolent.Validation` with an `Eolent.Validation.TooLong` item at its pointer), so a list of many records must not carry it:
+
+- A list operation MUST leave a long-text property out of its items, also when the value is short or absent, and the item schema of the list in the description MUST NOT have the property. This holds for every list of the resource: its collection, the list of its deleted records ([soft delete](soft-delete.md)) and a nested list.
+- The items of the list of a resource with long text are therefore of a type of their own, not the schema of the read: what is generated from such a definition, the backend's code and a client's types alike, has one type for the item of a list and one for the record, and MUST NOT use one for the other.
+- An implementation MUST NOT answer a shortened value anywhere. A value that is cut and then written back destroys the rest.
+- The read of one record returns the whole value, and so do the answers of create, of change and of an action that answers the record. Their schemas have the property.
+- A long-text property is not in `x-eolent-sortable` or `x-eolent-filterable`, and a search need not look into it.
+- A client MUST NOT take an item of a list for the whole record: to show or to edit a long-text property it reads the record. A merge patch that does not name the property leaves it; a client that replaces a record with `PUT` reads it first.
+- The export of a list to a file runs the list's own operation, so the file does not have the property. A client that offers the export of such a list MUST say so where it offers it. An [import](import.md) accepts the property, as a create does.
+
 ## 5. Pagination, sorting and filtering
 
 List operations MUST support `limit`, `cursor`, `sort` and `includeTotal`. They support `filter[<property>]` and `q` where the operation declares them with the extensions described below. The parameters are:
@@ -207,3 +219,4 @@ The conformance suite checks, against a running backend, that:
 - every `x-eolent-feature` value names a boolean feature declared by the module named by the operation's tag
 - every `x-eolent-permission` value is declared in the manifest of the module named by the operation's tag
 - a request with an unsupported filter or sort property returns a validation error
+- where the fixtures name a long-text property: the read of a record returns its whole value, the list's items and their schema do not have it, and a value over the largest length is a validation error at its pointer

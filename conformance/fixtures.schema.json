@@ -59,7 +59,24 @@
         "createBody": { "type": "object" },
         "updateBody": { "description": "A JSON merge patch that changes the resource; needed by the concurrency and audit change tests.", "type": "object" },
         "permission": { "description": "The permission that the create operation requires, as it appears in /api/v1/me/access.", "type": "string" },
-        "sortProperty": { "description": "A property that the list can be sorted by.", "type": "string" }
+        "sortProperty": { "description": "A property that the list can be sorted by.", "type": "string" },
+        "longText": {
+          "description": "Optional. A long-text property of the resource (spec/api-conventions.md section 4): the create operation accepts it, the read returns it, the list leaves it out. Needs no capability; without it the cases are skipped.",
+          "type": "object",
+          "required": ["property", "maxLength"],
+          "additionalProperties": false,
+          "properties": {
+            "property": { "type": "string" },
+            "maxLength": { "description": "The largest number of characters the API accepts.", "type": "integer", "minimum": 4001 }
+          }
+        },
+        "unique": {
+          "description": "Optional. A string property of the resource with a unique rule that the module has no answer of its own for (spec/error-format.md section 4a). The create operation accepts it. Needs no capability; without it the cases are skipped.",
+          "type": "object",
+          "required": ["property"],
+          "additionalProperties": false,
+          "properties": { "property": { "type": "string" } }
+        }
       }
     },
     "groups": {
