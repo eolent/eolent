@@ -257,6 +257,8 @@ The version in the map includes the writes of the second pass and of the handler
 
 When a module erases a loaded record, it MUST, in the same unit of work, record a tombstone ([ADR 0009](../docs/adr/0009-cross-module-references.md) rule 2) for the legacy identifier of **every** map row of that record, the keys of merged records included, and remove those rows. A load MUST check tombstones before it writes a row.
 
+A tombstone keeps the id of the record that the erasure left behind, where there is one. A writer of an **issued document** MAY name reference fields that resolve through a tombstone to that record: the row is then written as such a document exists when its party is erased after it was issued. A reference of any other field to a tombstoned legacy identifier rejects the row, and the row of the erased record itself is never loaded.
+
 ### 9.4 Stop and go on
 
 - Rows are written in batches. A batch is one transaction that holds the records and their map rows. The default batch is 500 rows.
