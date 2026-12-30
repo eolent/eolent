@@ -41,7 +41,7 @@ Three isolation modes are planned: shared database with a tenant column, schema 
 ### Other decisions
 
 - UUIDv7 keys, which keep inserts index-friendly across providers.
-- No document or NoSQL stores initially; they change the repository and query model and are a separate decision.
+- Entities are not stored in document or NoSQL stores: they change the repository and query model and would be a separate decision. MongoDB is supported beside the relational data, for content and documents, through a tenant-safe connection ([spec/mongodb.md](../spec/mongodb.md), [ADR 0055](adr/0055-mongodb.md)).
 - Other language implementations use their ecosystem's mature migration tooling and follow the schema conventions in the specification.
 
 ## Frontend
