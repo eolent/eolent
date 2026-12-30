@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-07
 - **Amended:** 2026-12-29, one record over several tables (decision 13), read-only until writing is switched on (decision 14), and decisions 15 to 18. They change decisions 2, 3, 6, 11 and 12, which say where (takes effect when this pull request is merged)
+- **Amended:** 2026-12-30, a reference that the database does not hold (decision 19; takes effect when this pull request is merged)
 
 ## Context
 
@@ -44,6 +45,11 @@ The tables of an existing database usually have whole-number keys, often no time
 16. **Codes with a meaning.** *Added 2026-12-29.* Where a column holds short codes whose meaning is only in the other application, the import report holds the codes and a name for each. The API shows and accepts the names, like any string field with fixed values, and the generated code translates them and refuses any other value with `400 Eolent.Validation`, because the database may accept it. A stored code that has no name is shown as it is stored, so the response property is not declared as a closed list.
 17. **A reference to a table imported earlier.** *Added 2026-12-29.* A foreign key to a table of a module that was imported before is a reference across modules ([ADR 0009](0009-cross-module-references.md)): the manifest declares the dependency, and the earlier module's Contracts give the identifier for a key and the key for an identifier, inside the process only. The key never leaves through the API. Eolent adds no foreign key; the one in the database is the other application's. Modules cannot depend on each other in a cycle, so the report says when tables that refer to each other must be in one module.
 18. **The other application's changes are not recorded.** *Added 2026-12-29.* They are neither in the audit log nor published as events. The screens of an imported entity say that changes made in the other application are not shown there, and the import report says it too. So that a screen can know, the API description marks the list and read operations of an imported entity with `x-eolent-imported` ([API conventions](../../spec/api-conventions.md) section 6). The manifest does not change.
+19. **A reference that the database does not hold.** *Added 2026-12-30.* Old databases often keep the key of another table in a column without a foreign key. Such a column becomes a reference only when the owner says so in the import report, never by itself.
+    - **Declaring.** The owner names the table for a column whose type fits the primary key of an imported table, of this module or of a module imported earlier. The key has one column. Integer types fit each other; otherwise the column and the key have the same API type. The key of the table itself, a secret and a column that already has a foreign key are not declared.
+    - **Proposing.** When the name and the type suggest it (`customer_id` and a table of customers), the report asks the question, under what is to answer. Until the owner answers yes, the column stays what it was.
+    - **Missing targets.** The database does not enforce the reference, so a row may name a record that is gone, or never existed. The property is nullable for the reader whatever the column says, and such a value is shown as absent: the other application's key is still not shown (decision 2). The report counts the rows without a target, except on tables too large to be read through, where it says that they were not counted. An entity that is written takes only identifiers of records that exist. Generated code does not clear such a value on an update that leaves the property unchanged.
+    - **A table that is left out.** A column that refers to a table that is not imported, by a foreign key or by a declaration, is left out of the API, and the report says why. A declaration is kept and holds again when the table is imported.
 
 ## Consequences
 
