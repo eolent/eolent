@@ -176,7 +176,8 @@ export function createSoftDeleteStub({ fault, auditDelayMs = 50 } = {}) {
           const q = url.searchParams.get("q");
           const rows = notes.filter((n) => mine(n) && (!n.isDeleted || fault === "sdListLeaks" || (q !== null && fault === "sdSearchLeaks")));
           const found = q === null ? rows : rows.filter((n) => `${n.title} ${n.code ?? ""}`.toLowerCase().includes(q.toLowerCase()));
-          const total = fault === "sdCountLeaks" ? notes.filter(mine).length : found.length;
+          const matches = (n) => q === null || `${n.title} ${n.code ?? ""}`.toLowerCase().includes(q.toLowerCase());
+          const total = fault === "sdCountLeaks" ? notes.filter((n) => mine(n) && matches(n)).length : found.length;
           return page(found.map((n) => show(n)), url.searchParams.get("includeTotal") === "true" ? { totalCount: total } : {});
         }
         if (req.method !== "POST") return problem(405, "Eolent.MethodNotAllowed", "Method not allowed");

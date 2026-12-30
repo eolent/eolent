@@ -54,7 +54,10 @@ export function createBulkStub({ fault, auditDelayMs = 50 } = {}) {
     const e = { id: randomUUID(), occurredAt: new Date().toISOString(), tenantId: p.tenant, actor: { type: "user", id: p.id }, outcome: "succeeded", operation, traceId, ...entry };
     setTimeout(() => log.push(e), auditDelayMs);
   };
-  const show = (r) => ({ id: r.id, ...r.data, version: String(r.version), ...(KINDS[r.kind].owned ? { ownerUserId: r.ownerUserId } : {}) });
+  // What the server sets itself: updatedAt moves on every write, and so does a property the fixtures name (serverProperties).
+  let writes = 0;
+  const stamp = () => new Date(Date.UTC(2026, 0, 1) + ++writes * 1000).toISOString();
+  const show = (r) => ({ id: r.id, ...r.data, version: String(r.version), updatedAt: r.updatedAt, revision: r.version, ...(KINDS[r.kind].owned ? { ownerUserId: r.ownerUserId } : {}) });
 
   // Returns { done: the records as they will be, errors }. Nothing is written here.
   function run(p, kind, action, body) {
@@ -104,6 +107,7 @@ export function createBulkStub({ fault, auditDelayMs = 50 } = {}) {
         if (!(fault === "bkDeleteKeepsVersion" && k.softDelete)) next.version++;
         next.isGone = action === "delete-many" && !k.softDelete;
       }
+      next.updatedAt = stamp();
       next.same = JSON.stringify(next.data) === JSON.stringify(r.data);
       done.push(next);
     }
@@ -198,7 +202,7 @@ export function createBulkStub({ fault, auditDelayMs = 50 } = {}) {
       const found = records.find((r) => r.kind === kind && r.id === second && r.tenantId === p.tenant && mayRead(r));
       if (second === undefined && req.method === "POST") {
         if (!can(`${k.perm}.Create`)) return forbidden();
-        const r = { id: randomUUID(), kind, tenantId: p.tenant, ownerUserId: p.id, version: 1, data: body };
+        const r = { id: randomUUID(), kind, tenantId: p.tenant, ownerUserId: p.id, version: 1, updatedAt: stamp(), data: body };
         records.push(r);
         return json(201, show(r));
       }
@@ -217,6 +221,7 @@ export function createBulkStub({ fault, auditDelayMs = 50 } = {}) {
       if (req.headers["if-match"] !== `"${found.version}"`) return problem(412, "Eolent.PreconditionFailed", "The record was changed");
       if (verb === "Update") {
         Object.assign(found.data, body);
+        found.updatedAt = stamp();
         found.version++;
         return json(200, show(found));
       }
