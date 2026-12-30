@@ -77,6 +77,12 @@ Invoicing issues documents and does not say whether they were paid. Some obligat
 - **K1.** The module's Contracts offer: a record by id, the records of an invoice, and the balance of one invoice or of many. A record the Contracts hand out is never deleted (P2).
 - **K2.** The events of section 7 carry what a consumer needs without asking back. A person's name never appears in an event, and neither does the free-text note.
 
+### Loading old payments
+
+- **G1.** **Every payment row of the old system becomes a payment** (**planned** in Kotlin) with its own date and amount, by the [load contract](../../spec/load.md). The balance of the invoice and its paid state in Invoicing are written with it, because a load publishes no events.
+- **G2.** Where the old system holds only that an invoice was paid, the load writes **one payment of the open amount** on the paid date and marks it. Without a date the payment takes the invoice's due date and the mark says so.
+- **G3.** **Never a paid state without a payment.** A row the module cannot store as a payment, such as a negative amount, is rejected and listed. A loaded invoice with no payment has no balance until something is recorded.
+
 ## 5. Lifecycles
 
 | Entity | States | Transitions |
