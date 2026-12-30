@@ -383,6 +383,14 @@ describe("lines", { skip: needs(cfg, "cap:lines") }, () => {
     assert.equal(answer.lines[2][ln.computed.line] ?? null, null, "an empty line has an amount");
   });
 
+  test("the preview refuses what cannot be read, as a create does", async () => {
+    const mistyped = body([line(), line({ [ln.incompleteWithout]: {} })]);
+    const answer = refused(await preview(mistyped));
+    assert.deepEqual(answer, items([`/lines/1/${ln.incompleteWithout}`, "Invalid"]));
+    assert.deepEqual(answer, refused(await post(mistyped)), "a create refuses it in another way");
+    refused(await preview({ ...ln.record, lines: {} }));
+  });
+
   describe("lines of own records", { skip: (!ln.owned && "the fixtures name no entity with lines and own records") || needs(cfg, "ln.owner", "ln.other") }, () => {
     const kind = ln.owned ?? {};
 
