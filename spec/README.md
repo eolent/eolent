@@ -27,6 +27,7 @@ The specification is the language-neutral contract that every Eolent implementat
 | [load.md](load.md) | Load: the data of an old application into a new one, with a mapping file ([schema](load-mapping.schema.json), [examples](load-examples/)), marks, repeated runs and a check against the old database |
 | [tooling/tools.v1.json](tooling/tools.v1.json) | The 18 tools of the development-time MCP server `eolent mcp`: names, input schemas and annotations that every stack's server must match (descriptions are per stack) ([tooling/README.md](tooling/README.md)) |
 | [lines.md](lines.md) | Lines of a record: saved with it in one request, one version, totals computed by the server with a preview, one audit entry per changed line |
+| [history.md](history.md) | History of one record: who changed what and when, for a person who may read the record, without access to the audit log |
 | [examples/](examples/) | Example manifests; each must validate against the schema |
 | [conformance/](conformance/README.md) | Layout and categories of the black-box conformance tests |
 
@@ -36,7 +37,7 @@ Every module ships a manifest that declares what it provides, so tools and agent
 
 - identity (`name`, `version`, `displayName`, `description`) and `dependencies`
 - `permissions`, `features` and `settings`
-- `entities`, with tenancy, soft-delete, auditing behaviour (`auditing`, `auditReads`), `sensitiveProperties` and, for the lines of a record, `linesOf`
+- `entities`, with tenancy, soft-delete, auditing behaviour (`auditing`, `auditReads`), `sensitiveProperties` `history` and, for the lines of a record, `linesOf`
 - `operations`: each API operation with the permission, feature and entity it uses. It is to be generated from the code by the build, not written by hand, and checked against the OpenAPI description once the consistency check lands (D11); until then it is not verified ([ADR 0007](../docs/adr/0007-manifest-0-2.md))
 - `agentTools`: the operations the module opts in to expose to AI agents, each with a risk class and an approval flag
 - `errors`: the error codes the module defines
@@ -114,3 +115,4 @@ The manifest carries a `manifestVersion`. While the specification is a draft (`0
 - **0.1** (error format, API conventions, imported entities, 2026-12-30, draft; the manifest stays at `0.2`) A new platform code `Eolent.RefusedByDatabase` (`409`) answers a save of an imported entity that the existing database refuses by a rule of its own: a check constraint, a required column, a foreign key or a trigger ([error format](error-format.md) section 4b, [ADR 0018](../docs/adr/0018-imported-entities.md) decision 20). It replaces a `500`. The conformance case for a failed insert of a record over several tables now expects it, so a backend that answers `500` there no longer passes the capability `importedRecords`.
 - **v1** (tooling) The field `type` of `add_module` and `add_entity` also takes `text` (long text, with `length` up to 40,000, default 20,000), and a field takes the optional `group` (the title of a section of the form; an optional extension of `v1`). A stack offers them once its pin names this commit or a later one.
 - **0.1** (lines, manifest, audit, record access, import, 2026-12-30, draft; the manifest stays at `0.2`) Added the lines contract ([lines.md](lines.md), [ADR 0046](../docs/adr/0046-lines-of-a-record.md)): the optional entity property `linesOf`, the lines saved with their record by its create and update, the collection action `preview`, a list of lines as their only operation, and the optional property `parent` of an [audit entry](audit.md). A new conformance category *lines* (capability `lines`, fixtures section `lines`, stub `conformance/stub/lines.mjs`). No released manifest declares `linesOf`, so nothing existing changes.
+- **0.1** (history, manifest, soft delete, record access, audit, API conventions, 2026-12-30, draft; the manifest stays at `0.2`) Added the history contract ([history.md](history.md), [ADR 0047](../docs/adr/0047-history-of-one-record.md)): the optional entity property `history`, the permission `ReadHistory` of a kind of record and the operation `GET .../{id}/history`. A new conformance category *history* (capability `history`, fixtures section `history`, stub `conformance/stub/history.mjs`). No released manifest declares `history`, so nothing existing changes.

@@ -96,6 +96,8 @@ For a resource `users` in module `identity`:
 
 Nested resources are used only when the child cannot exist without its parent: `/api/v1/roles/{roleId}/permissions`.
 
+**The history** of one record, `GET /api/v1/<plural>/{id}/history`, is not a nested resource and not a list operation of section 5: it takes `limit` and `cursor` only ([history contract](history.md)).
+
 **Lines** of a record are not a nested resource. A record with lines carries them in its own representation, its create and update save them, and it has the collection action `preview` for computed values ([lines contract](lines.md)).
 
 The one singleton resource is `me`, the current caller, with sub-resources such as `/api/v1/me/access`. Its `operationId` follows the same rule, for example `identityMeAccessGet`.
