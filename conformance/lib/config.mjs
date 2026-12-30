@@ -102,6 +102,11 @@ export function loadConfig(env = process.env) {
       tokens[`ra.${key}`] = token;
     }
   }
+  if (claims("moduleForbidden")) {
+    const mf = fixtures.moduleForbidden;
+    if (!mf) throw new Error('the deployment claims "moduleForbidden" but the fixtures have no "moduleForbidden" section');
+    for (const key of [mf.holder, mf.plain]) if (!fixtures.principals?.[key]) throw new Error(`moduleForbidden names the principal "${key}", which "principals" does not have`);
+  }
   if (claims("signInReset")) {
     if (!fixtures.signInReset) throw new Error('the deployment claims "signInReset" but the fixtures have no "signInReset" section');
     // The principals of this category are named signInReset.principals; their tokens are kept as sr.<name>.

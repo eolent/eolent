@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { createStub } from "./stub/server.mjs";
 import { createRecordAccessStub } from "./stub/record-access.mjs";
 import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
+import { createModuleForbiddenStub } from "./stub/module-forbidden.mjs";
 import { createSoftDeleteStub } from "./stub/soft-delete.mjs";
 import { createImportStub } from "./stub/import.mjs";
 import { createLinesStub } from "./stub/lines.mjs";
@@ -29,7 +30,7 @@ const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v
 const singleFaults = expectations.singleFaults;
 
 const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "audit", "bound-tenant", "imported-entities", "imported-records", "groups", "external-grants", "single-mode", "jobs", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail", "inbound-mail", "files", "everyone-role"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|records over several tables|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail|inbound mail|inbound mail with a shared secret|files|everyone role|long text|unique values)$/;
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|records over several tables|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail|inbound mail|inbound mail with a shared secret|files|everyone role|module forbidden|long text|unique values)$/;
 
 function runSuite(port, fixtures, permissionPort, receiverPort, catcherPort) {
   return new Promise((resolve) => {
@@ -492,6 +493,50 @@ for (const [fault, expected] of Object.entries(expectations.linesFaults)) {
   if (r.code === 0) failures.push(`lines fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`lines fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: lines fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 10. The category "module forbidden" has a stub of its own (stub/module-forbidden.mjs) and fixtures of its own. The
+// correct stub passes it, and each faulty stub fails on exactly the expected tests.
+function runModuleForbidden(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-module-forbidden.json"),
+      EOLENT_TOKEN_TENANT_A: "token-mf-holder",
+      EOLENT_TOKEN_TENANT_A_LIMITED: "token-mf-plain"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "module-forbidden.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withModuleForbidden(fault, fn) {
+  const server = createModuleForbiddenStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const mfGood = await withModuleForbidden(undefined, runModuleForbidden);
+const mfCounts = counts(mfGood.out);
+if (mfGood.code !== 0 || mfCounts.fail !== 0 || mfCounts.pass !== 4) {
+  failures.push(`the correct module forbidden stub should pass 4 tests, got ${JSON.stringify(mfCounts)}:\n${mfGood.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct module forbidden stub passes: ${mfCounts.pass} tests`);
+}
+const mfGoodNames = new Set([...mfGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.moduleForbiddenFaults)) {
+  for (const title of expected) if (!mfGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withModuleForbidden(fault, runModuleForbidden);
+  const failed = failedTests(r.out);
+  if (r.code === 0) failures.push(`module forbidden fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`module forbidden fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: module forbidden fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {

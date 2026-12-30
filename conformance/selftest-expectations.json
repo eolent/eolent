@@ -630,6 +630,26 @@
       "a change or a removal of a record the caller cannot see is not found"
     ]
   },
+  "moduleForbiddenFaults": {
+    "mfStatus422": [
+      "a caller who holds the permission and breaks the module's rule gets 403 with the module's code",
+      "the module's refusal says no more than the platform's: no permission name, no record, no detail of the rule"
+    ],
+    "mfPlatformCode": [
+      "a caller who holds the permission and breaks the module's rule gets 403 with the module's code",
+      "the module's refusal says no more than the platform's: no permission name, no record, no detail of the rule"
+    ],
+    "mfRuleBeforePermission": [
+      "a caller without the permission gets Eolent.Forbidden, never the module's code, also for a body that breaks the rule"
+    ],
+    "mfAlwaysRefuse": [
+      "the same caller passes when the rule is kept, so the refusal is the rule and not the permission"
+    ],
+    "mfNoProblemBody": [
+      "a caller who holds the permission and breaks the module's rule gets 403 with the module's code",
+      "the module's refusal says no more than the platform's: no permission name, no record, no detail of the rule"
+    ]
+  },
   "signInResetFaults": {
     "nrAdminLacks": [
       "the tenant administrator resets a person with a new address",
