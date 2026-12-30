@@ -17,7 +17,7 @@ rules:
 
 # ADR 0053: Public pictures of a record
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-30, the maintainer)
 - **Date:** 2026-12-30
 
 ## Context
@@ -56,7 +56,7 @@ The contract is [spec/files.md](../../spec/files.md) section 8.
 
 ## Consequences
 
-- An image library is needed to encode the copy. The Java backend has one in the platform; the .NET backend needs a dependency with a permissive licence.
+- An image library is needed to encode the copy. The Java backend uses the one of the platform. The .NET backend uses SkiaSharp, in an optional package `Eolent.Files.PublicImages`, so that an application without public pictures gets no SkiaSharp; its native library is checked and its notices accepted for that package in [ADR 0005](0005-technology-choices-and-dependency-policy.md).
 - The files module gets its first HTTP operation, and the only one that needs no token. F3 of the files contract (no file by its id alone) still holds: the token is not an id of anything.
 - A picture can show a person. A module that erases a person removes their files, which ends the publications; caches and copies elsewhere are not reached.
 - A database restored to before a taking back publishes the picture again. The restore documentation has to say it.
