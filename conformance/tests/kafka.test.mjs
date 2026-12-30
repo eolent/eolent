@@ -13,7 +13,7 @@ import { request, waitFor } from "../lib/http.mjs";
 const cfg = loadConfig();
 const kafka = cfg.fixtures.kafka;
 const { a, b } = cfg.fixtures.tenants;
-const collection = cfg.fixtures.collection;
+const { collectionPath, createBody } = cfg.fixtures.resource;
 
 const run = (args, input) => execSync(`${cfg.kafkaCommand} ${args}`, { input, encoding: "utf8", timeout: cfg.timeoutMs, env: process.env, stdio: ["pipe", "pipe", "pipe"] });
 const records = (topic) => run(`read ${topic}`).split("\n").filter(Boolean).map((line) => JSON.parse(line));
@@ -42,7 +42,7 @@ async function settled(topic, extra) {
 }
 
 const create = (marker) =>
-  request(cfg, { method: "POST", path: collection.path, principal: "tenantA", body: JSON.parse(JSON.stringify(collection.createBody).replaceAll("{marker}", marker)) });
+  request(cfg, { method: "POST", path: collectionPath, principal: "tenantA", body: { ...createBody, name: marker } });
 
 describe("kafka out", { skip: needs(cfg, "cap:kafkaOut") }, () => {
   const written = (id) => records(kafka.outTopic).map((r) => ({ ...r, event: JSON.parse(r.value) })).filter((r) => r.event.subject === id && r.event.type === kafka.eventType);
@@ -63,7 +63,7 @@ describe("kafka out", { skip: needs(cfg, "cap:kafkaOut") }, () => {
 
   test("a change that is refused writes nothing", async () => {
     const before = records(kafka.outTopic).length;
-    const res = await request(cfg, { method: "POST", path: collection.path, principal: "tenantA", body: {} });
+    const res = await request(cfg, { method: "POST", path: collectionPath, principal: "tenantA", body: {} });
     assert.equal(res.status, 400);
     const marker = `kafka-${randomUUID()}`;
     const good = await create(marker);
