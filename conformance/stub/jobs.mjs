@@ -12,7 +12,7 @@
 // Faults (selected with --fault, like the faults of server.mjs):
 //   jobsIdempotencyIgnored, jobsRunsLeak, jobsHostRunsVisible, jobsRunPermissionIgnored, jobsOverlapAllowed,
 //   jobsNoSystemAudit, jobsNoRetry, holidaysLeak, queueRefusedAdds, queueRunsTwice, queueFailureStops,
-//   queueRetryPermissionIgnored, queueRetryLeaks, queuePauseIgnored, queueManualStartAllowed
+//   queueRetryPermissionIgnored, queueCanRetryAlways, queueRetryLeaks, queuePauseIgnored, queueManualStartAllowed
 
 import { randomUUID, randomBytes } from "node:crypto";
 
@@ -232,7 +232,10 @@ export function createJobs({ fault, record }) {
       }
 
       if (!route.action) {
-        const items = Object.keys(JOBS).filter(shown).map((name) => ({ name, tenancy: JOBS[name].tenancy, paused: paused.has(`${tenantKey}|${name}`) }));
+        const items = Object.keys(JOBS).filter(shown).map((name) => ({
+          name, tenancy: JOBS[name].tenancy, paused: paused.has(`${tenantKey}|${name}`),
+          ...(JOBS[name].queue ? { queue: true, canRetry: mayRunAgain(JOBS[name]) || fault === "queueCanRetryAlways" } : {})
+        }));
         return json(200, { items, nextCursor: null });
       }
       if (!shown(route.name)) return problem(404, "Eolent.NotFound", "Not found");
