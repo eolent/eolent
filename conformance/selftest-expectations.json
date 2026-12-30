@@ -96,7 +96,9 @@
     ],
     "crossTenantList": [
       "another tenant cannot list the entity",
-      "an endpoint bound to tenant A never writes tenant B's data"
+      "an endpoint bound to tenant A never writes tenant B's data",
+      "a message has its effect in its tenant and in no other",
+      "a message without a tenant on a tenant's topic is for that tenant"
     ],
     "ignoreTenantHeader": [
       "a tenant header naming a nonexistent tenant is also a tenant mismatch",
@@ -132,7 +134,8 @@
       "a malformed body returns a validation error with a Malformed item"
     ],
     "acceptsEmptyBody": [
-      "a body with missing required fields returns validation items"
+      "a body with missing required fields returns validation items",
+      "a change that is refused writes nothing"
     ],
     "ignoreUnknownFilter": [
       "a declared sort property is accepted and an undeclared one is rejected",
