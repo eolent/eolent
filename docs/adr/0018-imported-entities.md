@@ -4,7 +4,7 @@
 - **Date:** 2026-12-07
 - **Amended:** 2026-12-29, one record over several tables (decision 13), read-only until writing is switched on (decision 14), and decisions 15 to 18. They change decisions 2, 3, 6, 11 and 12, which say where (takes effect when this pull request is merged)
 - **Amended:** 2026-12-30, a reference that the database does not hold (decision 19; takes effect when this pull request is merged)
-- **Amended:** 2026-12-30, a save that the database refuses (decision 19)
+- **Amended:** 2026-12-30, a save that the database refuses (decision 20)
 
 ## Context
 
@@ -51,7 +51,7 @@ The tables of an existing database usually have whole-number keys, often no time
     - **Proposing.** When the name and the type suggest it (`customer_id` and a table of customers), the report asks the question, under what is to answer. Until the owner answers yes, the column stays what it was.
     - **Missing targets.** The database does not enforce the reference, so a row may name a record that is gone, or never existed. The property is nullable for the reader whatever the column says, and such a value is shown as absent: the other application's key is still not shown (decision 2). The report counts the rows without a target, except on tables too large to be read through, where it says that they were not counted. An entity that is written takes only identifiers of records that exist. Generated code does not clear such a value on an update that leaves the property unchanged.
     - **A table that is left out.** A column that refers to a table that is not imported, by a foreign key or by a declaration, is left out of the API, and the report says why. A declaration is kept and holds again when the table is imported.
-19. **A save that the database refuses.** *Added 2026-12-30.* The other application's tables have rules of their own: check constraints, required columns, foreign keys and triggers. A save that one of them refuses is `409 Eolent.RefusedByDatabase`, with nothing written and without a value, a name or the database's message ([error format](../../spec/error-format.md) section 4b, which names the errors per database). Such rules are normal in an old database and the value was typed by a person, to whom an unexpected error says nothing. Faults, such as a missing column or right, stay `500`, and so does a check constraint of an entity that Eolent made.
+20. **A save that the database refuses.** *Added 2026-12-30.* The other application's tables have rules of their own: check constraints, required columns, foreign keys and triggers. A save that one of them refuses is `409 Eolent.RefusedByDatabase`, with nothing written and without a value, a name or the database's message ([error format](../../spec/error-format.md) section 4b, which names the errors per database). Such rules are normal in an old database and the value was typed by a person, to whom an unexpected error says nothing. Faults, such as a missing column or right, stay `500`, and so does a check constraint of an entity that Eolent made.
 
 ## Consequences
 
