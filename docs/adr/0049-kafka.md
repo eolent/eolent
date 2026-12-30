@@ -23,14 +23,14 @@ Companies that run Apache Kafka expect an application to publish what happens in
 | Stack | Library | Licence | On the allowed list of ADR 0005 |
 |---|---|---|---|
 | .NET | `Confluent.Kafka` 2.16.0 | Apache-2.0 | Yes |
-| .NET, brought by it | `librdkafka.redist` 2.16.0: librdkafka (BSD-2-Clause), with code under MIT, BSD, Zlib, ISC, Apache-2.0 and public domain | Several | **No**: Zlib and ISC are not on the list |
-| .NET, native code of that package | OpenSSL 3.6 (Apache-2.0), zlib 1.3.2 (Zlib), zstd 1.5.7 (BSD-3-Clause), libcurl 8.x (curl licence); on Windows the Microsoft Visual C++ runtime files | Several | **No**: Zlib, curl and the Microsoft redistributable terms are not on the list |
+| .NET, brought by it | `librdkafka.redist` 2.16.0: librdkafka (BSD-2-Clause), with code under MIT, BSD, Zlib, ISC, Apache-2.0 and public domain | Several | No: Zlib and ISC are not on the list; accepted for `Eolent.Kafka` only |
+| .NET, native code of that package | OpenSSL 3.6 (Apache-2.0), zlib 1.3.2 (Zlib), zstd 1.5.7 (BSD-3-Clause), libcurl 8.x (curl licence); on Windows the Microsoft Visual C++ runtime files | Several | No: Zlib, curl and the Microsoft terms are not on the list; accepted for `Eolent.Kafka` only |
 | Kotlin | `org.springframework.kafka:spring-kafka` 4.2.0, `org.apache.kafka:kafka-clients` 4.4.0 | Apache-2.0 | Yes |
 | Kotlin, brought by them | `at.yawk.lz4:lz4-java` 1.11.2, `org.xerial.snappy:snappy-java` 1.1.10.7, `io.micrometer:micrometer-observation` 1.18.0 | Apache-2.0 | Yes |
 | Kotlin, brought by them | `com.github.luben:zstd-jni` 1.5.7-17 (BSD-2-Clause), `org.slf4j:slf4j-api` 2.0.20 (MIT) | BSD, MIT | Yes |
 | Tests only | `Testcontainers.Kafka` 4.17.0 and `org.testcontainers:testcontainers-kafka` 2.0.5 (MIT); image `apache/kafka` (Apache-2.0) | | Yes |
 
-Read on 2026-12-30 from the package metadata of NuGet and Maven Central, the version list of Spring Boot 4.2.0, and, for librdkafka, its `LICENSES.txt`, build modules and `vcpkg.json` at tag `v2.16.0`. Which of these parts each native binary really holds must be read from the binaries in the step that adds the package. The .NET client therefore needs a **named exception of the maintainer** for the optional package `Eolent.Kafka`, as SkiaSharp got for the PDF. **It is proposed here and not added.** A client without native code exists (`Dekaf` 1.36.1, MIT); it is young (first releases in 2026) and is not proposed.
+Read on 2026-12-30 from the package metadata of NuGet and Maven Central, the version list of Spring Boot 4.2.0, and, for librdkafka, its `LICENSES.txt`, build modules and `vcpkg.json` at tag `v2.16.0`. Which of these parts each native binary really holds must be read from the binaries in the step that adds the package. **The .NET client is `Confluent.Kafka` with `librdkafka.redist`.** On 2026-12-30 the maintainer accepted it and the licences inside it (Zlib, ISC, the curl licence, and Microsoft's Visual C++ runtime on Windows) as a named exception for the optional package `Eolent.Kafka` only, as SkiaSharp got for the PDF; it is written in [ADR 0005](0005-technology-choices-and-dependency-policy.md). No other package may use them. A client without native code exists (`Dekaf` 1.36.1, MIT); it is young (first releases in 2026) and was not chosen.
 
 ## Consequences
 
