@@ -1,4 +1,4 @@
-# ADR 0046: Records numbered from a series
+# ADR 0056: Records numbered from a series
 
 - **Status:** Proposed
 - **Date:** 2026-12-30
