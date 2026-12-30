@@ -142,6 +142,15 @@ export function loadConfig(env = process.env) {
       tokens[`ln.${key}`] = token;
     }
   }
+  if (claims("history")) {
+    if (!fixtures.history) throw new Error('the deployment claims "history" but the fixtures have no "history" section');
+    // The principals of this category are named history.principals and history.owned.principals; their tokens are kept as hs.<name>.
+    for (const [key, p] of Object.entries({ ...fixtures.history.principals, ...fixtures.history.owned?.principals })) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`history principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`hs.${key}`] = token;
+    }
+  }
   if (claims("softDelete")) {
     if (!fixtures.softDelete) throw new Error('the deployment claims "softDelete" but the fixtures have no "softDelete" section');
     // The principals of this category are named softDelete.principals; their tokens are kept as sd.<name>.
