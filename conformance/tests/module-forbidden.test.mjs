@@ -10,7 +10,8 @@ import { request } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
 const cfg = loadConfig();
-const skip = needs(cfg, "cap:moduleForbidden");
+const mf0 = cfg.fixtures.moduleForbidden;
+const skip = needs(cfg, "cap:moduleForbidden", ...(mf0 ? [mf0.holder, mf0.plain] : []));
 const mf = cfg.fixtures.moduleForbidden ?? { method: "POST", path: "/", code: "X.Y", refusedBody: {}, allowedBody: {}, holder: "", plain: "" };
 const call = (principal, body) => request(cfg, { method: mf.method, path: mf.path, principal, body });
 
