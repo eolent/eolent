@@ -173,7 +173,7 @@ An entry is a run (section 4) with `trigger` `queue`, `scheduledAt` the time it 
 - **Fairness.** Waiting entries MUST NOT keep scheduled and manual runs from starting, and the entries of one tenant MUST NOT keep those of another waiting until they are all done.
 - **Giving up.** After the last attempt the entry is `failed`, keeps its `error`, and `jobs.run.failed` is published; its `data` also carries `key`. Other entries go on.
 - **Pause.** Pausing a queued job in a tenant (section 5) stops entries from starting; they are still added and wait. Entries of a suspended tenant wait too.
-- **Kept.** Ended entries are removed like other runs (section 4), a failed one no sooner than a succeeded one.
+- **Kept.** Ended entries are removed like other runs (section 4), a failed one no sooner than a succeeded one. Removing a failed entry ends the chance to run it again, so an application that must not lose one acts on `jobs.run.failed`, for example by recording it on the record that the key names.
 
 ### 9.4 Operations
 
@@ -184,7 +184,7 @@ A queued job is listed with the jobs of the tenant, with `queue` `true` and no n
 | Run a failed entry again | `POST /api/v1/job-runs/{jobRunId}/actions/retry` | `Jobs.Runs.Read` and the job's `runPermission` |
 | Run all failed entries of a job again, in the current tenant | `POST /api/v1/jobs/{jobName}/actions/retry-failed` | `Jobs.Runs.Read` and the job's `runPermission` |
 
-Running again keeps the entry: the same `id` and `key`, `status` `queued`, and a new set of attempts counted from the first. The first operation answers `202` with the run; for an entry that is not `failed`, or a run that is not an entry, it answers `409 Jobs.Runs.NotFailed`. The second answers `202` with `{ "count": n }`, `n` being `0` when nothing had failed; for a job that is not queued it answers `404`. Each is audited like a start by hand (section 7): an `action` entry on `Jobs.JobSchedule` with `action` `retry` or `retry-failed`.
+Running again keeps the entry: the same `id` and `key`, `status` `queued`, and a new set of attempts counted from the first. The first operation answers `202` with the run; for an entry that is not `failed`, or a run that is not an entry, it answers `409 Jobs.Runs.NotFailed`. The second takes the entries that had failed when it began, and MAY move them in several transactions of bounded size, each entry wholly or not at all: a call that stops part of the way leaves the rest `failed`, and the call is repeated. It answers `202` with `{ "count": n }`, `n` being the number that this call queued, `0` when nothing had failed; for a job that is not queued it answers `404`. Each is audited like a start by hand (section 7): an `action` entry on `Jobs.JobSchedule` with `action` `retry` or `retry-failed`.
 
 ### 9.5 Conformance
 
