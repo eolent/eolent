@@ -565,7 +565,7 @@
             },
             "failingCreateBody": {
               "type": "object",
-              "description": "A body that the API accepts and the database refuses at the last insert, for example by a check constraint that the import does not translate. It has a value for nameProperty that contains {marker}."
+              "description": "A body that the API accepts and the database refuses at the last insert, for example by a check constraint that the import does not translate: the answer is 409 Eolent.RefusedByDatabase (spec/error-format.md section 4b). It has a value for nameProperty that contains {marker}, and its value of chosenProperty must not appear in the answer."
             },
             "updateBody": {
               "type": "object",

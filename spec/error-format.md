@@ -55,6 +55,7 @@ Example:
 | `406` | The `Accept` header allows no representation the API can produce | `Eolent.NotAcceptable` |
 | `409` | The request conflicts with the current state of the resource, for example a duplicate | module code |
 | `409` | A unique rule of the data refuses a save and the module has no answer of its own for it (section 4a) | `Eolent.Duplicate` |
+| `409` | A rule of an existing database refuses a save of an imported entity (section 4b) | `Eolent.RefusedByDatabase` |
 | `409` | The operation changes roles, grants or role assignments, or invites a user and names roles, and the deployment takes grants from an external source (the full list and the order of checks: [permission contract](permissions.md) sections 1 and 2) | `Eolent.ExternallyManaged` |
 | `412` | `If-Match` does not match the current version | `Eolent.PreconditionFailed` |
 | `413` | The request body exceeds the allowed size | `Eolent.PayloadTooLarge` |
@@ -139,6 +140,42 @@ The problem MAY carry the extension property `properties`: an array of the names
 
 A row of an [import](import.md) that breaks such a rule keeps the item code `Eolent.Validation.Duplicate`.
 
+## 4b. A save that the existing database refuses
+
+The tables of an [imported entity](../docs/adr/0018-imported-entities.md) belong to another application and carry rules of their own, which the import does not translate: a check constraint, a required column, a foreign key, or a trigger that rejects a row. An old database has many of them, and the value that breaks one was typed by a person, so the answer says that the database refused it.
+
+When the database refuses a write to a table of an imported entity (a create, a change, a delete or another operation that writes) by such a rule, the answer MUST be `409` with the code `Eolent.RefusedByDatabase`, and nothing of the request is written.
+
+```json
+{
+  "type": "urn:eolent:error:Eolent.RefusedByDatabase",
+  "title": "The existing database refused the record; nothing was written",
+  "status": 409,
+  "code": "Eolent.RefusedByDatabase",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+}
+```
+
+The answer MUST NOT contain a value, the name of a constraint, a table or a column, or the database's message, not even the text that a trigger raised. The problem has no `detail` and no extension that says which rule it was.
+
+The errors that are such a refusal, by database:
+
+| Database | Errors |
+|---|---|
+| PostgreSQL | SQLSTATE class `23` (integrity constraint violation) and `P0001` (`raise_exception`) |
+| SQL Server | `547` (a check or a foreign key), `515` (a required column), `3609` (a trigger ended the transaction without an error of its own) and every error numbered `50000` or higher (`THROW`, `RAISERROR`) |
+| MySQL | `3819` (a check), `1048` and `1364` (a required column), `1451` and `1452` (a foreign key) and `1644` or SQLSTATE `45000` (`SIGNAL`) |
+
+A taken unique value (PostgreSQL `23505`, SQL Server `2601` and `2627`, MySQL `1062`) is not this case but section 4a's. A module that has an answer of its own for a rule keeps it.
+
+**What is a fault stays `500`.** Every other error of the database is a fault of the application or of its deployment, for example a syntax error, a missing table or column, a missing right, or a value that the column cannot hold although the API accepted it. A lost or refused connection is `503`. A refusal by a table of Eolent's own, such as the audit log, is a fault too.
+
+**Entities that Eolent made** keep `500 Eolent.Internal` for a check constraint and the like: their tables hold only rules that the module's own validation should have applied first, so one that the database catches is a fault of the module.
+
+**The write.** A save of an imported entity runs in one transaction that is rolled back on any of these errors. On SQL Server this matters: a trigger's `RAISERROR` reports an error and leaves the row unless the transaction is rolled back.
+
+**The logs.** An implementation logs the refusal with the database's error code and, where the database gives them apart from its message, the names of the constraint and the table. It MUST NOT log the database's message or the values, which the message may hold.
+
 ## 5. Localization
 
 - The `code` and `errors[].code` values are never translated.
@@ -155,7 +192,7 @@ A row of an [import](import.md) that breaks such a rule keeps the item code `Eol
 
 ## 7. Description in OpenAPI
 
-The OpenAPI description declares the problem details schema once, under `components.schemas.Problem`, and each operation references it for the error statuses it can return. Operations list the statuses they can return in addition to the framework-wide ones in section 2, which do not need to be repeated on every operation: `401`, `403`, `404`, `405`, `429`, `500` and `503`. The media type for all of them is `application/problem+json`. An operation need not list `409` for `Eolent.Duplicate` alone (section 4a): a rule added to the database is not known to the description.
+The OpenAPI description declares the problem details schema once, under `components.schemas.Problem`, and each operation references it for the error statuses it can return. Operations list the statuses they can return in addition to the framework-wide ones in section 2, which do not need to be repeated on every operation: `401`, `403`, `404`, `405`, `429`, `500` and `503`. The media type for all of them is `application/problem+json`. An operation need not list `409` for `Eolent.Duplicate` or `Eolent.RefusedByDatabase` alone (sections 4a and 4b): a rule added to the database is not known to the description.
 
 ## 8. Conformance
 
