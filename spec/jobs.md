@@ -177,7 +177,7 @@ An entry is a run (section 4) with `trigger` `queue`, `scheduledAt` the time it 
 
 ### 9.4 Operations
 
-A queued job is listed with the jobs of the tenant, with `queue` `true` and no next occurrence. Its entries are runs: `GET /api/v1/job-runs` with `filter[job]` and `filter[status]=failed` is the list of those that failed. It cannot be started with `.../actions/run`: `409 Jobs.Runs.QueuedJob`.
+A queued job is listed with the jobs of the tenant, with `queue` `true`, no next occurrence, and `canRetry` `true` for a caller who holds the job's `runPermission` (absent or `false` otherwise), so that a client offers running again only to who may do it. Its entries are runs: `GET /api/v1/job-runs` with `filter[job]` and `filter[status]=failed` is the list of those that failed. It cannot be started with `.../actions/run`: `409 Jobs.Runs.QueuedJob`.
 
 | Operation | Method and path | Permission |
 |---|---|---|
@@ -193,6 +193,7 @@ A deployment that claims `workQueue` provides, for the run, a queued job and an 
 - the entries added with a change run, each once, in the tenant, and are listed with `trigger` `queue` and their `key`; no other tenant sees them;
 - a change that is refused adds no entry;
 - an entry that fails every attempt ends `failed` after `maxAttempts` attempts and does not stop the others;
+- the queued job is listed with `queue`, and with `canRetry` only for who holds the run permission;
 - a failed entry is run again with the permission and not without it, keeps its `id`, and a succeeded one is `409 Jobs.Runs.NotFailed`; another tenant gets `404`;
 - running all failed entries again runs those of the caller's tenant only;
 - a paused queued job starts no entry, and runs what waited when resumed;

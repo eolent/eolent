@@ -379,7 +379,11 @@
       "an entry that fails every attempt ends failed and does not stop the others"
     ],
     "queueRetryPermissionIgnored": [
+      "the queued job is listed with queue, and with canRetry only for who may run an entry again",
       "running again without the job's run permission returns 403 Forbidden"
+    ],
+    "queueCanRetryAlways": [
+      "the queued job is listed with queue, and with canRetry only for who may run an entry again"
     ],
     "queueRetryLeaks": [
       "another tenant cannot run an entry again, and running all again stays in the caller's tenant"
