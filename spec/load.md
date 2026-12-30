@@ -377,6 +377,7 @@ There is **no tolerance**. A check **passes** only when each of these is zero or
 ## 13. Secrets and personal data
 
 - A log of a load MUST NOT hold a value of a record, a legacy identifier, a connection string or the load key. It MAY hold entity names, new ids, codes and counts.
+- What a command says when an error stops it MUST NOT hold a value of the old data. It SHOULD name the type and the code of the error and what to do; where in the program it was thrown is shown only when asked for.
 - An error message from a database can repeat values, so it MUST NOT be logged or reported as it is.
 - The report, `merge.csv` and `users.csv` hold personal data. They are written to files that only the person running the load can read, are not stored by the application, and the application's project MUST keep them out of version control.
 - The report MUST say that it holds personal data.
