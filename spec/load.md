@@ -271,13 +271,16 @@ A loaded record keeps its old number. `series` in the mapping names the entities
 
 ## 10. Duplicates and merges
 
-`merge` in the mapping names, per entity, the fields by which `duplicates` groups records, each optionally compared in lower case (`lowerCase`) or by letters and digits only (`lettersAndDigits`, which also ignores case). `duplicates` writes `load/merge.csv`, UTF-8 with the header `entity,group,legacyId,survivor,confirmed`.
+`merge` in the mapping names, per entity, the fields by which `duplicates` groups records, each optionally compared in lower case (`lowerCase`) or by letters and digits only (`lettersAndDigits`, which also ignores case). `duplicates` writes `load/merge.csv`, UTF-8 with the header `entity,group,legacyId,survivor,confirmed,name`.
+
+`name` is there for the person who confirms: what they know the row by, such as its name field, or the values that the rule compares when the entry has no such field. `duplicates` writes it, and a value that a spreadsheet would run as a formula is held back as in the users file. When the file is read back the column is ignored, and a file without it is valid. The name MUST NOT be written to the tables of the load, to a log or to the report.
 
 - Only a group whose every row has `confirmed` `yes` is merged. It MUST have exactly one row with `survivor` `yes`.
 - The merged record has the values of the survivor. A value that differs in another row of the group is listed.
 - Every reference to a row of the group points to the survivor's record.
 - A merge of records that an earlier run already loaded as separate records MUST NOT be done; it is listed. Load into an empty database instead.
 - `duplicates` MUST NOT change the confirmations that the file already has.
+- A row that `duplicates` adds to a group is not confirmed, so the group is not merged until a person confirms it. `plan` and `run` MUST name and count every group that has confirmed and unconfirmed rows.
 
 ## 11. Users, passwords and files
 
