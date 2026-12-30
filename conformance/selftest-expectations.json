@@ -934,5 +934,73 @@
     "ldReadsSecrets": ["a mapping that names a secret column or is not valid is refused and writes nothing"],
     "ldMergesUnconfirmed": ["only a confirmed group of duplicates is merged"],
     "ldCrossTenant": ["a row that cannot be stored is rejected and the others are loaded", "another tenant sees none of the loaded records"]
+  },
+  "publicImagesFaults": {
+    "piNeedsToken": [
+      "a published picture opens without a token, as a picture that runs nothing and may be cached",
+      "publishing and taking back need the permission to publish",
+      "another tenant can neither publish nor take back",
+      "the published copy has no metadata of the file",
+      "a picture larger than the limit is scaled down, keeping its proportions",
+      "a picture taken back is gone, and a new publication has a new address",
+      "removing the file ends its public address",
+      "deleting the record ends the public address"
+    ],
+    "piDownload": [
+      "a published picture opens without a token, as a picture that runs nothing and may be cached"
+    ],
+    "piNoNosniff": [
+      "a published picture opens without a token, as a picture that runs nothing and may be cached"
+    ],
+    "piNotCacheable": [
+      "a published picture opens without a token, as a picture that runs nothing and may be cached"
+    ],
+    "piTokenIsId": [
+      "the address holds no identifier of the record, the file or the tenant",
+      "a picture taken back is gone, and a new publication has a new address"
+    ],
+    "piListOmitsUrl": [
+      "the file list says the public address, and publishing again keeps it"
+    ],
+    "piNewAddressEachTime": [
+      "the file list says the public address, and publishing again keeps it"
+    ],
+    "piNoPermission": [
+      "publishing and taking back need the permission to publish"
+    ],
+    "piOtherTenantPublishes": [
+      "another tenant can neither publish nor take back"
+    ],
+    "piFileOpen": [
+      "publishing does not open the file itself to anybody"
+    ],
+    "piPublishesAnything": [
+      "what is not a JPEG or PNG picture cannot be published"
+    ],
+    "piKeepsMetadata": [
+      "the published copy has no metadata of the file",
+      "a picture larger than the limit is scaled down, keeping its proportions"
+    ],
+    "piNotScaled": [
+      "a picture larger than the limit is scaled down, keeping its proportions"
+    ],
+    "piUnpublishKeeps": [
+      "a picture taken back is gone, and a new publication has a new address"
+    ],
+    "piSameAddressAgain": [
+      "a picture taken back is gone, and a new publication has a new address"
+    ],
+    "piRemoveKeeps": [
+      "removing the file ends its public address"
+    ],
+    "piDeleteKeeps": [
+      "deleting the record ends the public address"
+    ],
+    "piNotAudited": [
+      "publishing and taking back are audited, without the address"
+    ],
+    "piAuditsAddress": [
+      "publishing and taking back are audited, without the address"
+    ]
   }
 }

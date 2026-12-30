@@ -14,6 +14,7 @@ import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
 import { createSoftDeleteStub } from "./stub/soft-delete.mjs";
 import { createImportStub } from "./stub/import.mjs";
 import { createLoadStub, LD_KEY } from "./stub/load.mjs";
+import { createPublicImagesStub } from "./stub/public-images.mjs";
 import { createPeopleStub } from "./stub/people.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
 import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
@@ -426,6 +427,53 @@ for (const [fault, expected] of Object.entries(expectations.loadFaults)) {
   if (r.code === 0) failures.push(`load fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`load fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: load fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 10. The category "public images" has a stub of its own (stub/public-images.mjs) and fixtures of its own, as above.
+function runPublicImages(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-public-images.json"),
+      EOLENT_TOKEN_TENANT_A: "token-pi-admin",
+      EOLENT_TOKEN_TENANT_B: "token-pi-b",
+      EOLENT_TOKEN_PI_NOPUBLISH: "token-pi-nopublish",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "public-images.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withPublicImages(fault, fn) {
+  const server = createPublicImagesStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+}
+const goodPublicImages = await withPublicImages(undefined, runPublicImages);
+const countsPublicImages = counts(goodPublicImages.out);
+if (goodPublicImages.code !== 0 || countsPublicImages.fail !== 0 || countsPublicImages.skipped !== 0) {
+  failures.push(`the correct public images stub should pass, got ${JSON.stringify(countsPublicImages)}:\n${goodPublicImages.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct public images stub passes: ${countsPublicImages.pass} tests`);
+}
+const namesPublicImages = new Set([...goodPublicImages.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.publicImagesFaults)) {
+  for (const title of expected) if (!namesPublicImages.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withPublicImages(fault, runPublicImages);
+  const failed = failedTests(r.out).filter((n) => n !== "public images");
+  if (r.code === 0) failures.push(`public images fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`public images fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: public images fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {

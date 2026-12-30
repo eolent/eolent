@@ -2,7 +2,7 @@
 # each rule's `source`. Do not edit by hand: edit the document and run `node scripts/generate-standards.mjs`.
 # ReviewBot reads this file; CI fails when it is out of date.
 version: 1
-generatedFrom: sha256:d4fa2d65f520
+generatedFrom: sha256:ed1367c651d8
 rules:
   - id: ADR-0004-R1
     severity: warning
@@ -280,7 +280,7 @@ rules:
       - src/**/*.cs
       - src/**/*.kt
       - modules/**/*.kt
-    text: This rule is only about code that serves content stored by the files module. An HTTP operation that returns the content of a stored file must first read the record the file belongs to, with that record's permission and tenant rules, and must never find a file by the file's id alone.
+    text: This rule is only about code that serves content stored by the files module. An HTTP operation that returns the content of a stored file must first read the record the file belongs to, with that record's permission and tenant rules, and must never find a file by the file's id alone. The operation that serves the public copy of a published picture by its random token (ADR 0053) is the one exception to reading the record with a permission.
     source: docs/adr/0029-files-on-a-record.md
   - id: ADR-0029-R2
     severity: error
@@ -296,7 +296,7 @@ rules:
       - src/**/*.cs
       - src/**/*.kt
       - modules/**/*.kt
-    text: This rule is only about code that serves content stored by the files module. A response with the content of an uploaded file must carry Content-Disposition attachment and X-Content-Type-Options nosniff, so that no uploaded file is rendered as a page of the application.
+    text: This rule is only about code that serves content stored by the files module. A response with the content of an uploaded file must carry Content-Disposition attachment and X-Content-Type-Options nosniff, so that no uploaded file is rendered as a page of the application. The copy of a picture that was encoded again for publishing (ADR 0053) is not an uploaded file.
     source: docs/adr/0029-files-on-a-record.md
   - id: ADR-0030-R1
     severity: error
@@ -389,3 +389,27 @@ rules:
       - modules/**/*.kt
     text: This rule is only about the delete operation of an entity whose manifest sets softDelete to true. It must mark the record deleted (IsDeleted, DeletedAt, DeletedBy) and never remove the row; only the purge operation and the purge job remove a deleted row.
     source: docs/adr/0039-soft-delete-and-restore.md
+  - id: ADR-0053-R1
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+      - modules/**/*.kt
+    text: This rule is only about the public image of a stored file. The operation that serves it without a signed-in person must find the content only by the random token of a publication and must serve only the copy made for publishing, never the file as it was uploaded.
+    source: docs/adr/0053-public-images.md
+  - id: ADR-0053-R2
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+      - modules/**/*.kt
+    text: This rule is only about the public image of a stored file. The published copy must be encoded again from the decoded picture, so that no metadata of the uploaded file, such as EXIF data or a place, is in it.
+    source: docs/adr/0053-public-images.md
+  - id: ADR-0053-R3
+    severity: error
+    appliesTo:
+      - src/**/*.cs
+      - src/**/*.kt
+      - modules/**/*.kt
+    text: This rule is only about the public image of a stored file. The token in a public address must come from a cryptographic random generator with at least 128 bits and must never be derived from a tenant, record or file identifier.
+    source: docs/adr/0053-public-images.md

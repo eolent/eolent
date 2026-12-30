@@ -125,6 +125,15 @@ export function loadConfig(env = process.env) {
     if (!fixtures.load) throw new Error('the deployment claims "load" but the fixtures have no "load" section');
     if (!loadKey) throw new Error(`load: environment variable ${fixtures.load.keyEnv} is not set`);
   }
+  if (claims("publicImages")) {
+    if (!fixtures.publicImages) throw new Error('the deployment claims "publicImages" but the fixtures have no "publicImages" section');
+    // The principals of this category are named publicImages.principals; their tokens are kept as pi.<name>.
+    for (const [key, p] of Object.entries(fixtures.publicImages.principals ?? {})) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`publicImages principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`pi.${key}`] = token;
+    }
+  }
   if (claims("softDelete")) {
     if (!fixtures.softDelete) throw new Error('the deployment claims "softDelete" but the fixtures have no "softDelete" section');
     // The principals of this category are named softDelete.principals; their tokens are kept as sd.<name>.
