@@ -200,7 +200,7 @@
           "default": false
         },
         "bulk": {
-          "description": "Several records can be deleted, changed or restored in one request, all or nothing (spec/many-rows.md, ADR 0048). The entity has a version and a delete or an update, and the module must declare its DeleteMany and ChangeMany permissions; an implementation refuses a manifest without them (the schema cannot enforce it). Implementations that do not support it must refuse to load a manifest that sets it.",
+          "description": "Several records can be deleted, changed or restored in one request, all or nothing (spec/many-rows.md, ADR 0051). The entity has a version and a delete or an update, and the module must declare its DeleteMany and ChangeMany permissions; an implementation refuses a manifest without them (the schema cannot enforce it). Implementations that do not support it must refuse to load a manifest that sets it.",
           "type": "boolean",
           "default": false
         },
@@ -321,7 +321,7 @@
           "uniqueItems": true
         },
         "warning": {
-          "description": "The refusal is a warning that a person may confirm (spec/warnings.md, ADR 0049). The code is that of a validation item, so status is 400. Implementations that do not support it must refuse to load a manifest that sets it.",
+          "description": "The refusal is a warning that a person may confirm (spec/warnings.md, ADR 0052). The code is that of a validation item, so status is 400. Implementations that do not support it must refuse to load a manifest that sets it.",
           "type": "boolean",
           "default": false
         },

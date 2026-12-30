@@ -2,7 +2,7 @@
 
 > **Status:** draft `0.1`. Everything here can change until the first release.
 
-This contract defines a **warning**: a refusal that a person may confirm, such as "another person has this name already". It builds on the [error format profile](error-format.md), the [API conventions](api-conventions.md), the [permission contract](permissions.md), the [audit contract](audit.md), the [import contract](import.md), the [many rows contract](many-rows.md) and the [lines contract](lines.md). The decision is [ADR 0049](../docs/adr/0049-warnings-that-a-person-may-confirm.md).
+This contract defines a **warning**: a refusal that a person may confirm, such as "another person has this name already". It builds on the [error format profile](error-format.md), the [API conventions](api-conventions.md), the [permission contract](permissions.md), the [audit contract](audit.md), the [import contract](import.md), the [many rows contract](many-rows.md) and the [lines contract](lines.md). The decision is [ADR 0052](../docs/adr/0052-warnings-that-a-person-may-confirm.md).
 
 The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 

@@ -1,4 +1,4 @@
-# ADR 0049: Warnings that a person may confirm
+# ADR 0052: Warnings that a person may confirm
 
 - **Status:** Accepted
 - **Date:** 2026-12-30
