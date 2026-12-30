@@ -16,7 +16,7 @@
 //   lnListShowsDeleted, lnRestoreLosesLines, lnDeleteKeepsLines, lnSoftDeleteLogsLines, lnHardDeleteSilent,
 //   lnOwnListLeaks, lnOwnIdTaken, lnOwnAuditLeaks, lnNoLineEntries, lnNoParent, lnUnchangedLogged, lnRemovedNotLogged,
 //   lnEntryRepeatsLines, lnPreviewDiffers, lnPreviewWrites, lnPreviewAudits, lnPreviewUsesNumber, lnPreviewStrict,
-//   lnPreviewGuesses, lnUniqueIgnored, lnUniqueInBetween, lnUniqueKeepsRemoved, lnUniqueOneItem
+//   lnPreviewGuesses, lnPreviewTakesAnyType, lnUniqueIgnored, lnUniqueInBetween, lnUniqueKeepsRemoved, lnUniqueOneItem
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes } from "node:crypto";
@@ -253,6 +253,8 @@ export function createLinesStub({ fault, auditDelayMs = 50 } = {}) {
         const lines = body?.lines ?? [];
         if (!Array.isArray(lines) || lines.some((l) => !isObject(l))) return invalid([{ code: "Eolent.Validation.Invalid", pointer: "/lines" }]);
         if (lines.length > LINES_MAX && fault !== "lnNoLimit") return invalid([{ code: "Eolent.Validation.OutOfRange", pointer: "/lines" }]);
+        const mistyped = lines.flatMap((l, i) => ["quantity", "unitPrice"].filter((n) => !blank(l[n]) && typeof l[n] !== "number").map((n) => ({ code: "Eolent.Validation.Invalid", pointer: `/lines/${i}/${n}` })));
+        if (mistyped.length && fault !== "lnPreviewTakesAnyType") return invalid(mistyped);
         let saved;
         if (body.id !== undefined) {
           saved = find(kind, body.id) ?? (fault === "lnOtherTenantPreview" ? records.find((r) => r.id === body.id) : undefined);

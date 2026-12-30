@@ -26,7 +26,7 @@ The contract is [spec/lines.md](../../spec/lines.md).
 - The server answers a short request after each pause in typing.
 - Saving 500 lines can write 500 audit entries, as an import does.
 - A save replaces all lines, so a line added by another person would be lost. The parent's `version` refuses the stale save.
-- A module whose line operations are released keeps them. A save of the whole record stands beside them and runs the same use case.
+- A module that has released operations for single lines cannot declare `linesOf` for that entity while it keeps them, because a lines entity has its list as its only operation. It either keeps them and declares nothing, and may still accept the lines in a save of the whole record as an addition of its own that runs the same use case, or it withdraws them by the rules for a breaking change and then declares `linesOf`.
 - The audit entry has a new optional property, `parent`.
 - A backend that does not support lines refuses a manifest that declares them.
 
