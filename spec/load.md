@@ -146,7 +146,7 @@ A rejected row writes nothing and does not stop the run. A load MUST NOT adopt o
 A module names the business rules that its loading operation MAY pass, such as totals that agree, a state that can be reached or a check digit. A row that breaks one of them MUST be loaded as it is, without correcting or recomputing it, and marked. The rule that refuses a new reference to a deactivated record ([ADR 0009](../docs/adr/0009-cross-module-references.md) rule 2) is such a rule: a reference that the old row already had is not a new one.
 
 - A **mark** holds the tenant, entity, record id, rule code and field. The code is the one a create would report.
-- A record loaded with a `default` has the mark `defaulted`. A record of an owned entity without an owner has the mark `no-owner`. A `later` reference without a target has the mark `unresolved`.
+- A record loaded with a `default` has the mark `defaulted`. A record of an owned entity without an owner has the mark `no-owner`. A `later` reference without a target has the mark `unresolved`. The row waits: a later `run` that finds the target MUST fill the reference in and take the mark away, also when the old row did not change, and MUST NOT write the record again while the target is still missing.
 - A load rewrites the marks of each record it writes. Nothing else changes them, except that erasure and purge remove them.
 - The ordinary rules apply at the next ordinary change of a marked record.
 
@@ -269,6 +269,7 @@ When a module erases a loaded record, it MUST, in the same unit of work, record 
 
 A loaded record keeps its old number. `series` in the mapping names the entities and fields that share a series and the shape of the number, such as `INV-{yyyy}-{n}`: `{yyyy}` is a year and `{n}` a whole number, zeros in front allowed.
 
+- A `run` MUST raise each series in the same way before it writes the first record, so that nobody types a number that a row still to come holds. An application whose series cannot be raised refuses the run before anything is written.
 - `close` MUST raise each series so that its next number is above the highest old number of that shape, per year where the shape has a year. A series is never lowered.
 - A number that does not have the shape is listed and does not count.
 - `close` MUST be refused unless the last `check` passed and no `run` came after it. It MUST ask for confirmation.

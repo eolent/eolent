@@ -73,3 +73,21 @@ test("a dependency may be optional (ADR 0023), and optional is a boolean", () =>
   assert.equal(validate(withDependency({ name: "tenants", optional: false })), true);
   assert.equal(validate(withDependency({ name: "tenants", optional: "yes" })), false);
 });
+
+test("linesOf names a parent entity and excludes what lines take from it", () => {
+  const lines = (extra) => ({ manifestVersion: "0.2", name: "orders", version: "0.1.0", entities: [{ name: "Order" }, { name: "OrderLine", linesOf: "Orders.Order", ...extra }] });
+  assert.equal(validate(lines({})), true);
+  assert.equal(validate(lines({ linesOf: "Order" })), false);
+  assert.equal(validate(lines({ softDelete: true })), false);
+  assert.equal(validate(lines({ import: true })), false);
+  assert.equal(validate(lines({ recordAccess: { rule: "person", readAll: "Orders.Orders.ReadAll", writeAll: "Orders.Orders.WriteAll" } })), false);
+  assert.equal(validate(lines({ softDelete: false, import: false })), true);
+});
+
+test("an entity with history is audited tenant data", () => {
+  assert.equal(validate(manifest({ name: "Order", history: true })), true);
+  assert.equal(validate(manifest({ name: "Order", history: true, tenancy: "boundTenant" })), true);
+  assert.equal(validate(manifest({ name: "Order", history: true, tenancy: "none" })), false);
+  assert.equal(validate(manifest({ name: "Order", history: true, auditing: false })), false);
+  assert.equal(validate(manifest({ name: "OrderLine", linesOf: "X.Order", history: true })), false);
+});

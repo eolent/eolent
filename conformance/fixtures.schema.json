@@ -212,7 +212,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "softDelete", "load", "importedRecords"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "lines", "softDelete", "load", "importedRecords", "moduleForbidden", "history"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -380,6 +380,438 @@
         }
       }
     },
+    "history": {
+      "description": "Required when the deployment claims the capability history (spec/history.md): an entity with history, soft delete and a sensitive property. tenantA holds its permissions, ReadHistory and Restore included, sees names and creates linked records; tenantB holds its ReadHistory and read permissions.",
+      "type": "object",
+      "required": [
+        "collectionPath",
+        "record",
+        "textProperty",
+        "resourceType",
+        "sensitiveProperty",
+        "actorName",
+        "principals"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "collectionPath": {
+          "type": "string",
+          "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+        },
+        "record": {
+          "type": "object",
+          "description": "The properties of a right record, without textProperty."
+        },
+        "textProperty": {
+          "type": "string",
+          "description": "A string property of the record that a create and an update write and the history shows."
+        },
+        "resourceType": {
+          "type": "string"
+        },
+        "sensitiveProperty": {
+          "type": "string",
+          "description": "A string property that the audit log redacts."
+        },
+        "actorName": {
+          "type": "string",
+          "description": "The display name of the tenantA principal, not an address."
+        },
+        "principals": {
+          "description": "Users of tenant A. reader holds the read and ReadHistory permissions of the entity and no Restore and no permission of the audit log; noHistory holds the read permission and not ReadHistory or Update; noRead holds ReadHistory and not the read permission. Optional: noNames, as reader without Identity.People.Read and Identity.Users.Read (every person holds Identity.People.Read, so this principal can only be an agent that is granted the history and read permissions and nothing else); noReference, as reader without the read permission of the linked record.",
+          "type": "object",
+          "required": [
+            "reader",
+            "noHistory",
+            "noRead"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "reader": {
+              "$ref": "#/$defs/principal"
+            },
+            "noHistory": {
+              "$ref": "#/$defs/principal"
+            },
+            "noRead": {
+              "$ref": "#/$defs/principal"
+            },
+            "noNames": {
+              "$ref": "#/$defs/principal"
+            },
+            "noReference": {
+              "$ref": "#/$defs/principal"
+            }
+          }
+        },
+        "reference": {
+          "description": "Optional. A reference of the record to another entity.",
+          "type": "object",
+          "required": [
+            "idProperty",
+            "collectionPath",
+            "createBody",
+            "nameProperty"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "idProperty": {
+              "type": "string",
+              "pattern": "Id$"
+            },
+            "collectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "createBody": {
+              "type": "object"
+            },
+            "nameProperty": {
+              "type": "string",
+              "description": "The property that names a linked record."
+            }
+          }
+        },
+        "lines": {
+          "description": "Optional. The entity has lines (spec/lines.md): a right line without textProperty.",
+          "type": "object",
+          "required": [
+            "line",
+            "textProperty",
+            "resourceType"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "line": {
+              "type": "object"
+            },
+            "textProperty": {
+              "type": "string"
+            },
+            "resourceType": {
+              "type": "string",
+              "description": "The resource type of a line."
+            }
+          }
+        },
+        "plain": {
+          "description": "Optional. An entity with history and without soft delete.",
+          "type": "object",
+          "required": [
+            "collectionPath",
+            "record",
+            "textProperty",
+            "resourceType"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "record": {
+              "type": "object",
+              "description": "The properties of a right record, without textProperty."
+            },
+            "textProperty": {
+              "type": "string",
+              "description": "A string property of the record that a create and an update write and the history shows."
+            },
+            "resourceType": {
+              "type": "string"
+            }
+          }
+        },
+        "owned": {
+          "description": "Optional. An entity with history and own records (rule person).",
+          "type": "object",
+          "required": [
+            "collectionPath",
+            "record",
+            "textProperty",
+            "resourceType",
+            "principals"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "record": {
+              "type": "object",
+              "description": "The properties of a right record, without textProperty."
+            },
+            "textProperty": {
+              "type": "string",
+              "description": "A string property of the record that a create and an update write and the history shows."
+            },
+            "resourceType": {
+              "type": "string"
+            },
+            "principals": {
+              "description": "Users of tenant A who hold the entity's permissions, ReadHistory included, and not its readAll.",
+              "type": "object",
+              "required": [
+                "owner",
+                "other"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "owner": {
+                  "$ref": "#/$defs/principal"
+                },
+                "other": {
+                  "$ref": "#/$defs/principal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lines": {
+      "type": "object",
+      "required": [
+        "collectionPath",
+        "record",
+        "line",
+        "lineCollectionPath",
+        "parentProperty",
+        "resourceType",
+        "lineResourceType",
+        "requiredProperty",
+        "recordChange",
+        "textProperty",
+        "change",
+        "computed",
+        "incompleteWithout",
+        "maxLines",
+        "principals"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "collectionPath": {
+          "type": "string",
+          "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+        },
+        "record": {
+          "type": "object",
+          "description": "The properties of a right record, without the lines."
+        },
+        "line": {
+          "type": "object",
+          "description": "The properties of a right line, without the text property."
+        },
+        "lineCollectionPath": {
+          "type": "string",
+          "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+        },
+        "parentProperty": {
+          "type": "string",
+          "pattern": "Id$"
+        },
+        "resourceType": {
+          "type": "string"
+        },
+        "lineResourceType": {
+          "type": "string"
+        },
+        "requiredProperty": {
+          "type": "string",
+          "description": "A required string property of record."
+        },
+        "recordChange": {
+          "type": "object",
+          "description": "A merge patch of the record that leaves it right."
+        },
+        "textProperty": {
+          "type": "string",
+          "description": "A required string property of a line, of at least 18 characters; the tests tell their lines apart by it."
+        },
+        "change": {
+          "type": "object",
+          "required": [
+            "property",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "property": {
+              "type": "string",
+              "description": "A number of a line that the computed values use."
+            },
+            "value": {
+              "type": "number",
+              "description": "A value for it that differs from the one in line; value + 1 is right too."
+            }
+          }
+        },
+        "computed": {
+          "type": "object",
+          "required": [
+            "record",
+            "line"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "record": {
+              "type": "string",
+              "description": "A computed property of the record."
+            },
+            "line": {
+              "type": "string",
+              "description": "A computed property of a line."
+            }
+          }
+        },
+        "incompleteWithout": {
+          "type": "string",
+          "description": "A property of a line without which its computed value cannot be computed."
+        },
+        "serialProperty": {
+          "type": "string",
+          "description": "Optional. A number the server gives records, without gaps, that the read returns."
+        },
+        "uniqueLineProperty": {
+          "type": "object",
+          "description": "Optional. A string property of a line that may be left out, that takes 12 characters, and that is unique among the lines of one record. code is the item code of a refusal, by default Eolent.Validation.Duplicate.",
+          "required": ["name"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "code": { "type": "string" } }
+        },
+        "maxLines": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 2000,
+          "description": "The deployment's limit of lines, kept low in the deployment under test."
+        },
+        "principals": {
+          "type": "object",
+          "description": "Users of tenant A. reader holds only the read permission of the entity; none holds no permission of it.",
+          "required": [
+            "reader",
+            "none"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "reader": {
+              "$ref": "#/$defs/principal"
+            },
+            "none": {
+              "$ref": "#/$defs/principal"
+            }
+          }
+        },
+        "plain": {
+          "type": "object",
+          "required": [
+            "collectionPath",
+            "record",
+            "line",
+            "lineCollectionPath",
+            "parentProperty",
+            "resourceType",
+            "lineResourceType"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "record": {
+              "type": "object",
+              "description": "The properties of a right record, without the lines."
+            },
+            "line": {
+              "type": "object",
+              "description": "The properties of a right line, without the text property."
+            },
+            "lineCollectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "parentProperty": {
+              "type": "string",
+              "pattern": "Id$"
+            },
+            "resourceType": {
+              "type": "string"
+            },
+            "lineResourceType": {
+              "type": "string"
+            }
+          },
+          "description": "Optional. An entity with lines and without soft delete, with the same line properties."
+        },
+        "owned": {
+          "type": "object",
+          "required": [
+            "collectionPath",
+            "record",
+            "line",
+            "lineCollectionPath",
+            "parentProperty",
+            "resourceType",
+            "lineResourceType",
+            "principals"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "record": {
+              "type": "object",
+              "description": "The properties of a right record, without the lines."
+            },
+            "line": {
+              "type": "object",
+              "description": "The properties of a right line, without the text property."
+            },
+            "lineCollectionPath": {
+              "type": "string",
+              "pattern": "^/api/v1/[a-z][a-z0-9-]*$"
+            },
+            "parentProperty": {
+              "type": "string",
+              "pattern": "Id$"
+            },
+            "resourceType": {
+              "type": "string"
+            },
+            "lineResourceType": {
+              "type": "string"
+            },
+            "principals": {
+              "type": "object",
+              "description": "Users of tenant A without the entity's readAll. owner and other hold its permissions; auditor also reads the audit log.",
+              "required": [
+                "owner",
+                "other",
+                "auditor"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "owner": {
+                  "$ref": "#/$defs/principal"
+                },
+                "other": {
+                  "$ref": "#/$defs/principal"
+                },
+                "auditor": {
+                  "$ref": "#/$defs/principal"
+                }
+              }
+            }
+          },
+          "description": "Optional. An entity with lines and own records (rule person), with the same line properties."
+        }
+      },
+      "description": "Required when the deployment claims the capability lines (spec/lines.md): an entity with lines and soft delete. tenantA and tenantB hold its permissions, Restore included, and read the audit log; tenantA also holds the readAll of the entity of owned."
+    },
     "softDelete": {
       "description": "Required when the deployment claims the capability softDelete (spec/soft-delete.md): an entity with softDelete true and its restore and purge operations. tenantA holds every permission of the entity, Restore and Purge among them, and the audit log; tenantB holds Restore and Purge of the same entity in tenant B and the audit log. The tests create records of their own and purge what they delete.",
       "type": "object",
@@ -433,6 +865,22 @@
             "plain": { "$ref": "#/$defs/principal" }
           }
         }
+      }
+    },
+    "moduleForbidden": {
+      "description": "Required when the deployment claims the capability moduleForbidden (spec/error-format.md section 2, the module-code 403 row). One operation that a rule of a module refuses with 403 and a module code for a caller who holds its permission. The principals are names in principals.",
+      "type": "object",
+      "required": ["method", "path", "permission", "code", "refusedBody", "allowedBody", "holder", "plain"],
+      "additionalProperties": false,
+      "properties": {
+        "method": { "enum": ["POST", "PUT", "PATCH", "DELETE"] },
+        "path": { "type": "string", "pattern": "^/api/v1/" },
+        "permission": { "description": "The permission of the operation, which the holder has and the plain principal lacks.", "type": "string", "minLength": 1 },
+        "code": { "description": "The module code of the refusal, in the module's namespace.", "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*(\\.[A-Z][A-Za-z0-9]*)+$" },
+        "refusedBody": { "description": "A body that breaks the module's rule.", "type": "object" },
+        "allowedBody": { "description": "A body that keeps the rule: the operation answers 2xx.", "type": "object" },
+        "holder": { "description": "The name, in principals, of a caller who holds the permission.", "type": "string", "minLength": 1 },
+        "plain": { "description": "The name, in principals, of a caller who does not.", "type": "string", "minLength": 1 }
       }
     },
     "signInReset": {

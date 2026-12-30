@@ -16,7 +16,7 @@ The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-edi
 
 | Thing | Convention | Example |
 |---|---|---|
-| Path segments | plural nouns, lowercase, hyphen-separated | `/api/v1/users`, `/api/v1/audit-logs` |
+| Path segments | plural nouns, lowercase, hyphen-separated; a run of capitals in a name is one word, and a capital that starts a lower-case word begins the next (`VATRate` is `vat-rates`, its id `vatRateId`) | `/api/v1/users`, `/api/v1/audit-logs` |
 | Path parameters | `camelCase` | `/api/v1/users/{userId}` |
 | JSON properties and query parameters | `camelCase` | `createdAt`, `includeTotal` |
 | Enum values | `camelCase` strings | `"pendingApproval"` |
@@ -96,6 +96,10 @@ For a resource `users` in module `identity`:
 
 Nested resources are used only when the child cannot exist without its parent: `/api/v1/roles/{roleId}/permissions`.
 
+**The history** of one record, `GET /api/v1/<plural>/{id}/history`, is not a nested resource and not a list operation of section 5: it takes `limit` and `cursor` only ([history contract](history.md)).
+
+**Lines** of a record are not a nested resource. A record with lines carries them in its own representation, its create and update save them, and it has the collection action `preview` for computed values ([lines contract](lines.md)).
+
 The one singleton resource is `me`, the current caller, with sub-resources such as `/api/v1/me/access`. Its `operationId` follows the same rule, for example `identityMeAccessGet`.
 
 ## 4. Representations
@@ -106,7 +110,7 @@ The one singleton resource is `me`, the current caller, with sub-resources such 
 - In responses, an optional value that is absent is omitted or `null`, and clients MUST treat both the same. In `PATCH` request bodies the difference is meaningful, as defined by JSON Merge Patch: an absent property is left unchanged and an explicit `null` clears the value. In `POST` and `PUT` request bodies, an omitted optional property and `null` are treated the same.
 - A property is in `required` of a response schema in the OpenAPI description only when the server always writes its key. A property that is absent when it has no value (the contract of its module says so) is not `required`; its type MAY include `null`, because a server may write `null` instead of leaving the key out, and clients treat both the same. A property of secret data that must never be shown, such as the `value` of a secret setting, is not written at all, not even as `null`. The conformance category *described responses* checks the answers of named reads against the description.
 - Every persisted resource includes `id`, `createdAt` and `updatedAt`, except that a resource of an imported entity, mapped onto a table of an existing database ([ADR 0018](../docs/adr/0018-imported-entities.md)), MAY omit `createdAt` and `updatedAt` when no column of the table is mapped to them (the table has none, or the user did not confirm one); its OpenAPI description then does not declare them, and clients MUST NOT assume those two properties on such a resource. Resources that support optimistic concurrency also include a `version` string, which is their concurrency token, see section 7.
-- **Imported entities** ([ADR 0018](../docs/adr/0018-imported-entities.md)). One resource may be kept in several tables of the other application; it is still one resource with one `id` and one `version`, which changes when any of its rows changes. A read-only imported entity, the state of every imported entity until writing is switched on for it, has no create, update or delete operation: those methods are not declared and answer `405 Eolent.MethodNotAllowed`. A property that holds the other application's codes is a string of names with fixed values in request bodies; in responses it is a string without `enum`, because the database may hold a code that has no name, which is then shown as stored. A save that the existing database refuses by a rule of its own is `409 Eolent.RefusedByDatabase` ([error format](error-format.md) section 4b).
+- **Imported entities** ([ADR 0018](../docs/adr/0018-imported-entities.md)). One resource may be kept in several tables of the other application; it is still one resource with one `id` and one `version`, which changes when any of its rows changes. A read-only imported entity, the state of every imported entity until writing is switched on for it, has no create, update or delete operation: those methods are not declared and answer `405 Eolent.MethodNotAllowed`. A property that holds the other application's codes is a string of names with fixed values in request bodies; in responses it is a string without `enum`, because the database may hold a code that has no name, which is then shown as stored. Where the owner of the database says that people use a whole-number key, the resource has it as a read-only property beside `id`, which no request declares (ADR 0018, decision 21). A save that the existing database refuses by a rule of its own is `409 Eolent.RefusedByDatabase` ([error format](error-format.md) section 4b).
 
 ### Long text
 
