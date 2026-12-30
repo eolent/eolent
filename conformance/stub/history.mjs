@@ -93,7 +93,7 @@ export function createHistoryStub({ fault, auditDelayMs = 50 } = {}) {
   // One entry as the history shows it to the caller.
   function item(e, p) {
     const can = (permission) => p.permissions.includes(permission);
-    const names = can(PEOPLE) || fault === "hsNamesToAll";
+    const names = can(PEOPLE) || can("Identity.Users.Read") || fault === "hsNamesToAll";
     const person = Object.values(HS_TOKENS).find((t) => t.id === e.actor.id);
     const name = fault === "hsNameFromLog" ? e.actor.name : fault === "hsNoNames" || !names ? undefined : person?.name;
     const changes = e.changes?.map((c) => {

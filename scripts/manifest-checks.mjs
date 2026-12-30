@@ -99,7 +99,7 @@ export function checkManifest(m) {
     if (e.tenancy === "none") out.push(`entity "${e.name}" has history but is not tenant data`);
     const own = (m.operations ?? []).filter((o) => o.entity === e.name);
     const read = own.filter((o) => o.method === "GET" && /\{[^/]+\}\/history$/.test(o.path));
-    if (own.length && read.length === 0) out.push(`entity "${e.name}" has history but no operation GET .../{id}/history`);
+    if (read.length === 0) out.push(`entity "${e.name}" has history but no operation GET .../{id}/history`);
     // The manifest has no plural of an entity: the collection in the path is it, in kebab case (spec/api-conventions.md section 2).
     const plurals = read.map((o) => o.path.split("/").at(-3).replaceAll("-", ""));
     const isOwn = (name, plural) => name?.toLowerCase() === `${prefix}${plural}.ReadHistory`.toLowerCase();

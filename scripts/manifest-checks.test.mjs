@@ -192,6 +192,7 @@ test("an entity with history is audited tenant data with its ReadHistory permiss
   assert.match(said((m) => m.operations.pop()), /no operation GET/);
   assert.match(said((m) => (m.operations[2].permission = "BillingCore.Invoices.Read")), /needs the entity's ReadHistory permission/);
   // The permission of another kind of record is not enough.
+  assert.match(said((m) => (m.operations = m.operations.filter((o) => o.entity !== "Invoice"))), /entity "Invoice" has history but no operation/);
   assert.match(said((m) => (m.permissions[2].name = "BillingCore.Payments.ReadHistory")), /entity "Invoice" has history but the module declares no tenant permission/);
   assert.match(said((m) => { m.permissions.push({ name: "BillingCore.Payments.ReadHistory" }); m.operations[2].permission = "BillingCore.Payments.ReadHistory"; }), /needs the entity's ReadHistory permission/);
   assert.match(said((m) => m.entities.push({ name: "InvoiceLine", linesOf: "BillingCore.Invoice", history: true })), /cannot declare history/);
