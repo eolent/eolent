@@ -103,6 +103,8 @@ A relative `folder` starts at the folder of the mapping file.
 
 Within an entry, rows are processed in ascending order of `key`, so the same data gives the same result.
 
+A value mapped to a [JSON field](api-conventions.md#json-fields) is JSON text or a column of a JSON type. A value that is not a JSON object, or breaks a limit of the field, rejects the row.
+
 ## 4. Reading the old data
 
 - A load MUST NOT write to the old system: no table, no row, no file.

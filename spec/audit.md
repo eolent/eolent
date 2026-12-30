@@ -139,6 +139,7 @@ Rules:
 - history carried by a [load](load.md) holds only the fields its mapping names, by the rules of that contract (section 7.2)
 - for `delete` and `restore`, `changes` MAY be absent. A soft delete is recorded as `delete` and its restore as `restore`
 - a property MUST be recorded with `redacted` `true`, never with its value, when its name, compared without case, ends with `password`, `secret`, `token`, `apikey` or `privatekey`, and also when the entity lists it in `sensitiveProperties` in the manifest. The change of a setting whose `valueType` is `secret` is always recorded with `redacted` `true`, whatever its name: one item with no `old` and no `new`, for a first value, a replacement and a clear alike ([settings contract](settings.md), section 2). An implementation MAY treat more properties as secret
+- a [JSON field](api-conventions.md#json-fields) is one item with the whole value before and after; members whose names match the rule above are left out of `old` and `new`, at any depth
 - `path` uses the property names of the API representation, not storage names, so entries read the same in every implementation
 
 An implementation MAY cap the number of items in one entry. When it does, it sets the entry property `changesTruncated` to `true`, as the error format does with `errorsTruncated`; otherwise the property is absent and the list is complete.

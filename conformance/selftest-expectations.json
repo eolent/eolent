@@ -1,6 +1,8 @@
 {
   "description": "Expectations of conformance/selftest.mjs: for each fault of the stub (singleFaults: of the stub in single mode), the exact tests that must fail. Reviewed by hand; the self-test also checks that every title exists.",
   "shapeTests": [
+    "a value that is not an object, is too large or holds U+0000 is a validation error at its pointer",
+    "the list does not sort or filter by it",
     "the entries added with a change run once each, in the tenant, under their keys",
     "a failed entry is run again with the permission and keeps its identifier",
     "running again without the job's run permission returns 403 Forbidden",
@@ -317,6 +319,24 @@
     "externalOutagePasses": [
       "a source that cannot answer gives 503 Unavailable, never a pass",
       "a source that cannot answer still passes a check for an Everyone permission, while another check answers 503"
+    ],
+    "jsonFieldMerged": [
+      "a patch replaces the whole value, leaves it when not named and clears it with null"
+    ],
+    "jsonFieldInList": [
+      "a read returns an equal value and no item of the list has the property"
+    ],
+    "jsonFieldAnyType": [
+      "a value that is not an object, is too large or holds U+0000 is a validation error at its pointer"
+    ],
+    "jsonFieldNul": [
+      "a value that is not an object, is too large or holds U+0000 is a validation error at its pointer"
+    ],
+    "jsonFieldNoLimit": [
+      "a value that is not an object, is too large or holds U+0000 is a validation error at its pointer"
+    ],
+    "jsonFieldFilterable": [
+      "the list does not sort or filter by it"
     ],
     "kafkaNothingWritten": [
       "a change that publishes a chosen event writes it to the topic with its tenant",

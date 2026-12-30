@@ -8,7 +8,7 @@ import { request, listAll } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
 const cfg = loadConfig();
-const { collectionPath, createBody, updateBody, sortProperty, longText, unique } = cfg.fixtures.resource;
+const { collectionPath, createBody, updateBody, sortProperty, longText, jsonField, unique } = cfg.fixtures.resource;
 
 describe("API conventions", () => {
   const created = [];
@@ -100,6 +100,51 @@ describe("API conventions", () => {
       const res = await create(valueOf(longText.maxLength + 1));
       const p = assertProblem(res, { status: 400, code: "Eolent.Validation" });
       assert.ok(p.errors?.some((e) => e.code === "Eolent.Validation.TooLong" && e.pointer === `/${longText.property}`), "expected a TooLong item at the property");
+    });
+  });
+
+  describe("JSON field", { skip: !jsonField && "no jsonField in the fixtures" }, () => {
+    const name = jsonField?.property;
+    const create = (value) => request(cfg, { method: "POST", path: collectionPath, principal: "tenantA", body: { ...createBody, name: `json ${randomUUID()}`, [name]: value } });
+    const read = (id) => request(cfg, { path: `${collectionPath}/${id}`, principal: "tenantA" });
+    const sample = { text: "line \u017e\n", none: null, yes: true, whole: 9007199254740991, part: 1.5, list: [1, "two", { three: 3 }], nested: { empty: {}, "a b": "c" } };
+
+    test("a read returns an equal value and no item of the list has the property", async () => {
+      const made = await create(sample);
+      assert.equal(made.status, 201, `creating a record with a JSON value: ${made.status} ${made.text.slice(0, 200)}`);
+      assert.deepEqual(made.json[name], sample, "the answer of create does not have the value");
+      assert.deepEqual((await read(made.json.id)).json[name], sample, "the read does not have the value");
+      const { res, items } = await listAll(cfg, collectionPath, "tenantA");
+      assert.equal(res?.status, 200);
+      assert.ok(items.some((i) => i.id === made.json.id), "the record is not in the list");
+      assert.ok(items.every((i) => !(name in i)), "an item of the list has the JSON field");
+    });
+
+    test("a patch replaces the whole value, leaves it when not named and clears it with null", async () => {
+      const made = await create({ keep: 1, drop: 2 });
+      const path = `${collectionPath}/${made.json.id}`;
+      const patch = async (body) => {
+        const before = await read(made.json.id);
+        const headers = { "content-type": "application/merge-patch+json", ...(before.headers.get("etag") ? { "if-match": before.headers.get("etag") } : {}) };
+        const res = await request(cfg, { method: "PATCH", path, principal: "tenantA", body, headers });
+        assert.equal(res.status, 200, `patching: ${res.status} ${res.text.slice(0, 200)}`);
+        return (await read(made.json.id)).json;
+      };
+      assert.deepEqual((await patch({ [name]: { keep: 3, empty: null } }))[name], { keep: 3, empty: null }, "the value was merged, not replaced");
+      assert.deepEqual((await patch({ name: `renamed ${randomUUID()}` }))[name], { keep: 3, empty: null }, "a patch that does not name the property changed it");
+      assert.equal((await patch({ [name]: null }))[name] ?? null, null, "null did not clear the value");
+    });
+
+    test("a value that is not an object, is too large or holds U+0000 is a validation error at its pointer", async () => {
+      const cases = [["Invalid", [1, 2]], ["Invalid", "{}"], ["Invalid", { a: "x\u0000y" }], ["TooLong", { a: "x".repeat(jsonField.maxLength) }]];
+      for (const [code, value] of cases) {
+        const p = assertProblem(await create(value), { status: 400, code: "Eolent.Validation" });
+        assert.ok(p.errors?.some((e) => e.code === `Eolent.Validation.${code}` && e.pointer === `/${name}`), `expected a ${code} item at the property for ${JSON.stringify(value).slice(0, 40)}`);
+      }
+    });
+
+    test("the list does not sort or filter by it", async () => {
+      for (const query of [`sort=${name}`, `filter[${name}]=x`]) assertProblem(await request(cfg, { path: `${collectionPath}?${query}`, principal: "tenantA" }), { status: 400, code: "Eolent.Validation" });
     });
   });
 
