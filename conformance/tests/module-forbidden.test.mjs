@@ -35,6 +35,7 @@ describe("module forbidden", { skip }, () => {
 
   test("the module's refusal says no more than the platform's: no permission name, no record, no detail of the rule", async () => {
     const problem = assertProblem(await call(mf.holder, mf.refusedBody), { status: 403, code: mf.code });
+    // The whole problem body is searched, extension members such as errors included.
     // The permission as a whole name: a code that merely starts with it (Rules.Approver.Own for Rules.Approve) is not a mention.
     const named = new RegExp(`${mf.permission.replaceAll(".", "\\.")}(?![A-Za-z0-9])`);
     assert.ok(!named.test(JSON.stringify(problem)), "the refusal does not name the permission");

@@ -680,8 +680,8 @@
         "path": { "type": "string", "pattern": "^/api/v1/" },
         "permission": { "description": "The permission of the operation, which the holder has and the plain principal lacks.", "type": "string", "minLength": 1 },
         "code": { "description": "The module code of the refusal, in the module's namespace.", "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*(\\.[A-Z][A-Za-z0-9]*)+$" },
-        "refusedBody": { "description": "A body that breaks the module's rule.", "type": ["object", "null"] },
-        "allowedBody": { "description": "A body that keeps the rule: the operation answers 2xx.", "type": ["object", "null"] },
+        "refusedBody": { "description": "A body that breaks the module's rule.", "type": "object" },
+        "allowedBody": { "description": "A body that keeps the rule: the operation answers 2xx.", "type": "object" },
         "holder": { "description": "The name, in principals, of a caller who holds the permission.", "type": "string", "minLength": 1 },
         "plain": { "description": "The name, in principals, of a caller who does not.", "type": "string", "minLength": 1 }
       }
