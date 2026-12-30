@@ -599,14 +599,17 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         }
         if (bad.length && fault !== "ignoreUnknownFilter") return validation(bad);
         let items = widgets.filter((w) => w.tenantId === tenant || fault === "crossTenantList");
+        const q = url.searchParams.get("q");
+        if (q !== null) items = items.filter((w) => w.name.toLowerCase().includes(q.toLowerCase()));
         const name = url.searchParams.get("filter[name]");
-        if (name !== null) items = items.filter((w) => w.name === name);
-        if (sort === "name") items = [...items].sort((a, b) => a.name.localeCompare(b.name));
-        if (sort === "-name") items = [...items].sort((a, b) => b.name.localeCompare(a.name));
+        if (name !== null && !(q !== null && fault === "searchIgnoresFilter")) items = items.filter((w) => w.name === name);
+        const sortable = !(q !== null && fault === "searchIgnoresSort");
+        if (sortable && sort === "name") items = [...items].sort((a, b) => a.name.localeCompare(b.name));
+        if (sortable && sort === "-name") items = [...items].sort((a, b) => b.name.localeCompare(a.name));
         const total = items.length;
         const start = fault === "ignoreCursor" ? 0 : Number(Buffer.from(url.searchParams.get("cursor") ?? "MA", "base64url").toString() || 0);
         const page = items.slice(start, start + (Number.isFinite(limit) && limit > 0 ? limit : 50));
-        const next = start + page.length < total ? Buffer.from(String(start + page.length)).toString("base64url") : null;
+        const next = start + page.length < total && !(q !== null && fault === "searchOnePage") ? Buffer.from(String(start + page.length)).toString("base64url") : null;
         const body = { items: page.map((w) => ({ id: w.id, name: w.name, code: w.code, ...(fault === "longTextInList" && w.notes !== undefined ? { notes: w.notes } : {}) })), nextCursor: next };
         if (url.searchParams.get("includeTotal") === "true" && fault !== "noTotalCount") body.totalCount = total;
         return json(200, body);

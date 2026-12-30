@@ -96,6 +96,10 @@ For a resource `users` in module `identity`:
 
 Nested resources are used only when the child cannot exist without its parent: `/api/v1/roles/{roleId}/permissions`.
 
+**The history** of one record, `GET /api/v1/<plural>/{id}/history`, is not a nested resource and not a list operation of section 5: it takes `limit` and `cursor` only ([history contract](history.md)).
+
+**Lines** of a record are not a nested resource. A record with lines carries them in its own representation, its create and update save them, and it has the collection action `preview` for computed values ([lines contract](lines.md)).
+
 The one singleton resource is `me`, the current caller, with sub-resources such as `/api/v1/me/access`. Its `operationId` follows the same rule, for example `identityMeAccessGet`.
 
 ## 4. Representations
@@ -106,7 +110,7 @@ The one singleton resource is `me`, the current caller, with sub-resources such 
 - In responses, an optional value that is absent is omitted or `null`, and clients MUST treat both the same. In `PATCH` request bodies the difference is meaningful, as defined by JSON Merge Patch: an absent property is left unchanged and an explicit `null` clears the value. In `POST` and `PUT` request bodies, an omitted optional property and `null` are treated the same.
 - A property is in `required` of a response schema in the OpenAPI description only when the server always writes its key. A property that is absent when it has no value (the contract of its module says so) is not `required`; its type MAY include `null`, because a server may write `null` instead of leaving the key out, and clients treat both the same. A property of secret data that must never be shown, such as the `value` of a secret setting, is not written at all, not even as `null`. The conformance category *described responses* checks the answers of named reads against the description.
 - Every persisted resource includes `id`, `createdAt` and `updatedAt`, except that a resource of an imported entity, mapped onto a table of an existing database ([ADR 0018](../docs/adr/0018-imported-entities.md)), MAY omit `createdAt` and `updatedAt` when no column of the table is mapped to them (the table has none, or the user did not confirm one); its OpenAPI description then does not declare them, and clients MUST NOT assume those two properties on such a resource. Resources that support optimistic concurrency also include a `version` string, which is their concurrency token, see section 7.
-- **Imported entities** ([ADR 0018](../docs/adr/0018-imported-entities.md)). One resource may be kept in several tables of the other application; it is still one resource with one `id` and one `version`, which changes when any of its rows changes. A read-only imported entity, the state of every imported entity until writing is switched on for it, has no create, update or delete operation: those methods are not declared and answer `405 Eolent.MethodNotAllowed`. A property that holds the other application's codes is a string of names with fixed values in request bodies; in responses it is a string without `enum`, because the database may hold a code that has no name, which is then shown as stored. A save that the existing database refuses by a rule of its own is `409 Eolent.RefusedByDatabase` ([error format](error-format.md) section 4b).
+- **Imported entities** ([ADR 0018](../docs/adr/0018-imported-entities.md)). One resource may be kept in several tables of the other application; it is still one resource with one `id` and one `version`, which changes when any of its rows changes. A read-only imported entity, the state of every imported entity until writing is switched on for it, has no create, update or delete operation: those methods are not declared and answer `405 Eolent.MethodNotAllowed`. A property that holds the other application's codes is a string of names with fixed values in request bodies; each of those names is one PascalCase word (`Active`, `SaoPaulo`), as every value of a field of an application is, and a generator refuses any other name before it writes a file; in responses it is a string without `enum`, because the database may hold a code that has no name, which is then shown as stored. Where the owner of the database says that people use a whole-number key, the resource has it as a read-only property beside `id`, which no request declares (ADR 0018, decision 21). A save that the existing database refuses by a rule of its own is `409 Eolent.RefusedByDatabase` ([error format](error-format.md) section 4b).
 
 ### Long text
 
@@ -130,7 +134,7 @@ List operations MUST support `limit`, `cursor`, `sort` and `includeTotal`. They 
 | `cursor` | Opaque token from a previous response's `nextCursor` | none (first page) |
 | `sort` | Comma-separated property names; a leading `-` means descending | the resource's documented default order |
 | `filter[<property>]` | Equality filter; a comma-separated list means "any of" | none |
-| `q` | Free-text search, when the resource supports it | none |
+| `q` | Free-text search, when the resource supports it: a condition on the list, as a filter is | none |
 | `includeTotal` | Boolean. When `true`, the response includes `totalCount` | `false` |
 
 The response is an envelope:
@@ -145,6 +149,8 @@ The response is an envelope:
 
 The `totalCount` property in this example is present only when the request sets `includeTotal=true`; generated clients MUST treat it as optional.
 
+- A response MUST NOT leave matching items out without saying so: while more items match the request than the pages so far have returned, `nextCursor` is not `null`.
+- `q` narrows the list and composes with `filter`, `sort`, `limit`, `cursor` and `includeTotal`: the pages of a search are followed as the pages of any list, `totalCount` counts the matches, and a request that names `q` together with a declared filter or sort is answered, not refused. Which properties `q` looks into is the resource's choice. A cursor belongs to the request it came from: a client follows it with the same `q`, filters and sort. What a list answers to another combination is not specified, and the conformance suite does not check it.
 - `nextCursor` is always written, and is `null` on the last page. Cursors are opaque and expire; clients MUST NOT parse them.
 - `totalCount` is present only when the request sets `includeTotal=true`, because counting can be expensive.
 - Range filters use `filter[<property>][gte]`, `[gt]`, `[lte]` and `[lt]`. A list operation declares what it supports with three extensions: `x-eolent-filterable` and `x-eolent-sortable`, each an array of property names, and `x-eolent-searchable`, a boolean. Both arrays name only properties that the item has, so a resource that omits `createdAt` and `updatedAt` (section 4) does not list them. A request that filters or sorts by a property not in the declared array MUST return a validation error and MUST NOT be silently ignored. `q` is accepted only where the operation declares `x-eolent-searchable: true`. A declared property name MAY be a dotted path to a nested property of the item (for example `actor.id`), and is then used as is inside the brackets, as in `filter[actor.id]`.

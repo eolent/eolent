@@ -19,7 +19,8 @@
     "permission": "Widgets.Widgets.Create",
     "sortProperty": "name",
     "longText": { "property": "notes", "maxLength": 5000 },
-    "unique": { "property": "code" }
+    "unique": { "property": "code" },
+    "search": { "property": "name", "filter": "name" }
   },
   "groups": {
     "member": { "subject": "conformance-group-member" },
