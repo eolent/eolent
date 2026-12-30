@@ -936,6 +936,10 @@
     "ldCrossTenant": ["a row that cannot be stored is rejected and the others are loaded", "another tenant sees none of the loaded records"]
   },
   "linesFaults": {
+    "lnUniqueIgnored": ["a rule between the lines is judged on the set as it will be after the save"],
+    "lnUniqueInBetween": ["a rule between the lines is judged on the set as it will be after the save"],
+    "lnUniqueKeepsRemoved": ["a rule between the lines is judged on the set as it will be after the save"],
+    "lnUniqueOneItem": ["a rule between the lines is judged on the set as it will be after the save"],
     "lnOrderIgnored": ["a create with lines saves them in the order of the array", "a patch adds, changes and removes lines, in the order sent", "the line list shows the lines of a record with its id, and has no way to write them", "a change has an entry for each line added, changed or removed, and none for the others", "the preview computes what a save then stores"],
     "lnListCarriesLines": ["the list of the records does not carry the lines"],
     "lnPatchKeepsOmitted": ["a patch adds, changes and removes lines, in the order sent", "a patch without lines leaves them, and an empty array removes them all", "a change has an entry for each line added, changed or removed, and none for the others"],

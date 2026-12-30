@@ -53,6 +53,9 @@
     "incompleteWithout": "quantity",
     "serialProperty": "number",
     "maxLines": 6,
+    "uniqueLineProperty": {
+      "name": "code"
+    },
     "principals": {
       "reader": {
         "tokenEnv": "EOLENT_TOKEN_LN_READER"

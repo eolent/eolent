@@ -211,6 +211,24 @@ describe("lines", { skip: needs(cfg, "cap:lines") }, () => {
     assert.deepEqual((await read(theirs.id, { principal: "tenantB" })).lines, theirs.lines, "another tenant's line was touched");
   });
 
+  test("a rule between the lines is judged on the set as it will be after the save", { skip: !ln.uniqueLineProperty && "the fixtures name no property that is unique among the lines" }, async () => {
+    const { name, code = "Eolent.Validation.Duplicate" } = ln.uniqueLineProperty ?? {};
+    const value = () => fresh().slice(0, 12);
+    const [first, second, third] = [value(), value(), value()];
+    const made = await create([line({ [name]: first }), line({ [name]: second })]);
+    const [a, b] = made.lines;
+    const swapped = await save(made, { lines: [{ ...a, [name]: second }, { ...b, [name]: first }] });
+    assert.deepEqual(swapped.lines.map((l) => l[name]), [second, first], "the two values were not swapped");
+    const taken = await save(swapped, { lines: [swapped.lines[0], line({ [name]: first })] });
+    assert.deepEqual(taken.lines.map((l) => l[name]), [second, first], "a new line did not take the value of the removed one");
+    const both = (i, j) => [`${item(i, name)} ${code}`, `${item(j, name)} ${code}`].sort();
+    assert.deepEqual(refused(await patch(taken, { lines: [taken.lines[0], taken.lines[1], line({ [name]: second })] })), both(0, 2));
+    assert.deepEqual(refused(await post(body([line({ [name]: third }), line(), line({ [name]: third })]))), both(0, 2));
+    assert.deepEqual((await read(made.id)).lines, taken.lines);
+    // Another record may have the same value.
+    await create([line({ [name]: second })]);
+  });
+
   test("as many lines as the limit are saved, and one more is refused", async () => {
     const full = Array.from({ length: ln.maxLines }, () => line());
     const made = await create(full);

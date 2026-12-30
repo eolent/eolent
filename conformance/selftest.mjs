@@ -5,7 +5,8 @@
 //   node conformance/selftest.mjs
 
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { createStub } from "./stub/server.mjs";
@@ -430,12 +431,12 @@ for (const [fault, expected] of Object.entries(expectations.loadFaults)) {
 }
 
 // 10. The category "lines" has a stub of its own (stub/lines.mjs) and fixtures of its own.
-function runLines(port) {
+function runLines(port, fixtures = join(here, "fixtures", "example-lines.json")) {
   return new Promise((resolve) => {
     const env = {
       ...process.env,
       EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
-      EOLENT_FIXTURES: join(here, "fixtures", "example-lines.json"),
+      EOLENT_FIXTURES: fixtures,
       EOLENT_TOKEN_TENANT_A: "token-ln-admin",
       EOLENT_TOKEN_TENANT_B: "token-ln-b",
       EOLENT_TOKEN_LN_READER: "token-ln-reader",
@@ -469,6 +470,19 @@ if (lnGood.code !== 0 || lnCounts.fail !== 0 || lnCounts.skipped !== 0) {
   failures.push(`the correct lines stub should pass, got ${JSON.stringify(lnCounts)}:\n${lnGood.out.slice(-3000)}`);
 } else {
   console.log(`ok: the correct lines stub passes: ${lnCounts.pass} tests`);
+}
+// The same stub with the optional parts of the fixtures left out: their tests are skipped and the rest pass.
+const lnLeast = JSON.parse(readFileSync(join(here, "fixtures", "example-lines.json"), "utf8"));
+for (const part of ["plain", "owned", "uniqueLineProperty"]) delete lnLeast.lines[part];
+const lnLeastDir = mkdtempSync(join(tmpdir(), "eolent-selftest-"));
+writeFileSync(join(lnLeastDir, "lines.json"), JSON.stringify(lnLeast));
+const lnSmall = await withLines(undefined, (port) => runLines(port, join(lnLeastDir, "lines.json")));
+rmSync(lnLeastDir, { recursive: true });
+const lnSmallCounts = counts(lnSmall.out);
+if (lnSmall.code !== 0 || lnSmallCounts.fail !== 0 || lnSmallCounts.skipped !== 2) {
+  failures.push(`the lines stub without the optional parts should pass with two tests skipped, got ${JSON.stringify(lnSmallCounts)}:\n${lnSmall.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct lines stub passes without the optional parts: ${lnSmallCounts.pass} tests, ${lnSmallCounts.skipped} skipped`);
 }
 const lnGoodNames = new Set([...lnGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
 for (const [fault, expected] of Object.entries(expectations.linesFaults)) {

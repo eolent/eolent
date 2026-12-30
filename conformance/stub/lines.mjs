@@ -3,7 +3,7 @@
 //
 //   node conformance/stub/lines.mjs [--port 8085] [--fault <name>]
 //
-// Two tenants. Three entities with lines, each line { description (required), quantity, unitPrice } with amount =
+// Two tenants. Three entities with lines, each line { description (required), quantity, unitPrice, code (optional, unique among the lines of a record) } with amount =
 // quantity x unitPrice, and the total of the record: /api/v1/orders (soft delete, a gap-free number), /api/v1/quotes (no
 // soft delete) and /api/v1/visits (own records: person). Their line lists are /api/v1/order-lines, quote-lines and
 // visit-lines. LINES_MAX is the deployment's limit.
@@ -16,7 +16,7 @@
 //   lnListShowsDeleted, lnRestoreLosesLines, lnDeleteKeepsLines, lnSoftDeleteLogsLines, lnHardDeleteSilent,
 //   lnOwnListLeaks, lnOwnIdTaken, lnOwnAuditLeaks, lnNoLineEntries, lnNoParent, lnUnchangedLogged, lnRemovedNotLogged,
 //   lnEntryRepeatsLines, lnPreviewDiffers, lnPreviewWrites, lnPreviewAudits, lnPreviewUsesNumber, lnPreviewStrict,
-//   lnPreviewGuesses
+//   lnPreviewGuesses, lnUniqueIgnored, lnUniqueInBetween, lnUniqueKeepsRemoved, lnUniqueOneItem
 
 import { createServer } from "node:http";
 import { randomUUID, randomBytes } from "node:crypto";
@@ -66,7 +66,7 @@ export function createLinesStub({ fault, auditDelayMs = 50 } = {}) {
   const amount = (l) => (typeof l.quantity === "number" && typeof l.unitPrice === "number" ? cents(l.quantity * l.unitPrice) : null);
   const total = (lines) => cents(lines.reduce((sum, l) => sum + (amount(l) ?? 0), 0));
 
-  const stored = (l) => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice });
+  const stored = (l) => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, code: l.code ?? undefined });
   const showLine = (l) => ({ id: l.id, ...stored(l), amount: amount(l) });
   const shown = (r) => (fault === "lnOrderIgnored" ? [...r.lines].reverse() : r.lines);
   const head = (r) => ({
@@ -108,6 +108,18 @@ export function createLinesStub({ fault, auditDelayMs = 50 } = {}) {
       if (!mine.has(l.id) && !foreignAllowed(l.id, existing, p)) add(`${at(i)}/id`, "UnknownValue");
       else if (times.get(l.id) > 1 && fault !== "lnRepeatedIdAccepted") add(`${at(i)}/id`, "Duplicate");
     });
+    // The unique code is judged on the lines as they will be after the save: the lines sent, and nothing from before.
+    const codes = new Map();
+    lines.forEach((l, i) => {
+      if (isObject(l) && !blank(l.code)) codes.set(l.code, [...(codes.get(l.code) ?? []), i]);
+    });
+    for (const [code, places] of codes) {
+      const before = existing?.lines ?? [];
+      // The faults judge a state in between: the value another line has now, or the value of a line that is being removed.
+      const heldNow = fault === "lnUniqueInBetween" && places.some((i) => before.some((b) => b.code === code && b.id !== lines[i].id && lines.some((l) => l?.id === b.id)));
+      const heldByRemoved = fault === "lnUniqueKeepsRemoved" && before.some((b) => b.code === code && !lines.some((l) => l?.id === b.id));
+      if ((places.length > 1 && fault !== "lnUniqueIgnored") || heldNow || heldByRemoved) for (const i of fault === "lnUniqueOneItem" ? places.slice(-1) : places) add(`${at(i)}/code`, "Duplicate");
+    }
     return fault === "lnStopsAtFirst" ? errors.slice(0, 1) : errors;
   }
 

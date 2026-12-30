@@ -476,6 +476,13 @@
           "type": "string",
           "description": "Optional. A number the server gives records, without gaps, that the read returns."
         },
+        "uniqueLineProperty": {
+          "type": "object",
+          "description": "Optional. A string property of a line that may be left out, that takes 12 characters, and that is unique among the lines of one record. code is the item code of a refusal, by default Eolent.Validation.Duplicate.",
+          "required": ["name"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "code": { "type": "string" } }
+        },
         "maxLines": {
           "type": "integer",
           "minimum": 3,

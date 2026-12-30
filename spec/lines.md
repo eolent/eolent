@@ -52,6 +52,7 @@ There is no new operation: the record's create and update carry the lines.
 - **A line is sent whole**, with the properties of a new line: an optional property that is left out has no value afterwards, also for a line that had one. A property that only the server writes is not set by a request, and the parent of a line is never taken from the line.
 - **Version.** Every change of the lines, a change of their order included, is a change of the record and moves its `version`. `If-Match` is required as for any update; a stale value is `412` and nothing is changed.
 - **One unit of work.** The record and all its lines are saved, or nothing is.
+- **Rules between the lines** of one record, such as a value that is unique among them or a limit on their sum, are judged on the set **as it will be after the save**, never on a state in between. So two lines that swap a unique value are accepted, and so is a new line that takes the value of a line that the same request removes. Two lines that would end with the same value are refused with one item for each of them, at its pointer, such as `/lines/3/code`, with the code `Eolent.Validation.Duplicate` or the module's own. A constraint of the database must not refuse a set that the rule allows.
 
 The description of the record's create and update declares `lines` with the schema of a line in a request.
 
