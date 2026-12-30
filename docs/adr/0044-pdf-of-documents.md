@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-29
 - **Amended:** 2026-12-30, decision 4: the maintainer accepted the SIL Open Font License 1.1 for font files ([ADR 0005](0005-technology-choices-and-dependency-policy.md), rule 5)
-- **Amended:** 2026-12-30, library table: the maintainer accepted the four further notices of what Apache PDFBox contains ([ADR 0005](0005-technology-choices-and-dependency-policy.md), rule 1)
+- **Amended:** 2026-12-30, library table: the maintainer accepted the four further notices of what Apache PDFBox contains ([ADR 0005](0005-technology-choices-and-dependency-policy.md), rule 1); `THIRD-PARTY-NOTICES.md` of `eolent-invoicing-pdf` names the owners and gives the credit they ask for
 
 ## Context
 
