@@ -633,11 +633,11 @@
   "moduleForbiddenFaults": {
     "mfStatus422": [
       "a caller who holds the permission and breaks the module's rule gets 403 with the module's code",
-      "the module's refusal says no more than the platform's: no permission name, no record, no detail of the rule"
+      "the module's refusal does not name the permission"
     ],
     "mfPlatformCode": [
       "a caller who holds the permission and breaks the module's rule gets 403 with the module's code",
-      "the module's refusal says no more than the platform's: no permission name, no record, no detail of the rule"
+      "the module's refusal does not name the permission"
     ],
     "mfRuleBeforePermission": [
       "a caller without the permission gets Eolent.Forbidden, never the module's code, also for a body that breaks the rule"
@@ -647,7 +647,7 @@
     ],
     "mfNoProblemBody": [
       "a caller who holds the permission and breaks the module's rule gets 403 with the module's code",
-      "the module's refusal says no more than the platform's: no permission name, no record, no detail of the rule"
+      "the module's refusal does not name the permission"
     ]
   },
   "signInResetFaults": {

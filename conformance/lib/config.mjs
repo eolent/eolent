@@ -105,6 +105,7 @@ export function loadConfig(env = process.env) {
   if (claims("moduleForbidden")) {
     const mf = fixtures.moduleForbidden;
     if (!mf) throw new Error('the deployment claims "moduleForbidden" but the fixtures have no "moduleForbidden" section');
+    if (mf.holder === mf.plain) throw new Error('moduleForbidden: "holder" and "plain" name the same principal');
     for (const key of [mf.holder, mf.plain]) if (!fixtures.principals?.[key]) throw new Error(`moduleForbidden names the principal "${key}", which "principals" does not have`);
   }
   if (claims("signInReset")) {
