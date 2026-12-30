@@ -145,6 +145,12 @@ The print link of a confirmed invoice or credit note (I12, CN12): `id`, `tenantI
 
 **Planned (PD4).** `invoiceId` (foreign key with the tenant), `recipients` (text, null once removed), `replyTo` (text 320, null), `pdfSha256` (32 bytes), `status` (`queued`, `sent`, `failed`), `failureReason` (text 50, null), `sentBy` (uuid), `createdAt`. The mail key is `invoicing:send:<id>`, which holds no personal data. Index `(tenantId, invoiceId)`.
 
+### IssuedFile
+
+The stored PDF of a confirmed invoice or credit note (IS3), table `invoicing_issued_file`: `documentId` (primary key with `tenantId`, foreign key to Invoice), `fileId` (the file in the [files module](../../spec/files.md)), `sha256` (32 bytes), `origin` (`issued`, `completedLater` or `oldSystem`), `createdAt`. A row is written once and never changed. The file belongs to the owner type `Invoicing.IssuedFile` with the document's id as owner id; no operation of the module or of the files module's mapping serves or removes it by that owner.
+
+The **snapshot** of Invoice (IS1) is JSON: `seller`, `customer`, `bank`, and `version` (2), `language`, `layout` (`"1"`), `currencyDecimals`, `accountingCurrency`, `correctedDocumentNumber`, `lines` (`lineId`, `productCode`, `productName`, `unit`, `taxRateName`) and `completedLater`. A snapshot without `version` is older than IS1.
+
 ## 4. What the database enforces and what it cannot
 
 - **In the domain, for credit notes:** the limits of CN5 and the remainder rule of CN6. Confirming a credit note updates the invoice's credited totals in the same transaction under the invoice's concurrency token, so of two confirmations for one invoice one fails and is refused. No database constraint holds the limit, because loaded data may exceed it (G5).
