@@ -318,6 +318,31 @@
       "a source that cannot answer gives 503 Unavailable, never a pass",
       "a source that cannot answer still passes a check for an Everyone permission, while another check answers 503"
     ],
+    "kafkaNothingWritten": [
+      "a change that publishes a chosen event writes it to the topic with its tenant",
+      "a change that is refused writes nothing"
+    ],
+    "kafkaWrongKey": [
+      "a change that publishes a chosen event writes it to the topic with its tenant"
+    ],
+    "kafkaNoContentType": [
+      "a change that publishes a chosen event writes it to the topic with its tenant"
+    ],
+    "kafkaRefusedWritten": [
+      "a change that is refused writes nothing"
+    ],
+    "kafkaRepeatTwice": [
+      "the same message twice has one effect"
+    ],
+    "kafkaNoTenantAccepted": [
+      "a message without a tenant on a trusted topic has no effect"
+    ],
+    "kafkaOtherTenantAccepted": [
+      "a topic of one tenant refuses a message of another tenant"
+    ],
+    "kafkaForgedAccepted": [
+      "a message cannot pose as the application"
+    ],
     "queueRefusedAdds": [
       "a change that is refused adds no entry"
     ],

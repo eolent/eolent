@@ -48,6 +48,7 @@
     "host": "Conformance.Jobs.HostTouch"
   },
   "workQueue": { "job": "Conformance.Jobs.Queue", "addPath": "/conformance/queue", "maxAttempts": 3 },
+  "kafka": { "commandEnv": "EOLENT_KAFKA_COMMAND", "outTopic": "eolent.out", "inTopic": "eolent.in", "tenantTopic": "eolent.in.a", "eventType": "widgets.widget.created", "inboundType": "conformance.kafka.received", "effectPath": "/api/v1/widgets?filter[name]={marker}" },
   "secretSettings": { "name": "Conformance.Register.ApiKey" },
   "describedResponses": { "reads": [ { "path": "/api/v1/settings", "principal": "tenantA" }, { "path": "/api/v1/settings/Conformance.Register.ApiKey", "principal": "tenantA" }, { "path": "/api/v1/settings/Conformance.Register.Url", "principal": "tenantA" } ] },
   "mail": { "path": "/conformance/mail", "from": "noreply@example.test" },
@@ -58,7 +59,7 @@
   "deployment": {
     "tenancy": "multi",
     "hostOnlyPaths": ["/api/v1/tenants"],
-    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "importedRecords", "workQueue"],
+    "capabilities": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "importedRecords", "workQueue", "kafkaOut", "kafkaIn"],
     "culture": "cs"
   },
   "importedModule": {

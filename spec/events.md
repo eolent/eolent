@@ -94,7 +94,7 @@ Example:
 
 ## 6. Encoding
 
-Events are exchanged as CloudEvents in the JSON structured mode: media type `application/cloudevents+json`, with the attributes above as top-level members and `data` as a JSON object. Transports MAY use the CloudEvents binary mode where they define one (for example the HTTP binding), with the same attributes. How events reach consumers in-process or through a broker is not part of this profile; webhooks are defined in section 9.
+Events are exchanged as CloudEvents in the JSON structured mode: media type `application/cloudevents+json`, with the attributes above as top-level members and `data` as a JSON object. Transports MAY use the CloudEvents binary mode where they define one (for example the HTTP binding), with the same attributes. How events reach consumers in-process or through a broker is not part of this profile; webhooks are defined in section 9, and the optional Kafka module in [kafka.md](kafka.md).
 
 ## 7. AsyncAPI
 

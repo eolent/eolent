@@ -53,6 +53,7 @@ import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createRecords, recordRoute, recordAllowed, recordPermission, recordPaths, RECORD_PERMISSIONS } from "./records.mjs";
 import { createShop, shopRoute, shopAllowed, shopPermission, SHOP_PERMISSIONS } from "./shop.mjs";
+import { createKafka, KAFKA_TOPICS } from "./kafka.mjs";
 import { createJobs, jobsRoute, jobsAllowed, jobsPermission, JOBS_TENANT_PERMISSIONS, JOBS_HOST_PERMISSIONS } from "./jobs.mjs";
 import { createSettings, settingsRoute, settingsAllowed, settingsPermission, SETTINGS_TENANT_PERMISSIONS, SETTINGS_HOST_PERMISSIONS } from "./settings.mjs";
 import { createMail } from "./mail.mjs";
@@ -120,6 +121,7 @@ function resolveCulture(tag) {
 
 export function createStub({ fault, single = false, auditDelayMs = 150, permissionServiceUrl, webhookAllow = [], localRoles = false, mailSmtp } = {}) {
   const widgets = []; // { id, tenantId, name, version }
+  const kafka = createKafka({ fault, tenantA: TENANT_A, createWidget: (tenantId, name) => widgets.push({ id: randomUUID(), tenantId, name, version: "1" }) });
   const audit = []; // entries
   const idempotency = new Map(); // key -> { hash, status, body }
   const issued = new Map(); // token with a groups claim -> its payload
@@ -302,6 +304,15 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       const filesPath = filesRoute(path);
 
       // Stub only: a direct SQL write to the shop's tables, sent by stub/sql.mjs (EOLENT_SQL_COMMAND).
+      // The topics of the kafka stub, for kafka-cli.mjs.
+      const stubTopic = /^\/__stub\/kafka\/([^/]+)$/.exec(path);
+      if (stubTopic) {
+        const name = decodeURIComponent(stubTopic[1]);
+        if (!Object.values(KAFKA_TOPICS).includes(name)) return problem(404, "Eolent.NotFound", "Not found");
+        if (req.method === "GET") return json(200, kafka.read(name));
+        kafka.write(name, url.searchParams.get("key"), Buffer.concat(chunks).toString("utf8"));
+        return json(200, {});
+      }
       if (path === "/__stub/sql" && req.method === "POST") {
         const statement = Buffer.concat(chunks).toString("utf8");
         const ok = shop.sql(statement) || records.sql(statement);
@@ -621,6 +632,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         return validation([{ code: fault === "noMalformedItem" ? "Eolent.Validation.Invalid" : "Eolent.Validation.Malformed", detail: "The body is not valid JSON." }]);
       }
       if ((typeof body?.name !== "string" || body.name === "") && fault !== "acceptsEmptyBody") {
+        kafka.refused({ specversion: "1.0", id: randomUUID(), source: "urn:eolent:module:widgets", type: "widgets.widget.created", time: new Date().toISOString(), subject: randomUUID(), tenantid: tenant, traceparent: `00-${traceId}-00f067aa0ba902b7-01`, data: {} });
         return validation([{ code: "Eolent.Validation.Required", pointer: "/name", detail: "Name is required." }]);
       }
       const key = req.headers["idempotency-key"];
@@ -642,11 +654,13 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       widgets.push(w);
       const out = { id: w.id, name: w.name, notes: w.notes, code: w.code, version: w.version };
       if (key !== undefined) idempotency.set(`${tenant}:${key}`, { hash, status: 201, body: out });
-      webhooks.publish({
+      const created = {
         specversion: "1.0", id: randomUUID(), source: "urn:eolent:module:widgets", type: "widgets.widget.created", time: new Date().toISOString(),
         datacontenttype: "application/json", subject: w.id, tenantid: tenant, traceparent: `00-${traceId}-00f067aa0ba902b7-01`, actortype: "user", actorid: principal.id,
         data: { id: w.id, name: w.name }
-      });
+      };
+      webhooks.publish(created);
+      kafka.publish(created);
       record({ tenantId: tenant, actor, kind: "create", outcome: "succeeded", operation: "widgetsWidgetsCreate", resource: { type: "Widgets.Widget", id: w.id }, changes: [{ path: "/name", new: w.name }], traceId });
       json(201, out, fault === "noEtag" ? {} : { etag: `"${w.version}"` });
     });
