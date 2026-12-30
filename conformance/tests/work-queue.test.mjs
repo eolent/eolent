@@ -113,6 +113,19 @@ describe("work queue", { skip: needs(cfg, "cap:workQueue") }, () => {
     assertProblem(await act("retry-failed", "tenantALimited"), { status: 403, code: "Eolent.Forbidden" });
   });
 
+  test("the queued job is listed with queue, and with canRetry only for who may run an entry again", async () => {
+    const listed = async (principal) => request(cfg, { path: "/api/v1/jobs", principal });
+    const res = await listed("tenantA");
+    assert.equal(res.status, 200, `listing the jobs: ${res.status} ${res.text.slice(0, 200)}`);
+    const job = res.json.items.find((j) => j.name === queue.job);
+    assert.equal(job?.queue, true, "the queued job must be listed with queue true");
+    assert.equal(job.canRetry, true, "a caller with the run permission may run entries again");
+    if (needs(cfg, "tenantALimited")) return;
+    const limited = await listed("tenantALimited");
+    if (limited.status === 403) return;
+    assert.notEqual(limited.json.items.find((j) => j.name === queue.job)?.canRetry, true, "a caller without the run permission is offered to run entries again");
+  });
+
   test("another tenant cannot run an entry again, and running all again stays in the caller's tenant", async () => {
     const mine = key("later-");
     const theirs = key("later-");
