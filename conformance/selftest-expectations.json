@@ -936,22 +936,18 @@
     "ldCrossTenant": ["a row that cannot be stored is rejected and the others are loaded", "another tenant sees none of the loaded records"]
   },
   "linesFaults": {
-    "lnUniqueIgnored": ["a rule between the lines is judged on the set as it will be after the save"],
-    "lnUniqueInBetween": ["a rule between the lines is judged on the set as it will be after the save"],
-    "lnUniqueKeepsRemoved": ["a rule between the lines is judged on the set as it will be after the save"],
-    "lnUniqueOneItem": ["a rule between the lines is judged on the set as it will be after the save"],
-    "lnOrderIgnored": ["a create with lines saves them in the order of the array", "a patch adds, changes and removes lines, in the order sent", "the line list shows the lines of a record with its id, and has no way to write them", "a change has an entry for each line added, changed or removed, and none for the others", "the preview computes what a save then stores"],
+    "lnOrderIgnored": ["a create with lines saves them in the order of the array", "a patch adds, changes and removes lines, in the order sent", "a rule between the lines is judged on the set as it will be after the save", "the line list shows the lines of a record with its id, and has no way to write them", "a change has an entry for each line added, changed or removed, and none for the others", "the preview computes what a save then stores"],
     "lnListCarriesLines": ["the list of the records does not carry the lines"],
-    "lnPatchKeepsOmitted": ["a patch adds, changes and removes lines, in the order sent", "a patch without lines leaves them, and an empty array removes them all", "a change has an entry for each line added, changed or removed, and none for the others"],
+    "lnPatchKeepsOmitted": ["a patch adds, changes and removes lines, in the order sent", "a patch without lines leaves them, and an empty array removes them all", "a rule between the lines is judged on the set as it will be after the save", "a change has an entry for each line added, changed or removed, and none for the others"],
     "lnAbsentRemoves": ["a patch without lines leaves them, and an empty array removes them all"],
     "lnNullRemoves": ["a patch without lines leaves them, and an empty array removes them all"],
     "lnVersionNotMoved": ["a change of lines alone moves the version of the record", "a stale version or none changes no line"],
     "lnOrderNotVersioned": ["a change of lines alone moves the version of the record"],
     "lnStaleAccepted": ["a stale version or none changes no line"],
     "lnIfMatchOptional": ["a stale version or none changes no line"],
-    "lnPartialSave": ["a create with wrong lines saves nothing and names every wrong one", "a patch with a wrong line changes nothing", "an id that is not a line of the record is an error of that line", "one id in two lines is an error of both", "an id of a line of another tenant is an error of that line", "as many lines as the limit are saved, and one more is refused", "a person sees and writes only the lines of the records they see"],
-    "lnStopsAtFirst": ["a create with wrong lines saves nothing and names every wrong one", "an id that is not a line of the record is an error of that line", "one id in two lines is an error of both"],
-    "lnIndexFromOne": ["a create with wrong lines saves nothing and names every wrong one", "a patch with a wrong line changes nothing", "an id that is not a line of the record is an error of that line", "one id in two lines is an error of both", "an id of a line of another tenant is an error of that line", "a person sees and writes only the lines of the records they see"],
+    "lnPartialSave": ["a create with wrong lines saves nothing and names every wrong one", "a patch with a wrong line changes nothing", "an id that is not a line of the record is an error of that line", "one id in two lines is an error of both", "an id of a line of another tenant is an error of that line", "a rule between the lines is judged on the set as it will be after the save", "as many lines as the limit are saved, and one more is refused", "a person sees and writes only the lines of the records they see"],
+    "lnStopsAtFirst": ["a create with wrong lines saves nothing and names every wrong one", "an id that is not a line of the record is an error of that line", "one id in two lines is an error of both", "a rule between the lines is judged on the set as it will be after the save"],
+    "lnIndexFromOne": ["a create with wrong lines saves nothing and names every wrong one", "a patch with a wrong line changes nothing", "an id that is not a line of the record is an error of that line", "one id in two lines is an error of both", "an id of a line of another tenant is an error of that line", "a rule between the lines is judged on the set as it will be after the save", "a person sees and writes only the lines of the records they see"],
     "lnForeignIdTaken": ["an id that is not a line of the record is an error of that line"],
     "lnUnknownIdIsNew": ["an id that is not a line of the record is an error of that line"],
     "lnOtherTenantIdTaken": ["an id of a line of another tenant is an error of that line"],
@@ -983,6 +979,10 @@
     "lnPreviewAudits": ["the preview writes nothing and records nothing"],
     "lnPreviewUsesNumber": ["the preview uses up no number"],
     "lnPreviewStrict": ["the preview accepts unfinished lines and gives them no amount"],
-    "lnPreviewGuesses": ["the preview accepts unfinished lines and gives them no amount"]
+    "lnPreviewGuesses": ["the preview accepts unfinished lines and gives them no amount"],
+    "lnUniqueIgnored": ["a rule between the lines is judged on the set as it will be after the save"],
+    "lnUniqueInBetween": ["a rule between the lines is judged on the set as it will be after the save"],
+    "lnUniqueKeepsRemoved": ["a rule between the lines is judged on the set as it will be after the save"],
+    "lnUniqueOneItem": ["a rule between the lines is judged on the set as it will be after the save"]
   }
 }
