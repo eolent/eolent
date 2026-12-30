@@ -155,3 +155,25 @@ test("a permission held by everyone cannot create a boundTenant entity", () => {
   assert.ok(out.some((x) => x.includes("billingCoreRatesCreate") && x.includes("writes boundTenant entity")));
   assert.ok(out.some((x) => x.includes("billingCoreRatesReplace") && x.includes("writes boundTenant entity")));
 });
+
+test("lines are part of a parent of the same module and have only their list", () => {
+  const lines = (m) => {
+    m.entities.push({ name: "InvoiceLine", linesOf: "BillingCore.Invoice" });
+    m.operations.push({ operationId: "billingCoreInvoiceLinesList", method: "GET", path: "/api/v1/invoice-lines", permission: "BillingCore.Invoices.Read", entity: "InvoiceLine" });
+  };
+  const said = (mutate) => problems((m) => { lines(m); mutate(m); }).join("\n");
+  assert.deepEqual(problems(lines), []);
+  assert.match(said((m) => (m.entities[1].linesOf = "BillingCore.Nope")), /must name an entity of this module/);
+  assert.match(said((m) => (m.entities[1].linesOf = "Sales.Invoice")), /must name an entity of this module/);
+  assert.match(said((m) => (m.entities[1].linesOf = "BillingCore.InvoiceLine")), /cannot be its own lines/);
+  assert.match(said((m) => m.entities.push({ name: "Note", linesOf: "BillingCore.InvoiceLine" })), /lines have no lines/);
+  assert.match(said((m) => m.entities.push({ name: "Fee", linesOf: "BillingCore.Invoice" })), /two lines entities/);
+  assert.match(said((m) => (m.entities[1].tenancy = "none")), /tenancy of its parent/);
+  assert.match(said((m) => (m.entities[1].softDelete = true)), /cannot declare softDelete/);
+  assert.match(said((m) => (m.entities[1].import = true)), /cannot declare import/);
+  assert.match(said((m) => (m.entities[1].recordAccess = { rule: "person", readAll: "BillingCore.Invoices", writeAll: "BillingCore.Invoices.Read" })), /cannot declare recordAccess/);
+  assert.match(said((m) => m.operations.push({ operationId: "billingCoreInvoiceLinesCreate", method: "POST", path: "/api/v1/invoice-lines", permission: "BillingCore.Invoices", entity: "InvoiceLine" })), /written through their parent/);
+  assert.match(said((m) => (m.operations[2].path = "/api/v1/invoice-lines/{lineId}")), /has only its list/);
+  assert.match(said((m) => (m.operations[2].permission = "BillingCore.Invoices")), /needs a permission that reads "Invoice"/);
+  assert.match(said((m) => (m.events = [{ name: "billing-core.invoiceline.created", direction: "publishes", entity: "InvoiceLine" }])), /the events are the parent's/);
+});
