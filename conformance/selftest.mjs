@@ -13,6 +13,7 @@ import { createRecordAccessStub } from "./stub/record-access.mjs";
 import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
 import { createSoftDeleteStub } from "./stub/soft-delete.mjs";
 import { createImportStub } from "./stub/import.mjs";
+import { createLinesStub } from "./stub/lines.mjs";
 import { createLoadStub, LD_KEY } from "./stub/load.mjs";
 import { createPeopleStub } from "./stub/people.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
@@ -426,6 +427,57 @@ for (const [fault, expected] of Object.entries(expectations.loadFaults)) {
   if (r.code === 0) failures.push(`load fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`load fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: load fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 10. The category "lines" has a stub of its own (stub/lines.mjs) and fixtures of its own.
+function runLines(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-lines.json"),
+      EOLENT_TOKEN_TENANT_A: "token-ln-admin",
+      EOLENT_TOKEN_TENANT_B: "token-ln-b",
+      EOLENT_TOKEN_LN_READER: "token-ln-reader",
+      EOLENT_TOKEN_LN_NONE: "token-ln-none",
+      EOLENT_TOKEN_LN_OWNER: "token-ln-owner",
+      EOLENT_TOKEN_LN_OTHER: "token-ln-other",
+      EOLENT_TOKEN_LN_AUDITOR: "token-ln-auditor",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "lines.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withLines(fault, fn) {
+  const server = createLinesStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const lnSuites = ["lines", "lines of own records"];
+const lnGood = await withLines(undefined, runLines);
+const lnCounts = counts(lnGood.out);
+if (lnGood.code !== 0 || lnCounts.fail !== 0 || lnCounts.skipped !== 0) {
+  failures.push(`the correct lines stub should pass, got ${JSON.stringify(lnCounts)}:\n${lnGood.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct lines stub passes: ${lnCounts.pass} tests`);
+}
+const lnGoodNames = new Set([...lnGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.linesFaults)) {
+  for (const title of expected) if (!lnGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withLines(fault, runLines);
+  const failed = failedTests(r.out).filter((n) => !lnSuites.includes(n));
+  if (r.code === 0) failures.push(`lines fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`lines fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: lines fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {
