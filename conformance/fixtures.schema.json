@@ -205,7 +205,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "history", "lines", "softDelete", "load", "importedRecords"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "history", "bulk", "lines", "softDelete", "load", "importedRecords"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -369,6 +369,69 @@
           "properties": {
             "creator": { "$ref": "#/$defs/principal" },
             "importer": { "$ref": "#/$defs/principal" }
+          }
+        }
+      }
+    },
+    "bulk": {
+      "description": "Required when the deployment claims the capability bulk (spec/many-rows.md): an entity with bulk and soft delete. tenantA holds its permissions, DeleteMany, ChangeMany and Restore included; tenantB holds the same in tenant B.",
+      "type": "object",
+      "required": ["collectionPath", "record", "textProperty", "resourceType", "change", "lockedRecord", "lockedCode", "unlistedProperty", "principals"],
+      "additionalProperties": false,
+      "properties": {
+        "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+        "record": { "type": "object", "description": "The properties of a right record, without textProperty. Records made from it may be changed and deleted." },
+        "textProperty": { "type": "string", "description": "A required string property that change-many lists: each record gets its own value." },
+        "resourceType": { "type": "string" },
+        "change": { "$ref": "#/$defs/bulkChange" },
+        "lockedRecord": { "type": "object", "description": "Properties that, over record, make a record that a rule of the module refuses to change and to delete." },
+        "lockedCode": { "type": "string", "description": "The code of that rule." },
+        "unlistedProperty": { "type": "string", "description": "A property of the entity that change-many does not list, such as a unique one." },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "The deployment's limit of records in one request; 200 when absent." },
+        "principals": {
+          "type": "object",
+          "required": ["noMany", "noSingle", "noRestore"],
+          "additionalProperties": false,
+          "properties": {
+            "noMany": { "description": "Every permission but DeleteMany and ChangeMany.", "$ref": "#/$defs/principal" },
+            "noSingle": { "description": "Every permission but Delete and Update.", "$ref": "#/$defs/principal" },
+            "noRestore": { "description": "Every permission but Restore.", "$ref": "#/$defs/principal" }
+          }
+        },
+        "plain": {
+          "description": "Optional: an entity with bulk and without soft delete, with tenantA holding its permissions.",
+          "type": "object",
+          "required": ["collectionPath", "record", "textProperty", "resourceType", "change"],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": { "type": "string" },
+            "record": { "type": "object" },
+            "textProperty": { "type": "string" },
+            "resourceType": { "type": "string" },
+            "change": { "$ref": "#/$defs/bulkChange" }
+          }
+        },
+        "owned": {
+          "description": "Optional: an entity with bulk and record access.",
+          "type": "object",
+          "required": ["collectionPath", "record", "textProperty", "resourceType", "change", "principals"],
+          "additionalProperties": false,
+          "properties": {
+            "collectionPath": { "type": "string" },
+            "record": { "type": "object" },
+            "textProperty": { "type": "string" },
+            "resourceType": { "type": "string" },
+            "change": { "$ref": "#/$defs/bulkChange" },
+            "principals": {
+              "type": "object",
+              "required": ["owner", "other", "auditor"],
+              "additionalProperties": false,
+              "properties": {
+                "owner": { "description": "Holds the entity's permissions without ReadAll and WriteAll.", "$ref": "#/$defs/principal" },
+                "other": { "description": "Another user with the same permissions.", "$ref": "#/$defs/principal" },
+                "auditor": { "description": "The same permissions and ReadAll, without WriteAll.", "$ref": "#/$defs/principal" }
+              }
+            }
           }
         }
       }
@@ -1201,6 +1264,13 @@
         "id": { "type": "string", "format": "uuid" },
         "slug": { "type": "string" }
       }
+    },
+    "bulkChange": {
+      "type": "object",
+      "description": "A property that change-many lists, and a value that records made from record do not have and may take.",
+      "required": ["property", "value"],
+      "additionalProperties": false,
+      "properties": { "property": { "type": "string" }, "value": {} }
     },
     "principal": {
       "type": "object",
