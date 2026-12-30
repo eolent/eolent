@@ -361,10 +361,18 @@ describe("lines", { skip: needs(cfg, "cap:lines") }, () => {
 
   test("the preview uses up no number", { skip: !ln.serialProperty && "the fixtures name no numbered property" }, async () => {
     const serial = async () => Number((await create([line()]))[ln.serialProperty]);
-    const first = await serial();
-    await previewed(body([line()]));
-    await previewed(body([line()]));
-    assert.equal(await serial(), first + 1, "the preview used up numbers");
+    // Other tests create records of the same series at the same time, so numbers between two creates of this test may
+    // be theirs. A preview that takes a number leaves the two creates never next to each other; a correct one does so
+    // in one of these attempts.
+    const gaps = [];
+    for (let attempt = 0; attempt < 20 && !gaps.includes(1); attempt++) {
+      if (attempt) await new Promise((resolve) => setTimeout(resolve, Math.random() * 500));
+      const first = await serial();
+      await previewed(body([line()]));
+      await previewed(body([line()]));
+      gaps.push((await serial()) - first);
+    }
+    assert.ok(gaps.includes(1), `the preview used up numbers: after two previews the next number was ${gaps.join(", ")} higher`);
   });
 
   test("the preview accepts unfinished lines and gives them no amount", async () => {
