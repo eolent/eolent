@@ -474,7 +474,7 @@
           "description": "The display name of the tenantA principal, not an address."
         },
         "principals": {
-          "description": "Users of tenant A. reader holds the read and ReadHistory permissions of the entity and no Restore and no permission of the audit log; noHistory holds the read permission and not ReadHistory or Update; noRead holds ReadHistory and not the read permission. Optional: noNames, as reader without Identity.People.Read and Identity.Users.Read; noReference, as reader without the read permission of the linked record.",
+          "description": "Users of tenant A. reader holds the read and ReadHistory permissions of the entity and no Restore and no permission of the audit log; noHistory holds the read permission and not ReadHistory or Update; noRead holds ReadHistory and not the read permission. Optional: noNames, as reader without Identity.People.Read and Identity.Users.Read (every person holds Identity.People.Read, so this principal can only be an agent that is granted the history and read permissions and nothing else); noReference, as reader without the read permission of the linked record.",
           "type": "object",
           "required": [
             "reader",
