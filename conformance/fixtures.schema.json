@@ -59,7 +59,24 @@
         "createBody": { "type": "object" },
         "updateBody": { "description": "A JSON merge patch that changes the resource; needed by the concurrency and audit change tests.", "type": "object" },
         "permission": { "description": "The permission that the create operation requires, as it appears in /api/v1/me/access.", "type": "string" },
-        "sortProperty": { "description": "A property that the list can be sorted by.", "type": "string" }
+        "sortProperty": { "description": "A property that the list can be sorted by.", "type": "string" },
+        "longText": {
+          "description": "Optional. A long-text property of the resource (spec/api-conventions.md section 4): the create operation accepts it, the read returns it, the list leaves it out. Needs no capability; without it the cases are skipped.",
+          "type": "object",
+          "required": ["property", "maxLength"],
+          "additionalProperties": false,
+          "properties": {
+            "property": { "type": "string" },
+            "maxLength": { "description": "The largest number of characters the API accepts.", "type": "integer", "minimum": 4001 }
+          }
+        },
+        "unique": {
+          "description": "Optional. A string property of the resource with a unique rule that the module has no answer of its own for (spec/error-format.md section 4a). The create operation accepts it. Needs no capability; without it the cases are skipped.",
+          "type": "object",
+          "required": ["property"],
+          "additionalProperties": false,
+          "properties": { "property": { "type": "string" } }
+        }
       }
     },
     "groups": {
@@ -548,7 +565,7 @@
             },
             "failingCreateBody": {
               "type": "object",
-              "description": "A body that the API accepts and the database refuses at the last insert, for example by a check constraint that the import does not translate. It has a value for nameProperty that contains {marker}."
+              "description": "A body that the API accepts and the database refuses at the last insert, for example by a check constraint that the import does not translate: the answer is 409 Eolent.RefusedByDatabase (spec/error-format.md section 4b). It has a value for nameProperty that contains {marker}, and its value of chosenProperty must not appear in the answer."
             },
             "updateBody": {
               "type": "object",
@@ -675,6 +692,7 @@
         "boundTenant": { "description": "The fixtures tenant the module is bound to. Tenant B's principal must hold every permission of the module, so that a refusal there can come only from the bound tenant.", "const": "a" },
         "collectionPath": { "description": "A collection of an imported entity with list, create, and get and update by id.", "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
         "createBody": { "description": "A body that creates a row. Use {marker} in a string property so the row can be recognised in a list.", "type": "object" },
+        "createPermission": { "description": "The permission of the create of collectionPath. With it, the suite checks that the access endpoint of another tenant leaves it out.", "type": "string" },
         "tableKey": { "description": "The table's own primary key column, in snake case as in the database. It must never appear in the API; the tests also look for its camelCase form.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
         "reference": {
           "description": "A property of the entity that refers to another imported entity of the same module, and that entity's collection. Like every imported entity (ADR 0018, decision 6), it is bound to boundTenant, and the tests check that tenant B's list of it is empty too. The bound tenant must have at least one row there.",
