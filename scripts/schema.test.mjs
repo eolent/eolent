@@ -83,3 +83,11 @@ test("linesOf names a parent entity and excludes what lines take from it", () =>
   assert.equal(validate(lines({ recordAccess: { rule: "person", readAll: "Orders.Orders.ReadAll", writeAll: "Orders.Orders.WriteAll" } })), false);
   assert.equal(validate(lines({ softDelete: false, import: false })), true);
 });
+
+test("an entity with history is audited tenant data", () => {
+  assert.equal(validate(manifest({ name: "Order", history: true })), true);
+  assert.equal(validate(manifest({ name: "Order", history: true, tenancy: "boundTenant" })), true);
+  assert.equal(validate(manifest({ name: "Order", history: true, tenancy: "none" })), false);
+  assert.equal(validate(manifest({ name: "Order", history: true, auditing: false })), false);
+  assert.equal(validate(manifest({ name: "OrderLine", linesOf: "X.Order", history: true })), false);
+});
