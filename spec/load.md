@@ -354,11 +354,11 @@ There is **no tolerance**. A check **passes** only when each of these is zero or
 
 | What is accepted | Properties of the line besides `reason` |
 |---|---|
-| a difference of a check | `check`, `group` (when the check has `by`) and `difference` (the exact decimal, new minus old) |
+| a difference of a check | `check`, `group` (when the check has `by`) and `difference` (the exact decimal, new minus old; compared as a number, so `0.5`, `0.50` and `+.5` are the same) |
 | a rejected row | `entity`, `legacyId` and `code`, the code of the rejection as the report gives it |
 | a conflict | `entity` and `legacyId`, without `code` |
 
-A line accepts only what it names: a row that is rejected with another code than the line has is not accepted, and a line without `code` accepts no rejected row. A line that matches nothing in the check does not accept anything and is listed.
+A line accepts only what it names: a row that is rejected with another code than the line has is not accepted, and a line without `code` accepts no rejected row. A line that matches nothing in the check does not accept anything and is listed in `listed` with the code `unused-acceptance`, every such line of any kind; a line of a check has the check's `id` there as `entity` and its group, or empty text, as `legacyId`.
 
 An erasure (section 9.3) changes what a check sees. The erased record is no longer on the new side, while the old side still counts its old row, so a check of its entity can show a difference, which is accepted like any other. The erasure MUST remove what the load keeps about the record for the report, and MUST take a passed check away, so that `close` needs a new one. A row that never became a record, such as a rejected one, is not reached by an erasure: what the load keeps about it for the report, its legacy identifier included, stays until the next run of the same source, also after `close`, because `check` reads it.
 

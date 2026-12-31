@@ -32,6 +32,14 @@ export function createLoadStub({ fault, auditDelayMs = 50 } = {}) {
   };
   const cents = (v) => Math.round(Number(v) * 100);
 
+  // A difference is compared as a number (spec/load.md section 12.2): "+0.50" and ".5" are "0.5".
+  const decimal = (text) => {
+    const m = /^([+-]?)([0-9]*)(?:\.([0-9]*))?$/.exec(String(text));
+    if (!m || !(m[2] || m[3])) return undefined;
+    const digits = `${m[2].replace(/^0+/, "")}.${(m[3] ?? "").replace(/0+$/, "")}`;
+    return m[1] === "-" && digits !== "." ? `-${digits}` : digits;
+  };
+
   function load(body, tenantId, traceId) {
     const { command, mapping, tables, options = {}, merge = [], accepted = [] } = body;
     const rules = mapping.entities.flatMap((e) => Object.values(e.fields));
@@ -40,6 +48,12 @@ export function createLoadStub({ fault, auditDelayMs = 50 } = {}) {
     if ((secret && fault !== "ldReadsSecrets") || twoRules) return undefined;
 
     const writes = command === "run" || (command === "plan" && fault === "ldPlanWrites");
+    // The lines of `accepted` that accept something; every other one is listed.
+    const used = new Set();
+    const use = (line) => {
+      if (line) used.add(line);
+      return Boolean(line);
+    };
     const report = { reportVersion: "1", verdict: "passed", tenantId, counts: [], sums: [], rejected: [], marked: [], merged: [], conflicts: [], listed: [] };
     const owner = fault === "ldCrossTenant" ? undefined : tenantId;
     const mergedInto = new Map();
@@ -112,7 +126,7 @@ export function createLoadStub({ fault, auditDelayMs = 50 } = {}) {
         } else if (current.version !== known.version && fault !== "ldOverwritesPerson") {
           c.kept++;
           report.listed.push({ entity, legacyId: legacy, code: "kept" });
-          if (hash !== known.hash && fault !== "ldNoConflict") report.conflicts.push({ entity, legacyId: legacy, accepted: accepted.some((a) => a.entity === entity && a.legacyId === legacy && !a.code) });
+          if (hash !== known.hash && fault !== "ldNoConflict") report.conflicts.push({ entity, legacyId: legacy, accepted: use(accepted.find((a) => a.entity === entity && a.legacyId === legacy && !a.code)) });
         } else if ((hash !== known.hash && fault !== "ldNeverUpdates") || fault === "ldRewrites" || current.version !== known.version) {
           c.updated++;
           if (writes) save(known.id, current.version + 1);
@@ -138,13 +152,19 @@ export function createLoadStub({ fault, auditDelayMs = 50 } = {}) {
         return s + (m ? cents(stores[check.target.entity].get(m.id)?.[check.target.field] ?? 0) : 0);
       }, 0);
       const difference = ((target - source) / 100).toFixed(2);
-      const ok = target === source || (fault === "ldTolerance" && Math.abs(target - source) <= 1) || accepted.some((a) => a.check === check.id && a.difference === difference);
+      const same = (text) => (fault === "ldDifferenceAsText" ? text === difference : decimal(text) === decimal(difference));
+      const line = target !== source && use(accepted.find((a) => a.check === check.id && a.group === undefined && same(a.difference)));
+      const ok = target === source || line || (fault === "ldTolerance" && Math.abs(target - source) <= 1);
       report.sums.push({ check: check.id, source: (source / 100).toFixed(2), target: (target / 100).toFixed(2), difference, accepted: ok && target !== source });
       if (!ok) report.verdict = "failed";
     }
     const acceptsRow = (a, r) => a.entity === r.entity && a.legacyId === r.legacyId && (a.code === r.code || fault === "ldAcceptsAnyCode");
-    if (report.conflicts.some((c) => !c.accepted) || report.rejected.some((r) => !accepted.some((a) => acceptsRow(a, r)))) report.verdict = "failed";
-    for (const a of accepted.filter((x) => x.code && !report.rejected.some((r) => acceptsRow(x, r)))) report.listed.push({ entity: a.entity, legacyId: a.legacyId, code: "unused-acceptance" });
+    // Every rejected row is judged, so that each line that accepts one is used.
+    const refused = report.rejected.filter((r) => !use(accepted.find((a) => acceptsRow(a, r))));
+    if (report.conflicts.some((c) => !c.accepted) || refused.length > 0) report.verdict = "failed";
+    if (fault !== "ldHidesUnused") {
+      for (const a of accepted.filter((x) => !used.has(x))) report.listed.push({ entity: a.entity ?? a.check, legacyId: a.legacyId ?? a.group ?? "", code: "unused-acceptance" });
+    }
     return report;
   }
 

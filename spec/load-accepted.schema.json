@@ -14,7 +14,7 @@
         "properties": {
           "check": { "type": "string" },
           "group": { "type": "string" },
-          "difference": { "type": "string", "pattern": "^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)$" },
+          "difference": { "type": "string", "description": "New minus old, as a decimal; compared as a number, not as text.", "pattern": "^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)$" },
           "reason": { "$ref": "#/$defs/reason" }
         }
       },
