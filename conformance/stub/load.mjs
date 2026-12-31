@@ -52,7 +52,7 @@ export function createLoadStub({ fault, auditDelayMs = 50 } = {}) {
     for (const entry of mapping.entities) {
       const entity = entry.target;
       const store = stores[entity];
-      const c = { entity, table: entry.from, read: 0, created: 0, updated: 0, unchanged: 0, kept: 0, merged: 0, rejected: 0, leftOut: 0, deleted: 0, erased: 0 };
+      const c = { entity, table: entry.from, read: 0, created: 0, updated: 0, unchanged: 0, kept: 0, merged: 0, rejected: 0, leftOut: 0, deleted: 0, erased: 0, goneAbsent: 0, goneLeftOut: 0 };
       report.counts.push(c);
       const prefix = `${tenantId} ${entity} `;
       const seen = new Set();
@@ -122,6 +122,8 @@ export function createLoadStub({ fault, auditDelayMs = 50 } = {}) {
         const legacy = k.slice(prefix.length);
         if (!k.startsWith(`${prefix}${mapping.source}:${entry.from}:`) || seen.has(legacy)) continue;
         report.listed.push({ entity, legacyId: legacy, code: "gone" });
+        // The stub reads no `where`, so every gone row is absent.
+        if (store.get(m.id) && !store.get(m.id).deleted) c.goneAbsent++;
         if (writes && (options.deleteGone || fault === "ldAlwaysDeletesGone") && store.get(m.id)) store.get(m.id).deleted = true;
       }
       if (writes && loaded && fault !== "ldNoEntry") record({ tenantId, actor: { type: "system", "x-component": "load" }, kind: "action", action: "load", resource: { type: entity }, count: loaded, traceId });
