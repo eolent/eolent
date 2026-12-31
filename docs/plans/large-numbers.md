@@ -20,7 +20,7 @@ Decision 21 gives the number property "the type of the key", so for a 64-bit key
 
 Decided for the new property now, while no client reads it.
 
-1. **The number of a 64-bit key is a string** in every answer and in events and audit entries: `{ "type": "string", "pattern": "^-?[0-9]+$" }`, the decimal digits without a sign for zero or positive values and without leading zeros. It is read-only, so no client computes with it or sends it in a body. The server still compares and orders it as a number: `sort` is numeric and `filter[number]` takes the digits.
+1. **The number of a 64-bit key is a string** in every answer and in events and audit entries: `{ "type": "string", "pattern": "^(0|-?[1-9][0-9]*)$" }`, the decimal digits without a sign for zero or positive values and without leading zeros. It is read-only, so no client computes with it or sends it in a body. The server still compares and orders it as a number: `sort` is numeric and `filter[number]` takes the digits in that same form, and refuses `007` or `-0` like any other value that is not a number.
 2. **The number of a key of 32 bits or less stays a JSON integer.**
 3. Decision 21 reads "of the type of the key; a 64-bit key is given as a string of its digits".
 
@@ -34,7 +34,7 @@ Other 64-bit properties (`long` fields of `entity add`, imported `bigint` column
 
 ## What `q` does with text that is no number
 
-`q` is matched against the number only when the whole text, with surrounding spaces removed, is digits (an optional leading `-`) that fit the type of the key. Then it matches the record with exactly that number, never a part of one. Any other text, including a number too large for the key, matches no record by its number. It is not an error: the other searched properties are matched as usual, and where nothing else is searched the list is empty, never everything.
+`q` is matched against the number only when the whole text, with surrounding spaces removed, is a number in that same form (the pattern above) that fits the type of the key. Then it matches the record with exactly that number, never a part of one. Any other text, including `007`, `-0` and a number too large for the key, matches no record by its number. It is not an error: the other searched properties are matched as usual, and where nothing else is searched the list is empty, never everything.
 
 ## The yes is given per table
 
