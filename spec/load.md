@@ -18,7 +18,7 @@ The **old** system is the source of a load. The **new** application is its targe
 
 | Command | What it does | Writes to the new database |
 |---|---|---|
-| `plan` | checks the mapping against the schema and the application's model, reads and transforms, lists what would be rejected, marked and left out, and the values that only one record may hold and are held more than once | no |
+| `plan` | checks the mapping against the schema and the application's model, reads and transforms, lists what would be rejected, marked and left out, and the rows that a unique rule would refuse | no |
 | `duplicates` | proposes merge groups (section 10) | no |
 | `run` | loads | yes |
 | `check` | compares the old and the new data and writes the report (section 12) | no |
@@ -26,7 +26,7 @@ The **old** system is the source of a load. The **new** application is its targe
 
 `plan` MUST say which entities of the mapping do not declare `import` in their manifest, because creating their records may call an outside service ([import contract](import.md) section 1).
 
-`plan` MUST name the rows that a unique rule it can read would refuse: two old rows with one value, and a value that a record of the application holds already. It names the entity, the fields, the code of the rule and the legacy identifiers, never the value, and it counts among the rejected rows those that are rejected because the row they refer to is. The rules it can read are those that the application's model declares and those that a module declares for a load; it MUST say that other rules show only in a run. No option loads such rows: the ways out are a merge rule (section 10) or a mapping that makes the values differ.
+`plan` MUST name the rows that a unique rule it can read would refuse: two old rows with one value, and a value that a record of the application holds already. It looks at the records of the tenant of the run only, deleted ones included where the rule covers them. It names the entity, the fields, the code of the rule and the legacy identifiers, never the value, and it counts among the rejected rows those that are rejected because the row they refer to is. The rules it can read are those that the application's model declares and those that a module declares for a load; it MUST say that other rules show only in a run. No option loads such rows: the ways out are a merge rule (section 10) or a mapping that makes the values differ.
 
 A load has no dry run of the whole: later rows need earlier ones. A rehearsal is a `run` into a database that is thrown away.
 
