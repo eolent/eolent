@@ -77,7 +77,7 @@ Notes:
 
 A code is a dotted name. Each segment is PascalCase ASCII letters and digits, starting with a letter. A code is stable: once released, its meaning and its status never change, and removing a code is a breaking change.
 
-- **Platform codes** have the single namespace `Eolent`. Response-level platform codes have exactly two segments (`Eolent.Validation`); validation item codes (section 4) have three (`Eolent.Validation.Required`). They are defined by this profile, and the table in section 2 and the item list in section 4 are their registry. New platform codes are added to this document with a changelog entry. The [load contract](load.md) has one platform code of its own, `Eolent.Load.ReferenceErased`, which a load's report holds and no API response does.
+- **Platform codes** have the single namespace `Eolent`. Response-level platform codes have exactly two segments (`Eolent.Validation`); validation item codes (section 4) have three (`Eolent.Validation.Required`). They are defined by this profile, and the table in section 2, the item list in section 4 and, for the codes of a load's report, the table in section 4c are their registry. New platform codes are added to this document with a changelog entry.
 - **Module codes** begin with the module's PascalCase name, the same prefix used for permission names, followed by at least one more segment, for example `Identity.Users.EmailTaken`. A module MUST NOT define codes outside its own prefix, and no module may use the prefix `Eolent`.
 - A code identifies one failure condition and maps to one status. A condition that can arise with different statuses uses different codes.
 
@@ -175,6 +175,14 @@ A taken unique value (PostgreSQL `23505`, SQL Server `2601` and `2627`, MySQL `1
 **The write.** A save of an imported entity runs in one transaction that is rolled back on any of these errors. On SQL Server this matters: a trigger's `RAISERROR` reports an error and leaves the row unless the transaction is rolled back.
 
 **The logs.** An implementation logs the refusal with the database's error code and, where the database gives them apart from its message, the names of the constraint and the table. It MUST NOT log the database's message or the values, which the message may hold.
+
+## 4c. Codes of a load's report
+
+The report of a [load](load.md) holds codes that no API response holds. Its platform codes have three segments and are these:
+
+| Code | When |
+|---|---|
+| `Eolent.Load.ReferenceErased` | A reference of an old row names a record that was erased here ([load contract](load.md) section 5.1) |
 
 ## 5. Localization
 
