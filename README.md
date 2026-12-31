@@ -19,7 +19,7 @@ Line-of-business and SaaS applications that need the same foundations again and 
 
 Eolent provides these once, in a form that humans and AI coding agents can both read, extend and verify.
 
-A coding agent can also write these foundations for one application. They are then that application's code to fix, secure and upgrade. On Eolent that work is shared, and an application gets it by upgrading; in the alpha, an upgrade can ask for changes in your code. [When to use Eolent, and when to build it yourself](https://eolentislabs.com/eolent/when-to-use/#build-it-yourself) compares the two.
+A coding agent can also write these foundations for one application. The result is then that application's own code, which its team must fix, secure and upgrade. On Eolent that work is shared, and an application gets it by upgrading; what an upgrade may change is in the [stability policy](https://github.com/eolent/eolent-dotnet/blob/main/docs/stability.md). [When to use Eolent, and when to build it yourself](https://eolentislabs.com/eolent/when-to-use/#build-it-yourself) compares the two.
 
 ## Try it
 
