@@ -275,7 +275,7 @@ A loaded record keeps its old number. `series` in the mapping names the entities
 - A `run` MUST raise each series in the same way before it writes the first record, so that nobody types a number that a row still to come holds. An application whose series cannot be raised refuses the run before anything is written.
 - `close` MUST raise each series so that its next number is above the highest old number of that shape, per year where the shape has a year. A series is never lowered.
 - A number that does not have the shape is listed and does not count.
-- `close` MUST be refused unless the last `check` passed and no `run` came after it. It MUST ask for confirmation.
+- `close` MUST be refused unless the last `check` passed and neither a `run` nor an erasure of a loaded record (section 12.2) came after it. It MUST ask for confirmation.
 - A `run` on a closed load MUST be refused without `--reopen`.
 
 ## 10. Duplicates and merges
@@ -350,7 +350,17 @@ There is **no tolerance**. A check **passes** only when each of these is zero or
 - every rejected row;
 - every conflict.
 
-`load/accepted.json` is an array. A line has `reason` and either `check`, `group` (when the check has `by`) and `difference` (the exact decimal, new minus old), or `entity` and `legacyId`. A line that no longer matches does not accept anything and is listed.
+`load/accepted.json` is an array ([schema](load-accepted.schema.json)). Each line has a `reason` and says what it accepts, all as text:
+
+| What is accepted | Properties of the line besides `reason` |
+|---|---|
+| a difference of a check | `check`, `group` (when the check has `by`) and `difference` (the exact decimal, new minus old; compared as a number, so `0.5`, `0.50` and `+.5` are the same) |
+| a rejected row | `entity`, `legacyId` and `code`, the code of the rejection as the report gives it |
+| a conflict | `entity` and `legacyId`, without `code` |
+
+A line accepts only what it names: a row that is rejected with another code than the line has is not accepted, and a line without `code` accepts no rejected row. A line that matches nothing in the check does not accept anything and is listed in `listed` with the code `unused-acceptance`, every such line of any kind; a line of a check has the check's `id` there as `entity` and its group, or empty text, as `legacyId`.
+
+An erasure (section 9.3) changes what a check sees. The erased record is no longer on the new side, while the old side still counts its old row, so a check of its entity can show a difference, which is accepted like any other. The erasure MUST remove what the load keeps about the record for the report, and MUST take a passed check away, so that `close` needs a new one. A row that never became a record, such as a rejected one, is not reached by an erasure: what the load keeps about it for the report, its legacy identifier included, stays until the next run of the same source, also after `close`, because `check` reads it.
 
 ### 12.3 The report
 
@@ -422,5 +432,6 @@ The suite cannot see these. Each backend MUST have a test of each, on every data
 | LT12 | No log line of a run holds a value, a legacy identifier, the connection string or the load key |
 | LT13 | `close` raises a series above the highest old number and is refused after a failed `check` |
 | LT14 | Each rule of section 12.1 changes the value as stated and is counted |
+| LT15 | An erasure of a loaded record after a passed `check` makes `close` refused |
 
 Before a release, each backend also measures a run of one million records on one named database and writes the rate and the memory it used in its documentation. It is a measurement, not a test with a limit.
