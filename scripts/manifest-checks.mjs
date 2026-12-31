@@ -79,7 +79,7 @@ export function checkManifest(m) {
     if (linesOfParent.has(parentName)) out.push(`entity "${parentName}" has two lines entities, "${linesOfParent.get(parentName)}" and "${e.name}"`);
     else linesOfParent.set(parentName, e.name);
     if ((e.tenancy ?? "tenantScoped") !== (parent.tenancy ?? "tenantScoped")) out.push(`entity "${e.name}" must have the tenancy of its parent "${parentName}"`);
-    for (const key of ["softDelete", "import"]) if (e[key] === true) out.push(`entity "${e.name}" is lines and cannot declare ${key}`);
+    for (const key of ["softDelete", "import", "history"]) if (e[key] === true) out.push(`entity "${e.name}" is lines and cannot declare ${key}`);
     if (e.recordAccess !== undefined) out.push(`entity "${e.name}" is lines and cannot declare recordAccess`);
     // Its only operation is the list, with a permission that reads the parent.
     const reads = new Set((m.operations ?? []).filter((o) => o.entity === parentName && o.method === "GET").map((o) => o.permission));
@@ -90,6 +90,24 @@ export function checkManifest(m) {
       else if (!reads.has(o.permission)) out.push(`operation "${o.operationId}" lists lines and needs a permission that reads "${parentName}"`);
     }
     for (const ev of m.events ?? []) if (ev.entity === e.name && ev.direction === "publishes") out.push(`event "${ev.name}" is about lines; the events are the parent's`);
+  }
+
+  // An entity with a history (spec/history.md) is audited tenant data, and the module declares its ReadHistory permission.
+  for (const e of m.entities ?? []) {
+    if (e.history !== true) continue;
+    if (e.auditing === false) out.push(`entity "${e.name}" has history but is not audited`);
+    if (e.tenancy === "none") out.push(`entity "${e.name}" has history but is not tenant data`);
+    const own = (m.operations ?? []).filter((o) => o.entity === e.name);
+    const read = own.filter((o) => o.method === "GET" && /\{[^/]+\}\/history$/.test(o.path));
+    if (read.length === 0) out.push(`entity "${e.name}" has history but no operation GET .../{id}/history`);
+    // The manifest has no plural of an entity: the collection in the path is it, in kebab case (spec/api-conventions.md section 2).
+    const plurals = read.map((o) => o.path.split("/").at(-3).replaceAll("-", ""));
+    const isOwn = (name, plural) => name?.toLowerCase() === `${prefix}${plural}.ReadHistory`.toLowerCase();
+    const declared = (m.permissions ?? []).some(
+      (p) => (p.scope ?? "tenant") === "tenant" && (plurals.length ? plurals.some((plural) => isOwn(p.name, plural)) : p.name.startsWith(prefix) && p.name.endsWith(".ReadHistory")),
+    );
+    if (!declared) out.push(`entity "${e.name}" has history but the module declares no tenant permission "${prefix}<Plural>.ReadHistory"`);
+    for (const [i, o] of read.entries()) if (!isOwn(o.permission, plurals[i])) out.push(`operation "${o.operationId}" reads a history and needs the entity's ReadHistory permission`);
   }
 
   for (const p of m.permissions ?? []) {

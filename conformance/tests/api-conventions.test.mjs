@@ -8,7 +8,7 @@ import { request, listAll } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
 const cfg = loadConfig();
-const { collectionPath, createBody, updateBody, sortProperty, longText, unique } = cfg.fixtures.resource;
+const { collectionPath, createBody, updateBody, sortProperty, longText, unique, search } = cfg.fixtures.resource;
 
 describe("API conventions", () => {
   const created = [];
@@ -100,6 +100,53 @@ describe("API conventions", () => {
       const res = await create(valueOf(longText.maxLength + 1));
       const p = assertProblem(res, { status: 400, code: "Eolent.Validation" });
       assert.ok(p.errors?.some((e) => e.code === "Eolent.Validation.TooLong" && e.pointer === `/${longText.property}`), "expected a TooLong item at the property");
+    });
+  });
+
+  describe("search", { skip: !search && "no search in the fixtures" }, () => {
+    // A word of its own, so that nothing else in the data set matches.
+    const word = `q${randomUUID().replaceAll("-", "").slice(0, 12)}`;
+    const made = [];
+    before(async () => {
+      for (const suffix of ["a", "b", "c"]) {
+        const res = await request(cfg, { method: "POST", path: collectionPath, principal: "tenantA", body: { ...createBody, [search?.property]: `${word} ${suffix}` } });
+        assert.equal(res.status, 201, `creating a record to search for: ${res.status} ${res.text.slice(0, 200)}`);
+        made.push(res.json);
+      }
+    });
+    const list = async (query) => {
+      const res = await request(cfg, { path: `${collectionPath}?q=${word}${query}`, principal: "tenantA" });
+      assert.equal(res.status, 200, `a search with ${query || "nothing else"}: ${res.status} ${res.text.slice(0, 200)}`);
+      return res.json;
+    };
+    const ids = (items) => items.map((i) => i.id).sort();
+
+    test("a search with more matches than limit gives a nextCursor, and following it returns every match once", async () => {
+      const seen = [];
+      let cursor;
+      for (let page = 0; page < 10; page++) {
+        const body = await list(`&limit=1&includeTotal=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+        assert.ok(body.items.length <= 1, "limit=1 must return at most one item");
+        assert.equal(body.totalCount, made.length, "totalCount is not the number of matches");
+        seen.push(...body.items);
+        cursor = body.nextCursor;
+        if (!cursor) break;
+      }
+      assert.deepEqual(ids(seen), ids(made), "the pages of the search do not hold every match once");
+    });
+
+    test("a search composes with a sort", { skip: !sortProperty && "no sortProperty in the fixtures" }, async () => {
+      const up = (await list(`&sort=${sortProperty}`)).items;
+      const down = (await list(`&sort=-${sortProperty}`)).items;
+      assert.deepEqual(ids(up), ids(made), "the sorted search does not return the matches");
+      assert.deepEqual(down.map((i) => i.id), up.map((i) => i.id).reverse(), "the sort does not order the matches of a search");
+    });
+
+    test("a search composes with a filter", { skip: !search?.filter && "no search.filter in the fixtures" }, async () => {
+      const one = made[1];
+      const value = search.filter === "id" ? one.id : one[search.filter];
+      const body = await list(`&filter[${search.filter}]=${encodeURIComponent(value)}`);
+      assert.deepEqual(ids(body.items), [one.id], "the filter does not narrow the matches of a search");
     });
   });
 

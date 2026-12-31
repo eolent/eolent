@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { createStub } from "./stub/server.mjs";
 import { createRecordAccessStub } from "./stub/record-access.mjs";
 import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
+import { createModuleForbiddenStub } from "./stub/module-forbidden.mjs";
 import { createSoftDeleteStub } from "./stub/soft-delete.mjs";
 import { createImportStub } from "./stub/import.mjs";
 import { createLinesStub } from "./stub/lines.mjs";
@@ -21,6 +22,7 @@ import { createPermissionService } from "./permission-service/server.mjs";
 import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
 import { createMailCatcher } from "./mail-catcher/server.mjs";
 import { INCOMING_SECRET, INBOUND_BASIC_SECRET } from "./stub/webhooks.mjs";
+import { createHistoryStub } from "./stub/history.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const expectations = JSON.parse(readFileSync(join(here, "selftest-expectations.json"), "utf8"));
@@ -29,7 +31,7 @@ const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v
 const singleFaults = expectations.singleFaults;
 
 const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "audit", "bound-tenant", "imported-entities", "imported-records", "groups", "external-grants", "single-mode", "jobs", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail", "inbound-mail", "files", "everyone-role"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|records over several tables|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail|inbound mail|inbound mail with a shared secret|files|everyone role|long text|unique values)$/;
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|records over several tables|assignments from groups|external grants|the source|deployment mode|single mode|jobs|secret settings|described responses|webhooks|incoming webhooks|mail|inbound mail|inbound mail with a shared secret|files|everyone role|module forbidden|long text|unique values|search)$/;
 
 function runSuite(port, fixtures, permissionPort, receiverPort, catcherPort) {
   return new Promise((resolve) => {
@@ -100,7 +102,7 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 // and the host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single
 // mode in a multi deployment) add no tests to any count.
 const runs = [
-  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 157, skipped: 1 },
+  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 160, skipped: 1 },
   { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 69, skipped: 24 }
 ];
 let goodNames = new Set();
@@ -492,6 +494,117 @@ for (const [fault, expected] of Object.entries(expectations.linesFaults)) {
   if (r.code === 0) failures.push(`lines fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`lines fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: lines fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 10. The category "module forbidden" has a stub of its own (stub/module-forbidden.mjs) and fixtures of its own. The
+// correct stub passes it, and each faulty stub fails on exactly the expected tests.
+function runModuleForbidden(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-module-forbidden.json"),
+      EOLENT_TOKEN_TENANT_A: "token-mf-holder",
+      EOLENT_TOKEN_TENANT_A_LIMITED: "token-mf-plain"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "module-forbidden.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withModuleForbidden(fault, fn) {
+  const server = createModuleForbiddenStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const mfGood = await withModuleForbidden(undefined, runModuleForbidden);
+const mfCounts = counts(mfGood.out);
+if (mfGood.code !== 0 || mfCounts.fail !== 0 || mfCounts.pass !== 4) {
+  failures.push(`the correct module forbidden stub should pass 4 tests, got ${JSON.stringify(mfCounts)}:\n${mfGood.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct module forbidden stub passes: ${mfCounts.pass} tests`);
+}
+const mfGoodNames = new Set([...mfGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.moduleForbiddenFaults)) {
+  for (const title of expected) if (!mfGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withModuleForbidden(fault, runModuleForbidden);
+  const failed = failedTests(r.out);
+  if (r.code === 0) failures.push(`module forbidden fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`module forbidden fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: module forbidden fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 11. The category "history" has a stub of its own (stub/history.mjs) and fixtures of its own.
+function runHistory(port, fixtures = join(here, "fixtures", "example-history.json")) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: fixtures,
+      EOLENT_TOKEN_TENANT_A: "token-hs-admin",
+      EOLENT_TOKEN_TENANT_B: "token-hs-b",
+      EOLENT_TOKEN_HS_READER: "token-hs-reader",
+      EOLENT_TOKEN_HS_NOHISTORY: "token-hs-nohistory",
+      EOLENT_TOKEN_HS_NOREAD: "token-hs-noread",
+      EOLENT_TOKEN_HS_NONAMES: "token-hs-nonames",
+      EOLENT_TOKEN_HS_NOREFERENCE: "token-hs-noref",
+      EOLENT_TOKEN_HS_OWNER: "token-hs-owner",
+      EOLENT_TOKEN_HS_OTHER: "token-hs-other",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "history.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withHistory(fault, fn) {
+  const server = createHistoryStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const hsSuites = ["history", "history of own records"];
+const hsGood = await withHistory(undefined, runHistory);
+const hsCounts = counts(hsGood.out);
+if (hsGood.code !== 0 || hsCounts.fail !== 0 || hsCounts.skipped !== 0) {
+  failures.push(`the correct history stub should pass, got ${JSON.stringify(hsCounts)}:\n${hsGood.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct history stub passes: ${hsCounts.pass} tests`);
+}
+// The same stub with the optional parts of the fixtures left out: their tests are skipped and the rest pass.
+const hsLeast = JSON.parse(readFileSync(join(here, "fixtures", "example-history.json"), "utf8"));
+for (const part of ["reference", "lines", "plain", "owned"]) delete hsLeast.history[part];
+for (const principal of ["noNames", "noReference"]) delete hsLeast.history.principals[principal];
+const hsLeastDir = mkdtempSync(join(tmpdir(), "eolent-selftest-"));
+writeFileSync(join(hsLeastDir, "history.json"), JSON.stringify(hsLeast));
+const hsSmall = await withHistory(undefined, (port) => runHistory(port, join(hsLeastDir, "history.json")));
+rmSync(hsLeastDir, { recursive: true });
+const hsSmallCounts = counts(hsSmall.out);
+if (hsSmall.code !== 0 || hsSmallCounts.fail !== 0 || hsSmallCounts.skipped !== 4) {
+  failures.push(`the history stub without the optional parts should pass with four tests skipped, got ${JSON.stringify(hsSmallCounts)}:\n${hsSmall.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct history stub passes without the optional parts: ${hsSmallCounts.pass} tests, ${hsSmallCounts.skipped} skipped`);
+}
+const hsGoodNames = new Set([...hsGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.historyFaults)) {
+  for (const title of expected) if (!hsGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withHistory(fault, runHistory);
+  const failed = failedTests(r.out).filter((n) => !hsSuites.includes(n));
+  if (r.code === 0) failures.push(`history fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`history fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: history fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {

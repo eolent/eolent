@@ -68,6 +68,15 @@
     "a read-only entity refuses writes with 405, and delete is off"
   ],
   "faults": {
+    "searchOnePage": [
+      "a search with more matches than limit gives a nextCursor, and following it returns every match once"
+    ],
+    "searchIgnoresSort": [
+      "a search composes with a sort"
+    ],
+    "searchIgnoresFilter": [
+      "a search composes with a filter"
+    ],
     "longTextInList": [
       "a read returns the whole value and no item of the list has the property"
     ],
@@ -146,12 +155,14 @@
       "the access endpoint lists the caller's own permissions, sorted, and is not cacheable"
     ],
     "ignoreCursor": [
+      "a search with more matches than limit gives a nextCursor, and following it returns every match once",
       "following nextCursor returns every item once"
     ],
     "noLimitValidation": [
       "a limit outside 1 to 200 is a validation error for the parameter"
     ],
     "noTotalCount": [
+      "a search with more matches than limit gives a nextCursor, and following it returns every match once",
       "totalCount is present only when includeTotal is true"
     ],
     "noEtag": [
@@ -630,6 +641,26 @@
       "a change or a removal of a record the caller cannot see is not found"
     ]
   },
+  "moduleForbiddenFaults": {
+    "mfStatus422": [
+      "a caller who holds the permission and breaks the module's rule gets 403 with the module's code",
+      "the module's refusal does not name the permission"
+    ],
+    "mfPlatformCode": [
+      "a caller who holds the permission and breaks the module's rule gets 403 with the module's code",
+      "the module's refusal does not name the permission"
+    ],
+    "mfRuleBeforePermission": [
+      "a caller without the permission gets Eolent.Forbidden, never the module's code, also for a body that breaks the rule"
+    ],
+    "mfAlwaysRefuse": [
+      "the same caller passes when the rule is kept, so the refusal is the rule and not the permission"
+    ],
+    "mfNoProblemBody": [
+      "a caller who holds the permission and breaks the module's rule gets 403 with the module's code",
+      "the module's refusal does not name the permission"
+    ]
+  },
   "signInResetFaults": {
     "nrAdminLacks": [
       "the tenant administrator resets a person with a new address",
@@ -985,5 +1016,37 @@
     "lnUniqueInBetween": ["a rule between the lines is judged on the set as it will be after the save"],
     "lnUniqueKeepsRemoved": ["a rule between the lines is judged on the set as it will be after the save"],
     "lnUniqueOneItem": ["a rule between the lines is judged on the set as it will be after the save"]
+  },
+  "historyFaults": {
+    "hsOldestFirst": ["the history shows what was done to a record, newest first, with old and new values", "only the changes of that record are in it: no other record, no read and no refused attempt", "a linked record is named to a caller who may see it", "a deleted record has no history until it is restored", "the owner of a record reads its history without readAll"],
+    "hsNoValues": ["the history shows what was done to a record, newest first, with old and new values", "a linked record is named to a caller who may see it", "the changes of lines are in the history of their record"],
+    "hsExtraProperties": ["an entry has what a history shows and nothing else"],
+    "hsOtherRecords": ["only the changes of that record are in it: no other record, no read and no refused attempt", "the history is paged by a cursor, twenty entries to a page", "the history needs no permission of the audit log", "a deleted record has no history until it is restored", "the changes of lines are in the history of their record"],
+    "hsReadsShown": ["the history shows what was done to a record, newest first, with old and new values", "only the changes of that record are in it: no other record, no read and no refused attempt", "the history is paged by a cursor, twenty entries to a page", "a sensitive value is never in the history", "the history needs no permission of the audit log", "a linked record is named to a caller who may see it", "a deleted record has no history until it is restored", "the owner of a record reads its history without readAll"],
+    "hsDeniedShown": ["only the changes of that record are in it: no other record, no read and no refused attempt"],
+    "hsCursorIgnored": ["the history is paged by a cursor, twenty entries to a page"],
+    "hsDefaultPage50": ["the history is paged by a cursor, twenty entries to a page"],
+    "hsLimitUnchecked": ["the query takes a limit and a cursor only"],
+    "hsSortIgnored": ["the query takes a limit and a cursor only"],
+    "hsSensitiveShown": ["a sensitive value is never in the history"],
+    "hsNeedsAuditRead": ["the history needs no permission of the audit log", "a caller who may not see names gets the id alone", "a linked record is named to a caller who may see it", "a deleted record has no history until it is restored", "the owner of a record reads its history without readAll", "the history of another person's record is 404"],
+    "hsNoHistoryPermission": ["without the history permission or the read permission it is refused"],
+    "hsNoReadPermission": ["without the history permission or the read permission it is refused"],
+    "hsUnknownIsEmpty": ["a record that was never there is 404", "a record of another tenant is 404", "a deleted record has no history until it is restored", "a record deleted for good has no history", "the history of another person's record is 404"],
+    "hsOtherTenant": ["a record of another tenant is 404"],
+    "hsNoNames": ["a person is named to a caller who may see names"],
+    "hsNameFromLog": ["a person is named to a caller who may see names", "a caller who may not see names gets the id alone"],
+    "hsNamesToAll": ["a caller who may not see names gets the id alone"],
+    "hsNoReferenceName": ["a linked record is named to a caller who may see it"],
+    "hsReferenceNameToAll": ["a linked record is named to a caller who may see it"],
+    "hsDeletedShown": ["a deleted record has no history until it is restored"],
+    "hsDeletedToRestorer": ["a deleted record has no history until it is restored"],
+    "hsRestoreForgets": ["a deleted record has no history until it is restored"],
+    "hsHardDeletedShown": ["a record deleted for good has no history"],
+    "hsNoLines": ["the changes of lines are in the history of their record"],
+    "hsLinesOfOthers": ["the changes of lines are in the history of their record", "the owner of a record reads its history without readAll"],
+    "hsNoParent": ["the changes of lines are in the history of their record"],
+    "hsOwnerNeedsReadAll": ["the owner of a record reads its history without readAll"],
+    "hsOwnOpen": ["the history of another person's record is 404"]
   }
 }
