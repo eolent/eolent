@@ -252,7 +252,7 @@ The version in the map includes the writes of the second pass and of the handler
 - `--overwrite <Module.Entity>` updates records that were changed in the application too.
 - `--delete-gone` uses the entity's ordinary delete. A record that has none, or that may not be deleted, is kept and listed.
 - `--overwrite` and `--delete-gone` MUST ask for a confirmation that names how many records they change. Without a terminal they MUST need a further explicit option, which an agent MUST NOT pass without the person's consent.
-- For `--delete-gone` the confirmation and the report MUST count two cases apart, because a change of `where` is easy to make by mistake: records whose old row is no longer there, and records whose old row is still there but that the entry now leaves out.
+- For `--delete-gone` the confirmation and the report MUST count two cases apart, because a change of `where` is easy to make by mistake: records whose old row is no longer there, and records whose old row is still there but that the entry now leaves out. The report gives them per entry as `goneAbsent` and `goneLeftOut`, for every record still in the application whose old row is gone, and the confirmation names how many of the records it would delete are left out (`deletedLeftOut`, a part of `deleted`). The listed code stays `gone` for both.
 - A record that no load made is never changed by a load.
 
 ### 9.3 Erasure
