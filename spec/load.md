@@ -254,6 +254,7 @@ The version in the map includes the writes of the second pass and of the handler
 - `--overwrite <Module.Entity>` updates records that were changed in the application too.
 - `--delete-gone` uses the entity's ordinary delete. A record that has none, or that may not be deleted, is kept and listed.
 - `--overwrite` and `--delete-gone` MUST ask for a confirmation that names how many records they change. Without a terminal they MUST need a further explicit option, which an agent MUST NOT pass without the person's consent.
+- A gone record is one of two cases, and the confirmation of `--delete-gone` and the report MUST count them apart, because a change of `where` is easy to make by mistake: **absent**, where the old row is no longer there, and **left out**, where the old row is still there but the entry does not read or keep it. The confirmation names both numbers for the records it would delete; `deletedLeftOut` is the left-out part of `deleted`, and the rest of `deleted` is absent. The report gives both per entry, as `goneAbsent` and `goneLeftOut`, over every gone record that is in the application when the run finds it, counted before `--delete-gone` removes any, so they include the records the run then deletes. A record deleted earlier is not counted. The listed code is `gone` for both.
 - A record that no load made is never changed by a load.
 
 ### 9.3 Erasure
@@ -360,7 +361,7 @@ There is **no tolerance**. A check **passes** only when each of these is zero or
 | `reportVersion` | `"1"` |
 | `verdict` | `passed` or `failed` |
 | `tenantId`, `applicationVersion`, `mappingFingerprint`, `source` | what was loaded: `mappingFingerprint` is the SHA-256 of the mapping file; `source` has the `name` and the time of the snapshot, `readAt` |
-| `counts` | per entry: `entity`, `table`, `read`, `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted`, `erased` |
+| `counts` | per entry: `entity`, `table`, `read`, `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted`, `erased`, `goneAbsent`, `goneLeftOut` |
 | `sums` | `check`, `group`, `source`, `target`, `difference` (decimals as text), `accepted` |
 | `rejected` | `entity`, `legacyId`, `field`, `code` |
 | `marked` | `entity`, `legacyId`, `id`, `field`, `code` |
@@ -370,7 +371,7 @@ There is **no tolerance**. A check **passes** only when each of these is zero or
 | `changedValues` | `entity`, `field`, `rule`, `count`, and for rounding `difference` |
 | `samples` | for 20 records of each entity: `entity`, `legacyId`, `id`, `old`, `new` |
 
-- In `counts`, `read` MUST equal the sum of `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted` and `erased`.
+- In `counts`, `read` MUST equal the sum of `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted` and `erased`. `goneAbsent` and `goneLeftOut` (section 9.2) are not part of that sum: they count records, not rows read.
 - A `code` of a rejection or a mark is an item code of the [error format](error-format.md) or a code of the module, or one of `Eolent.Load.ReferenceErased`, `defaulted`, `no-owner` and `unresolved`. A code in `listed` is one of `kept`, `gone`, `deleted`, `erased`, `not-updatable`, `merge-difference`, `merge-refused`, `missing-file`, `refused-file`, `unmatched-user`, `inexact-time`, `outside-series`, `expired-history` and `unused-acceptance`.
 - The samples are the records with the smallest ids, so two checks show the same ones.
 
