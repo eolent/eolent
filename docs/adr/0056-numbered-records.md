@@ -19,9 +19,9 @@ A generator MAY give a new entity a number from a series.
 
 ### What this does not change
 
-No contract of the hub changes: the property is an ordinary property of the API that no request accepts, the manifest needs nothing new, and a screen definition says `readOnly`, which it can already say. The generator option is in the command line only. Adding it to `add_entity` of the [tools contract](../../spec/tooling/tools.v1.json) is a later change, if agents need it there.
+No contract of the hub changes: the property is a read-only property of the API, the manifest needs nothing new, and a screen definition says `readOnly`, which it can already say. The generator option is in the command line only. Adding it to `add_entity` of the [tools contract](../../spec/tooling/tools.v1.json) is a later change, if agents need it there.
 
 ## Consequences
 
-- The generator gives such a record no way to be written by a load (ADR 0045): the series would number it anew, and a load keeps old numbers. An application that loads old records adds a path of its own that writes each old number and then raises the series past the highest one, so no number is given twice. Until it is raised, a series starts at 1.
+- The generator gives such a record no way to be written by a load (ADR 0045): the series would number it anew, and a load keeps old numbers. An application that loads old records adds a path of its own that writes each old number and then raises the series past the highest one, so no number is given twice. Until it is raised, a series starts at 1, so the load and the raising are done before the application takes new records.
 - A series is a point of serialisation of its creates, which suits documents and does not suit a high-volume log.
