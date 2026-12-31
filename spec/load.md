@@ -18,13 +18,15 @@ The **old** system is the source of a load. The **new** application is its targe
 
 | Command | What it does | Writes to the new database |
 |---|---|---|
-| `plan` | checks the mapping against the schema and the application's model, reads and transforms, lists what would be rejected, marked and left out | no |
+| `plan` | checks the mapping against the schema and the application's model, reads and transforms, lists what would be rejected, marked and left out, and the rows that a unique rule would refuse | no |
 | `duplicates` | proposes merge groups (section 10) | no |
 | `run` | loads | yes |
 | `check` | compares the old and the new data and writes the report (section 12) | no |
 | `close` | sets the number series and closes the load (section 9) | yes |
 
 `plan` MUST say which entities of the mapping do not declare `import` in their manifest, because creating their records may call an outside service ([import contract](import.md) section 1).
+
+`plan` MUST name the rows that a unique rule it can read would refuse: two old rows with one value, and a value that a record of the application holds already. It looks at the records of the tenant of the run only, deleted ones included where the rule covers them. It names the entity, the fields, the code of the rule and the legacy identifiers, never the value, and it counts among the rejected rows those that are rejected because the row they refer to is. The rules it can read are those that the application's model declares and those that a module declares for a load; it MUST say that other rules show only in a run. No option loads such rows: the ways out are a merge rule (section 10) or a mapping that makes the values differ.
 
 A load has no dry run of the whole: later rows need earlier ones. A rehearsal is a `run` into a database that is thrown away.
 
@@ -134,7 +136,7 @@ A row is **rejected** when it cannot be stored truthfully or safely. It is alway
 
 - a value has the wrong type, is too long or too precise, or a required value is empty and has no `default`;
 - it breaks a unique rule, also against a deleted record ([soft delete contract](soft-delete.md) section 6);
-- a reference has an old value and no record to point to, or points to a deleted record;
+- a reference has an old value and no record to point to, or points to a deleted record. Where the old row it names has a tombstone (section 9.3), the record was erased here: the code is `Eolent.Load.ReferenceErased`, with the name of the field, so that it is told apart from a reference that the mapping gets wrong;
 - a text is not valid UTF-8 or holds the zero character;
 - it breaks a rule that the database enforces;
 - it breaks a rule that the module has not named as one that may be marked.
@@ -369,12 +371,13 @@ There is **no tolerance**. A check **passes** only when each of these is zero or
 | `samples` | for 20 records of each entity: `entity`, `legacyId`, `id`, `old`, `new` |
 
 - In `counts`, `read` MUST equal the sum of `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted` and `erased`.
-- A `code` of a rejection or a mark is an item code of the [error format](error-format.md) or a code of the module, or one of `defaulted`, `no-owner` and `unresolved`. A code in `listed` is one of `kept`, `gone`, `deleted`, `erased`, `not-updatable`, `merge-difference`, `merge-refused`, `missing-file`, `refused-file`, `unmatched-user`, `inexact-time`, `outside-series`, `expired-history` and `unused-acceptance`.
+- A `code` of a rejection or a mark is an item code of the [error format](error-format.md) or a code of the module, or one of `Eolent.Load.ReferenceErased`, `defaulted`, `no-owner` and `unresolved`. A code in `listed` is one of `kept`, `gone`, `deleted`, `erased`, `not-updatable`, `merge-difference`, `merge-refused`, `missing-file`, `refused-file`, `unmatched-user`, `inexact-time`, `outside-series`, `expired-history` and `unused-acceptance`.
 - The samples are the records with the smallest ids, so two checks show the same ones.
 
 ## 13. Secrets and personal data
 
-- A log of a load MUST NOT hold a value of a record, a legacy identifier, a connection string or the load key. It MAY hold entity names, new ids, codes and counts.
+- A log of a load MUST NOT hold a value of a record, a legacy identifier, a connection string or the load key. It MAY hold entity names, new ids, codes and counts. The list that a command such as `plan` shows the person who runs it, and the report, are not logs: they name rows by legacy identifier and MUST NOT be written to a log.
+- What a command says when an error stops it MUST NOT hold a value of the old data. It SHOULD name the type and the code of the error and what to do; where in the program it was thrown is shown only when asked for.
 - An error message from a database can repeat values, so it MUST NOT be logged or reported as it is.
 - The report, `merge.csv` and `users.csv` hold personal data. They are written to files that only the person running the load can read, are not stored by the application, and the application's project MUST keep them out of version control.
 - The report MUST say that it holds personal data.
