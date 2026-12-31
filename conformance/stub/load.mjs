@@ -122,7 +122,8 @@ export function createLoadStub({ fault, auditDelayMs = 50 } = {}) {
         const legacy = k.slice(prefix.length);
         if (!k.startsWith(`${prefix}${mapping.source}:${entry.from}:`) || seen.has(legacy)) continue;
         report.listed.push({ entity, legacyId: legacy, code: "gone" });
-        // The stub reads no `where`, so every gone row is absent.
+        // The stub reads no `where`, so every gone row is absent and `goneLeftOut` stays 0: the suite does
+        // not check the left-out case, which each implementation tests itself.
         if (store.get(m.id) && !store.get(m.id).deleted) c.goneAbsent++;
         if (writes && (options.deleteGone || fault === "ldAlwaysDeletesGone") && store.get(m.id)) store.get(m.id).deleted = true;
       }
