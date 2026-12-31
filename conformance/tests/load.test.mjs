@@ -145,6 +145,20 @@ describe("load", { skip: needs(cfg, "cap:load") }, () => {
     assert.equal(report.verdict, "failed");
   });
 
+  test("a rejected row is accepted only by a line with the code of its rejection", async () => {
+    const data = old([{}, { partner: 99, amount: "0.00" }]);
+    await load(data);
+    const report = await load(data, "check");
+    assert.equal(report.verdict, "failed");
+    const { code } = report.rejected.find((r) => r.legacyId === data.legacy(2));
+    const line = { entity: ld.entity, legacyId: data.legacy(2), reason: "typed again by hand" };
+    assert.equal((await load(data, "check", { accepted: [line] })).verdict, "failed", "a line without a code accepted a rejected row");
+    const other = await load(data, "check", { accepted: [{ ...line, code: `${code}.Other` }] });
+    assert.equal(other.verdict, "failed", "a line with another code accepted the rejected row");
+    assert.ok(listedCodes(other, data.legacy(2)).includes("unused-acceptance"), "the line that matches nothing is not listed");
+    assert.equal((await load(data, "check", { accepted: [{ ...line, code }] })).verdict, "passed");
+  });
+
   test("a run writes one load entry per entity with the count and no entry per record", async () => {
     const data = old([{}, {}]);
     const trace = newTrace();

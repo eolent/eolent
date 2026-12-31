@@ -112,7 +112,7 @@ export function createLoadStub({ fault, auditDelayMs = 50 } = {}) {
         } else if (current.version !== known.version && fault !== "ldOverwritesPerson") {
           c.kept++;
           report.listed.push({ entity, legacyId: legacy, code: "kept" });
-          if (hash !== known.hash && fault !== "ldNoConflict") report.conflicts.push({ entity, legacyId: legacy, accepted: accepted.some((a) => a.legacyId === legacy) });
+          if (hash !== known.hash && fault !== "ldNoConflict") report.conflicts.push({ entity, legacyId: legacy, accepted: accepted.some((a) => a.entity === entity && a.legacyId === legacy && !a.code) });
         } else if ((hash !== known.hash && fault !== "ldNeverUpdates") || fault === "ldRewrites" || current.version !== known.version) {
           c.updated++;
           if (writes) save(known.id, current.version + 1);
@@ -142,7 +142,9 @@ export function createLoadStub({ fault, auditDelayMs = 50 } = {}) {
       report.sums.push({ check: check.id, source: (source / 100).toFixed(2), target: (target / 100).toFixed(2), difference, accepted: ok && target !== source });
       if (!ok) report.verdict = "failed";
     }
-    if (report.conflicts.some((c) => !c.accepted) || report.rejected.some((r) => !accepted.some((a) => a.legacyId === r.legacyId))) report.verdict = "failed";
+    const acceptsRow = (a, r) => a.entity === r.entity && a.legacyId === r.legacyId && (a.code === r.code || fault === "ldAcceptsAnyCode");
+    if (report.conflicts.some((c) => !c.accepted) || report.rejected.some((r) => !accepted.some((a) => acceptsRow(a, r)))) report.verdict = "failed";
+    for (const a of accepted.filter((x) => x.code && !report.rejected.some((r) => acceptsRow(x, r)))) report.listed.push({ entity: a.entity, legacyId: a.legacyId, code: "unused-acceptance" });
     return report;
   }
 
