@@ -68,6 +68,15 @@
     "a read-only entity refuses writes with 405, and delete is off"
   ],
   "faults": {
+    "searchOnePage": [
+      "a search with more matches than limit gives a nextCursor, and following it returns every match once"
+    ],
+    "searchIgnoresSort": [
+      "a search composes with a sort"
+    ],
+    "searchIgnoresFilter": [
+      "a search composes with a filter"
+    ],
     "longTextInList": [
       "a read returns the whole value and no item of the list has the property"
     ],
@@ -146,12 +155,14 @@
       "the access endpoint lists the caller's own permissions, sorted, and is not cacheable"
     ],
     "ignoreCursor": [
+      "a search with more matches than limit gives a nextCursor, and following it returns every match once",
       "following nextCursor returns every item once"
     ],
     "noLimitValidation": [
       "a limit outside 1 to 200 is a validation error for the parameter"
     ],
     "noTotalCount": [
+      "a search with more matches than limit gives a nextCursor, and following it returns every match once",
       "totalCount is present only when includeTotal is true"
     ],
     "noEtag": [
