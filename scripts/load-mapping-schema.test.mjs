@@ -33,3 +33,13 @@ test("the load vectors are what the rules give", () => {
     assert.equal(loadedId(v.loadKey, v.tenantId, c.entity, id), c.id, c.about);
   }
 });
+
+test("accepted.json: each kind of line is valid, a mixed or unexplained one is not", () => {
+  const accepts = new Ajv2020({ allErrors: true, strict: true }).compile(read("spec", "load-accepted.schema.json"));
+  const row = { entity: "Sales.Invoice", legacyId: "oldshop:bills:2", reason: "typed again by hand" };
+  const sum = { check: "amounts", group: "2026-01", difference: "-0.01", reason: "rounding of the old system" };
+  assert.ok(accepts([sum, row, { ...row, code: "Eolent.Validation.Required" }]), JSON.stringify(accepts.errors));
+  for (const wrong of [{ ...row, reason: " " }, { ...row, code: "" }, { ...row, difference: "1" }, { ...sum, code: "x" }, { ...sum, difference: -0.01 }, { entity: row.entity, reason: row.reason }]) {
+    assert.ok(!accepts([wrong]), `accepted: ${JSON.stringify(wrong)}`);
+  }
+});

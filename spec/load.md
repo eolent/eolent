@@ -18,13 +18,15 @@ The **old** system is the source of a load. The **new** application is its targe
 
 | Command | What it does | Writes to the new database |
 |---|---|---|
-| `plan` | checks the mapping against the schema and the application's model, reads and transforms, lists what would be rejected, marked and left out | no |
+| `plan` | checks the mapping against the schema and the application's model, reads and transforms, lists what would be rejected, marked and left out, and the rows that a unique rule would refuse | no |
 | `duplicates` | proposes merge groups (section 10) | no |
 | `run` | loads | yes |
 | `check` | compares the old and the new data and writes the report (section 12) | no |
 | `close` | sets the number series and closes the load (section 9) | yes |
 
 `plan` MUST say which entities of the mapping do not declare `import` in their manifest, because creating their records may call an outside service ([import contract](import.md) section 1).
+
+`plan` MUST name the rows that a unique rule it can read would refuse: two old rows with one value, and a value that a record of the application holds already. It looks at the records of the tenant of the run only, deleted ones included where the rule covers them. It names the entity, the fields, the code of the rule and the legacy identifiers, never the value, and it counts among the rejected rows those that are rejected because the row they refer to is. The rules it can read are those that the application's model declares and those that a module declares for a load; it MUST say that other rules show only in a run. No option loads such rows: the ways out are a merge rule (section 10) or a mapping that makes the values differ.
 
 A load has no dry run of the whole: later rows need earlier ones. A rehearsal is a `run` into a database that is thrown away.
 
@@ -134,7 +136,7 @@ A row is **rejected** when it cannot be stored truthfully or safely. It is alway
 
 - a value has the wrong type, is too long or too precise, or a required value is empty and has no `default`;
 - it breaks a unique rule, also against a deleted record ([soft delete contract](soft-delete.md) section 6);
-- a reference has an old value and no record to point to, or points to a deleted record;
+- a reference has an old value and no record to point to, or points to a deleted record. Where the old row it names has a tombstone (section 9.3), the record was erased here: the code is `Eolent.Load.ReferenceErased`, with the name of the field, so that it is told apart from a reference that the mapping gets wrong;
 - a text is not valid UTF-8 or holds the zero character;
 - it breaks a rule that the database enforces;
 - it breaks a rule that the module has not named as one that may be marked.
@@ -252,6 +254,7 @@ The version in the map includes the writes of the second pass and of the handler
 - `--overwrite <Module.Entity>` updates records that were changed in the application too.
 - `--delete-gone` uses the entity's ordinary delete. A record that has none, or that may not be deleted, is kept and listed.
 - `--overwrite` and `--delete-gone` MUST ask for a confirmation that names how many records they change. Without a terminal they MUST need a further explicit option, which an agent MUST NOT pass without the person's consent.
+- A gone record is one of two cases, and the confirmation of `--delete-gone` and the report MUST count them apart, because a change of `where` is easy to make by mistake: **absent**, where the old row is no longer there, and **left out**, where the old row is still there but the entry does not read or keep it. The confirmation names both numbers for the records it would delete; `deletedLeftOut` is the left-out part of `deleted`, and the rest of `deleted` is absent. The report gives both per entry, as `goneAbsent` and `goneLeftOut`, over every gone record that is in the application when the run finds it, counted before `--delete-gone` removes any, so they include the records the run then deletes. A record deleted earlier is not counted. The listed code is `gone` for both.
 - A record that no load made is never changed by a load.
 
 ### 9.3 Erasure
@@ -272,7 +275,7 @@ A loaded record keeps its old number. `series` in the mapping names the entities
 - A `run` MUST raise each series in the same way before it writes the first record, so that nobody types a number that a row still to come holds. An application whose series cannot be raised refuses the run before anything is written.
 - `close` MUST raise each series so that its next number is above the highest old number of that shape, per year where the shape has a year. A series is never lowered.
 - A number that does not have the shape is listed and does not count.
-- `close` MUST be refused unless the last `check` passed and no `run` came after it. It MUST ask for confirmation.
+- `close` MUST be refused unless the last `check` passed and neither a `run` nor an erasure of a loaded record (section 12.2) came after it. It MUST ask for confirmation.
 - A `run` on a closed load MUST be refused without `--reopen`.
 
 ## 10. Duplicates and merges
@@ -347,7 +350,17 @@ There is **no tolerance**. A check **passes** only when each of these is zero or
 - every rejected row;
 - every conflict.
 
-`load/accepted.json` is an array. A line has `reason` and either `check`, `group` (when the check has `by`) and `difference` (the exact decimal, new minus old), or `entity` and `legacyId`. A line that no longer matches does not accept anything and is listed.
+`load/accepted.json` is an array ([schema](load-accepted.schema.json)). Each line has a `reason` and says what it accepts, all as text:
+
+| What is accepted | Properties of the line besides `reason` |
+|---|---|
+| a difference of a check | `check`, `group` (when the check has `by`) and `difference` (the exact decimal, new minus old; compared as a number, so `0.5`, `0.50` and `+.5` are the same) |
+| a rejected row | `entity`, `legacyId` and `code`, the code of the rejection as the report gives it |
+| a conflict | `entity` and `legacyId`, without `code` |
+
+A line accepts only what it names: a row that is rejected with another code than the line has is not accepted, and a line without `code` accepts no rejected row. A line that matches nothing in the check does not accept anything and is listed in `listed` with the code `unused-acceptance`, every such line of any kind; a line of a check has the check's `id` there as `entity` and its group, or empty text, as `legacyId`.
+
+An erasure (section 9.3) changes what a check sees. The erased record is no longer on the new side, while the old side still counts its old row, so a check of its entity can show a difference, which is accepted like any other. The erasure MUST remove what the load keeps about the record for the report, and MUST take a passed check away, so that `close` needs a new one. A row that never became a record, such as a rejected one, is not reached by an erasure: what the load keeps about it for the report, its legacy identifier included, stays until the next run of the same source, also after `close`, because `check` reads it.
 
 ### 12.3 The report
 
@@ -358,7 +371,7 @@ There is **no tolerance**. A check **passes** only when each of these is zero or
 | `reportVersion` | `"1"` |
 | `verdict` | `passed` or `failed` |
 | `tenantId`, `applicationVersion`, `mappingFingerprint`, `source` | what was loaded: `mappingFingerprint` is the SHA-256 of the mapping file; `source` has the `name` and the time of the snapshot, `readAt` |
-| `counts` | per entry: `entity`, `table`, `read`, `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted`, `erased` |
+| `counts` | per entry: `entity`, `table`, `read`, `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted`, `erased`, `goneAbsent`, `goneLeftOut` |
 | `sums` | `check`, `group`, `source`, `target`, `difference` (decimals as text), `accepted` |
 | `rejected` | `entity`, `legacyId`, `field`, `code` |
 | `marked` | `entity`, `legacyId`, `id`, `field`, `code` |
@@ -368,13 +381,14 @@ There is **no tolerance**. A check **passes** only when each of these is zero or
 | `changedValues` | `entity`, `field`, `rule`, `count`, and for rounding `difference` |
 | `samples` | for 20 records of each entity: `entity`, `legacyId`, `id`, `old`, `new` |
 
-- In `counts`, `read` MUST equal the sum of `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted` and `erased`.
-- A `code` of a rejection or a mark is an item code of the [error format](error-format.md) or a code of the module, or one of `defaulted`, `no-owner` and `unresolved`. A code in `listed` is one of `kept`, `gone`, `deleted`, `erased`, `not-updatable`, `merge-difference`, `merge-refused`, `missing-file`, `refused-file`, `unmatched-user`, `inexact-time`, `outside-series`, `expired-history` and `unused-acceptance`.
+- In `counts`, `read` MUST equal the sum of `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted` and `erased`. `goneAbsent` and `goneLeftOut` (section 9.2) are not part of that sum: they count records, not rows read.
+- A `code` of a rejection or a mark is an item code of the [error format](error-format.md) or a code of the module, or one of `Eolent.Load.ReferenceErased`, `defaulted`, `no-owner` and `unresolved`. A code in `listed` is one of `kept`, `gone`, `deleted`, `erased`, `not-updatable`, `merge-difference`, `merge-refused`, `missing-file`, `refused-file`, `unmatched-user`, `inexact-time`, `outside-series`, `expired-history` and `unused-acceptance`.
 - The samples are the records with the smallest ids, so two checks show the same ones.
 
 ## 13. Secrets and personal data
 
-- A log of a load MUST NOT hold a value of a record, a legacy identifier, a connection string or the load key. It MAY hold entity names, new ids, codes and counts.
+- A log of a load MUST NOT hold a value of a record, a legacy identifier, a connection string or the load key. It MAY hold entity names, new ids, codes and counts. The list that a command such as `plan` shows the person who runs it, and the report, are not logs: they name rows by legacy identifier and MUST NOT be written to a log.
+- What a command says when an error stops it MUST NOT hold a value of the old data. It SHOULD name the type and the code of the error and what to do; where in the program it was thrown is shown only when asked for.
 - An error message from a database can repeat values, so it MUST NOT be logged or reported as it is.
 - The report, `merge.csv` and `users.csv` hold personal data. They are written to files that only the person running the load can read, are not stored by the application, and the application's project MUST keep them out of version control.
 - The report MUST say that it holds personal data.
@@ -418,5 +432,6 @@ The suite cannot see these. Each backend MUST have a test of each, on every data
 | LT12 | No log line of a run holds a value, a legacy identifier, the connection string or the load key |
 | LT13 | `close` raises a series above the highest old number and is refused after a failed `check` |
 | LT14 | Each rule of section 12.1 changes the value as stated and is counted |
+| LT15 | An erasure of a loaded record after a passed `check` makes `close` refused |
 
 Before a release, each backend also measures a run of one million records on one named database and writes the rate and the memory it used in its documentation. It is a measurement, not a test with a limit.

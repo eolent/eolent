@@ -159,6 +159,8 @@ Both are `tenantScoped` and return only entries whose `tenantId` is the current 
 
 The list operation supports `limit`, `cursor`, `sort` and `includeTotal` as in the API conventions. It declares `x-eolent-filterable` with `occurredAt` (range filters `gte`, `gt`, `lte`, `lt`), `actor.id`, `actor.type`, `onBehalfOf.id`, `kind`, `outcome`, `operation`, `resource.type`, `resource.id` and `traceId`, and `x-eolent-sortable` with `occurredAt`; it is not searchable. Dotted names address nested properties of the entry, so filters take the form `filter[actor.id]=...`. This is a deliberate extension of the property naming in the API conventions. Results are sorted by `occurredAt` descending unless the client sorts otherwise. The collection has no create, update or delete operation.
 
+The entries of **one record** are also read through that record, without any permission of the log, by the [history contract](history.md).
+
 ## 7. Integrity and retention
 
 - Entries are append-only. No API operation, and no application code path outside retention and the redaction of section 7.1, can change or delete an entry, and the log accepts entries only from the audit events of section 1.1
