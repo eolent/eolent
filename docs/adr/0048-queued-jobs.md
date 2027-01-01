@@ -1,6 +1,6 @@
 # ADR 0048: Queued jobs
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 
 ## Context
