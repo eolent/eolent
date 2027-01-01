@@ -16,7 +16,7 @@ An entity declares `bulk: true` in its manifest ([module schema](module.schema.j
 | `POST /api/v1/<things>/actions/change-many` | an update | the update's and `Module.Plural.ChangeMany` |
 | `POST /api/v1/<things>/actions/restore-many` | a delete and [soft delete](soft-delete.md) | `Module.Plural.Restore` and `Module.Plural.DeleteMany` |
 
-The `operationId` is `<module><Plural>DeleteMany`, `ChangeMany` or `RestoreMany`, and `x-eolent-permission` is `DeleteMany`, `ChangeMany` and `DeleteMany`. The manifest MUST declare `Module.Plural.DeleteMany` when the entity has a delete and `Module.Plural.ChangeMany` when it has an update, scope `tenant`, and an implementation MUST refuse a manifest that lacks one. So nobody gets them by upgrading, except the roles that hold every permission. An implementation that does not support this contract MUST refuse to load a manifest that sets `bulk`.
+The `operationId` is `<module><Plural>DeleteMany`, `ChangeMany` or `RestoreMany`, and `x-eolent-permission` is `DeleteMany`, `ChangeMany` and `DeleteMany`: that is the permission of the operation for many, and the permission of the operation for one record (the delete's, the update's, `Restore`) is checked as well. The manifest MUST declare `Module.Plural.DeleteMany` when the entity has a delete and `Module.Plural.ChangeMany` when it has an update, scope `tenant`, and an implementation MUST refuse a manifest that lacks one. So nobody gets them by upgrading, except the roles that hold every permission. An implementation that does not support this contract MUST refuse to load a manifest that sets `bulk`.
 
 ## 2. The request
 
@@ -70,7 +70,7 @@ The answer is `200` in both cases, so a client MUST read `errors` and not take t
 
 An item of `errors` has the shape of a row error of an [import](import.md) section 2, and the record: `row` (the position in `items`, counted from 1), `id`, `code`, an optional `field` (the property of `set`) and an optional localized `detail`. A record with several wrong values has several items.
 
-`code` is what the operation for one record would report:
+`code` is what the operation for one record would report, with one exception: a record that the caller sees but may not write is `Eolent.NotFound`, where the operation for one record answers `403`.
 
 | The record | Code |
 |---|---|
@@ -80,7 +80,7 @@ An item of `errors` has the shape of a row error of an [import](import.md) secti
 | A rule of the module refuses it | the module's code |
 | A taken unique value or a refusal of an existing database | `Eolent.Duplicate`, `Eolent.RefusedByDatabase` ([error format](error-format.md) sections 4a, 4b) |
 
-The third case of the first row differs from the operation for one record, which answers `403` to a holder of `readAll` without `writeAll` ([record access](record-access.md) section 4).
+The exception is a holder of `readAll` without `writeAll` ([record access](record-access.md) section 4).
 
 ## 4. Undo of a delete
 
