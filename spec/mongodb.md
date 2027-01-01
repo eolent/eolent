@@ -34,9 +34,9 @@ A module reaches a collection only through a **tenant collection**. It is the on
 
 **Rules.**
 
-- **Read and count**: the condition on `tenantId` is added to the caller's filter, so that the caller's filter cannot widen it.
+- **Read and count**: the condition on `tenantId` and the caller's filter are combined with `$and`, so that the caller's filter cannot widen it.
 - **Insert**: `tenantId` is set to the current tenant in the binary form above. A document that already carries a `tenantId` is refused when it is any other value or BSON type, the current tenant's UUID in another form included.
-- **Replace**: only a document of the current tenant is replaced, and the replacement keeps its `tenantId`. A replacement that carries such a `tenantId` is refused.
+- **Replace**: only a document of the current tenant is replaced. The replacement keeps the stored `tenantId`: a `tenantId` that it carries is accepted only when it is the current tenant's UUID in the binary form above, and any other value or BSON type is refused, as for an insert.
 - **Update and delete**: the condition is added as for a read. An update that writes, removes or renames `tenantId`, or renames another field to it, is refused. An update written as an aggregation pipeline is refused.
 - **Upsert** is not offered.
 - **Filters** that run code on the server (`$where`, `$function`, `$accumulator`) are refused, in any place of a filter, an update or a pipeline.
@@ -67,7 +67,7 @@ Against a real MongoDB server, with two tenants A and B and documents of A:
 
 1. B reads, counts and aggregates nothing of A's, also with a filter that names A's `tenantId` or a document id of A, and with `$or` around it.
 2. B updates, replaces and deletes nothing of A's; A's documents are unchanged.
-3. An insert, replace or update that would set or change `tenantId` is refused, and so is an insert that carries an `_id`.
+3. An insert or replace that carries a `tenantId` other than the current tenant's UUID in the binary form is refused, so is an update that writes, removes or renames `tenantId`, and so is an insert that carries an `_id`.
 4. Every refused stage and operator of section 2 is refused, also inside `$facet`.
 5. Without a tenant every operation fails.
 6. A unique index accepts the same value in two tenants and refuses it twice in one.
