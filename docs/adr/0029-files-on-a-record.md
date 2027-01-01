@@ -4,7 +4,7 @@ rules:
   - id: ADR-0029-R1
     severity: error
     appliesTo: ['src/**/*.cs', 'src/**/*.kt', 'modules/**/*.kt']
-    text: This rule is only about code that serves content stored by the files module. An HTTP operation that returns the content of a stored file must first read the record the file belongs to, with that record's permission and tenant rules, and must never find a file by the file's id alone.
+    text: This rule is only about code that serves content stored by the files module. An HTTP operation that returns the content of a stored file must first read the record the file belongs to, with that record's permission and tenant rules, and must never find a file by the file's id alone. The operation that serves the public copy of a published picture by its random token (ADR 0053) is the one exception to reading the record with a permission.
   - id: ADR-0029-R2
     severity: error
     appliesTo: ['src/**/*.cs', 'src/**/*.kt', 'modules/**/*.kt']
@@ -12,13 +12,14 @@ rules:
   - id: ADR-0029-R3
     severity: error
     appliesTo: ['src/**/*.cs', 'src/**/*.kt', 'modules/**/*.kt']
-    text: This rule is only about code that serves content stored by the files module. A response with the content of an uploaded file must carry Content-Disposition attachment and X-Content-Type-Options nosniff, so that no uploaded file is rendered as a page of the application.
+    text: This rule is only about code that serves content stored by the files module. A response with the content of an uploaded file must carry Content-Disposition attachment and X-Content-Type-Options nosniff, so that no uploaded file is rendered as a page of the application. The copy of a picture that was encoded again for publishing (ADR 0053) is not an uploaded file.
 ---
 
 # ADR 0029: Files on a record
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
+- **Amended:** 2026-12-30 by [ADR 0053](0053-public-images.md): a published picture is read without a signed-in person, as a re-encoded copy.
 
 ## Context
 

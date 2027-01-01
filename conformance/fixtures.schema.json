@@ -212,7 +212,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "lines", "softDelete", "load", "importedRecords", "moduleForbidden", "history", "contentLanguages", "workQueue", "kafkaOut", "kafkaIn"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "lines", "softDelete", "load", "importedRecords", "moduleForbidden", "history", "contentLanguages", "workQueue", "kafkaOut", "kafkaIn", "publicImages"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -1217,6 +1217,25 @@
             "commandEnv": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
             "statement": { "type": "string" },
             "property": { "description": "The string property that the statement changes.", "type": "string" }
+          }
+        }
+      }
+    },
+    "publicImages": {
+      "description": "Required when the deployment claims the capability publicImages (spec/files.md section 8): a collection whose records have files and whose entity declares publicImages. tenantA holds every permission of the entity, PublishImages among them, and the audit log; tenantB the same in tenant B. The tests create records of their own.",
+      "type": "object",
+      "required": ["collectionPath", "createBody", "maxSide", "principals"],
+      "additionalProperties": false,
+      "properties": {
+        "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+        "createBody": { "type": "object" },
+        "maxSide": { "description": "The deployment's Files.Public.MaxSide. Set it low for the run, at most 256.", "type": "integer", "minimum": 16, "maximum": 256 },
+        "principals": {
+          "type": "object",
+          "required": ["noPublish"],
+          "additionalProperties": false,
+          "properties": {
+            "noPublish": { "description": "A user of tenant A who may read and update the records and does not hold PublishImages.", "type": "object", "required": ["tokenEnv"], "additionalProperties": false, "properties": { "tokenEnv": { "type": "string", "minLength": 1 } } }
           }
         }
       }

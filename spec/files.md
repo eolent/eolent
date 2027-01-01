@@ -2,7 +2,7 @@
 
 > **Status:** draft `0.1`. Everything here can change until the first release.
 
-This contract defines how files are attached to a record, who may open them, how content is stored and served, and what the platform module `files` does. It builds on the [API conventions](api-conventions.md), the [permission contract](permissions.md), the [tenancy contract](tenancy.md), the [error format profile](error-format.md), the [event envelope](events.md) and the [audit log contract](audit.md). The decision behind it is [ADR 0029](../docs/adr/0029-files-on-a-record.md).
+This contract defines how files are attached to a record, who may open them, how content is stored and served, and what the platform module `files` does. It builds on the [API conventions](api-conventions.md), the [permission contract](permissions.md), the [tenancy contract](tenancy.md), the [error format profile](error-format.md), the [event envelope](events.md) and the [audit log contract](audit.md). The decision behind it is [ADR 0029](../docs/adr/0029-files-on-a-record.md), and for public pictures (section 8) [ADR 0053](../docs/adr/0053-public-images.md).
 
 The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
@@ -19,7 +19,7 @@ The **owning module** is the module of the record, and it declares the operation
 
 - **F1.** Every operation MUST first find the record by the rules of the record's own _Get_: tenant, and any rule about which records the caller sees. A record the caller cannot see is `404 Eolent.NotFound`, the same answer as for a record that does not exist.
 - **F2.** A file MUST be found by the record **and** its id. A file that belongs to another record, another entity or another tenant is `404 Eolent.NotFound`.
-- **F3.** No operation of any module returns a file, or anything about it, by the file's id alone.
+- **F3.** No operation of any module returns a file, or anything about it, by the file's id alone. The public copy of a picture (section 8) is found by its own random token, which is not an id of anything.
 - **F4.** The owning module MAY refuse to add or remove a file in a state of the record in which it refuses an update, with its own error code.
 - The list is an ordinary list ([API conventions](api-conventions.md), section 5), sorted by `-createdAt` by default. `createdAt`, `name` and `size` are sortable.
 - Adding or removing a file does not change the `version` of the record, and neither operation takes `If-Match`.
@@ -35,6 +35,7 @@ A file is represented as:
 | `createdAt`, `updatedAt` | string (`date-time`) | yes | Equal, because a file does not change |
 | `createdBy` | string (UUID) | no | The user who added it. Absent when no user did |
 | `createdByName` | string | no | The display name of that user when the file was added |
+| `publicUrl` | string (URI reference) | no | The public address, while the file is published as a picture (section 8) |
 
 ## 2. Adding a file
 
@@ -51,7 +52,7 @@ A file added by a [load](load.md) of old data follows these rules for name, type
 
 ## 3. Serving content
 
-The answer of the download:
+The answer of the download (the public copy of section 8 is served differently):
 
 - MUST carry `Content-Disposition: attachment` with the name ([RFC 6266](https://www.rfc-editor.org/rfc/rfc6266), `filename*` for a name with characters outside ASCII), `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cache-Control: private, no-store`.
 - MUST carry the `contentType` of the file and its `Content-Length`.
@@ -102,11 +103,63 @@ A module whose record has files depends on `files`.
 ## 7. Audit
 
 - Adding and removing a file are the `create` and `delete` entries of `Files.StoredFile`, with `name`, `contentType`, `size`, `ownerType` and `ownerId` in the change set.
-- **Every opening of content writes one entry**, through the download operation or the service of section 5, with `kind` `read`, `outcome` `succeeded` and the file as its `resource`. It MUST be durably recorded before the first byte of content is released; otherwise the request fails with `503 Eolent.Unavailable`. It does not depend on `auditReads`, and an implementation without support for `auditReads` still writes it. The list of files is not recorded.
+- **Every opening of content writes one entry**, through the download operation or the service of section 5 (a read of a public copy, section 8, writes none), with `kind` `read`, `outcome` `succeeded` and the file as its `resource`. It MUST be durably recorded before the first byte of content is released; otherwise the request fails with `503 Eolent.Unavailable`. It does not depend on `auditReads`, and an implementation without support for `auditReads` still writes it. The list of files is not recorded.
 - A refused download writes the `denied` entry of the [audit log contract](audit.md), section 1, like any other read.
 - An entry never holds content, a checksum or a storage key.
 
-## 8. Conformance
+## 8. Public pictures
+
+A picture among the files of a record can be opened by anybody at a public address ([ADR 0053](../docs/adr/0053-public-images.md)).
+
+### 8.1 Declaring
+
+An entity whose records have files MAY declare `publicImages: true` in the manifest. The default is `false`. The module then declares the permission `<Module>.<Plural>.PublishImages`; an implementation refuses a manifest without it, or with `publicImages` on an entity whose records have no files.
+
+### 8.2 Publishing and taking back
+
+The owning module declares, for a resource `products` in module `catalog`:
+
+| Operation | Method and path | `operationId` | Success | Permission |
+|---|---|---|---|---|
+| Publish a picture | `PUT /api/v1/products/{productId}/files/{fileId}/public-image` | `catalogProductFilesPublish` | `200` with the file | `Catalog.Products.PublishImages` and that of the record's _Update_ |
+| Take it back | `DELETE /api/v1/products/{productId}/files/{fileId}/public-image` | `catalogProductFilesUnpublish` | `204` | the same |
+
+- **P1.** The record and the file are found as in F1 and F2.
+- **P2.** Publishing a file that is published answers `200` with the same `publicUrl`. Taking back a file that is not published is `204`. Neither takes `If-Match`, and neither changes the `version` of the record.
+- **P3.** Only a file whose content is a JPEG or a PNG picture can be published: anything else is `400 Eolent.Validation` with the item code `Files.Public.NotAnImage`. A picture of more than 50 million pixels is refused before it is decoded, with `Files.Public.ImageTooLarge`. The items have no pointer.
+
+### 8.3 The published copy
+
+- **P4.** Publishing decodes the picture and encodes a new copy of the same type. The copy is turned as the orientation of the original says, is in the sRGB colour space, and carries **no metadata** of the original: no EXIF (with the place and the camera), XMP, IPTC, comment, text chunk or embedded thumbnail.
+- **P5.** When the longer side is larger than the setting `Files.Public.MaxSide` (`integer`, `global`, default `1600`), the copy is scaled down to it, keeping the proportions. A smaller picture is not scaled up.
+- **P6.** The copy is stored like any content (section 4): under the tenant id and a random id, never under the token or a name. It is made once, at publishing. There are no other sizes.
+
+### 8.4 The address
+
+- **P7.** `publicUrl` is `/api/v1/public-images/{token}`. The token is at least 128 bits from a cryptographic random generator, encoded without padding in the URL-safe alphabet of base64, or in hexadecimal. It is not derived from an identifier, a name or the content, and is never given again after its publication ended.
+- **P8.** When the deployment sets `Eolent:Files:Public:BaseUrl` (an `https` address without a path), `publicUrl` is that address followed by the path, and on that host name the application answers this operation and nothing else (`404` for every other path). Without it, `publicUrl` is the path alone, on the application's own address.
+
+### 8.5 Serving
+
+The files module declares one operation that needs no token: `GET /api/v1/public-images/{token}`, `operationId` `filesPublicImageGet`, tenancy `none`, no permission.
+
+- **P9.** It answers `200` with the copy, `Content-Type` (`image/jpeg` or `image/png`), `Content-Length`, `Content-Disposition: inline`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, `Cross-Origin-Resource-Policy: cross-origin`, `Cache-Control: public, max-age=<n>` and an `ETag`, where `<n>` is the setting `Files.Public.CacheSeconds` (`integer`, `global`, default `3600`). It sets no cookie. An `Authorization` header changes nothing.
+- **P10.** A token with no publication, one whose record is soft-deleted, one of a suspended tenant, and one of an entity that no longer declares `publicImages` are all the same `404 Eolent.NotFound`, which is not cached.
+- **P11.** The application limits requests per client address, with a limit that the deployment can set (default 600 a minute), and answers `429 Eolent.RateLimited` with `Retry-After` beyond it. Behind a proxy the address is the one the trusted proxy reports.
+- **P12.** A read writes no audit entry and no event.
+
+### 8.6 The end of a publication
+
+- **P13.** Taking back, removing the file, and deleting the record remove the publication **in the same unit of work**; the address answers `404` from then on. The copy's content is removed as section 4 says for any content.
+- **P14.** A soft delete of the record keeps the publication; a restore makes the address answer again.
+- A cache can answer for up to `Files.Public.CacheSeconds` after that; a deployment with a content delivery network purges it itself. What was already downloaded cannot be recalled. A database restored to an earlier moment brings back what was published then, which the restore documentation MUST say.
+
+### 8.7 Audit and events
+
+- Publishing and taking back are each an `update` entry of `Files.StoredFile` with the change `/public` (`false` to `true`, or back), also when the publication ends because the file is removed. The entry holds neither the token nor the address.
+- The events `files.image.published` (`fileId`, `ownerType`, `ownerId`, `publicUrl`) and `files.image.unpublished` (`fileId`, `ownerType`, `ownerId`) are published in the same unit of work.
+
+## 9. Conformance
 
 The category **files** runs when the deployment claims `files` ([conformance README](conformance/README.md)); the fixtures name a resource whose records have files. The suite checks that:
 
@@ -124,3 +177,5 @@ The category **files** runs when the deployment claims `files` ([conformance REA
 - deleting a record removes its files' rows in the same unit of work, which is seen as a `delete` audit entry for each file (a deployment whose records cannot be deleted skips this).
 
 That content outlives its row by 7 days, that nothing younger is cleaned up, that a failed upload leaves no row, that the application does not start without a place, and that a backup restores the files, are tested in each implementation's own tests.
+
+The category **public images** runs when the deployment claims `publicImages`; the fixtures name a resource with `publicImages`, the deployment's `Files.Public.MaxSide` (set low for the run) and a principal that may update its records and may not publish. The suite checks that a published picture opens without a token with the headers of 8.5, that its address holds no identifier of the record or the file, that publishing needs its permission and another tenant gets `404`, that the file itself stays private, that what is not a picture is refused, that the copy has no metadata and is scaled down, that taking back, removing the file and deleting the record end the address, that a new publication has a new address, that the file list says the address, and that publishing and taking back are audited. The restore of a soft-deleted record, the limit of 8.5, a suspended tenant, the orientation and the separate host name are tested in each implementation's own tests.

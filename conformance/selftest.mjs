@@ -24,6 +24,7 @@ import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
 import { createMailCatcher } from "./mail-catcher/server.mjs";
 import { INCOMING_SECRET, INBOUND_BASIC_SECRET } from "./stub/webhooks.mjs";
 import { createHistoryStub } from "./stub/history.mjs";
+import { createPublicImagesStub } from "./stub/public-images.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const expectations = JSON.parse(readFileSync(join(here, "selftest-expectations.json"), "utf8"));
@@ -498,7 +499,7 @@ for (const [fault, expected] of Object.entries(expectations.linesFaults)) {
   else console.log(`ok: lines fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
-// 10. The category "module forbidden" has a stub of its own (stub/module-forbidden.mjs) and fixtures of its own. The
+// 11. The category "module forbidden" has a stub of its own (stub/module-forbidden.mjs) and fixtures of its own. The
 // correct stub passes it, and each faulty stub fails on exactly the expected tests.
 function runModuleForbidden(port) {
   return new Promise((resolve) => {
@@ -542,7 +543,7 @@ for (const [fault, expected] of Object.entries(expectations.moduleForbiddenFault
   else console.log(`ok: module forbidden fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
-// 11. The category "history" has a stub of its own (stub/history.mjs) and fixtures of its own.
+// 12. The category "history" has a stub of its own (stub/history.mjs) and fixtures of its own.
 function runHistory(port, fixtures = join(here, "fixtures", "example-history.json")) {
   return new Promise((resolve) => {
     const env = {
@@ -609,7 +610,7 @@ for (const [fault, expected] of Object.entries(expectations.historyFaults)) {
   else console.log(`ok: history fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
-// 12. The category "content languages" has a stub of its own (stub/content-languages.mjs) and fixtures of its own, as above.
+// 13. The category "content languages" has a stub of its own (stub/content-languages.mjs) and fixtures of its own, as above.
 function runContentLanguages(port) {
   return new Promise((resolve) => {
     const env = {
@@ -653,6 +654,53 @@ for (const [fault, expected] of Object.entries(expectations.contentLanguagesFaul
   if (r.code === 0) failures.push(`content languages fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`content languages fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: content languages fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 14. The category "public images" has a stub of its own (stub/public-images.mjs) and fixtures of its own, as above.
+function runPublicImages(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-public-images.json"),
+      EOLENT_TOKEN_TENANT_A: "token-pi-admin",
+      EOLENT_TOKEN_TENANT_B: "token-pi-b",
+      EOLENT_TOKEN_PI_NOPUBLISH: "token-pi-nopublish",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "public-images.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withPublicImages(fault, fn) {
+  const server = createPublicImagesStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+}
+const goodPublicImages = await withPublicImages(undefined, runPublicImages);
+const countsPublicImages = counts(goodPublicImages.out);
+if (goodPublicImages.code !== 0 || countsPublicImages.fail !== 0 || countsPublicImages.skipped !== 0) {
+  failures.push(`the correct public images stub should pass, got ${JSON.stringify(countsPublicImages)}:\n${goodPublicImages.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct public images stub passes: ${countsPublicImages.pass} tests`);
+}
+const namesPublicImages = new Set([...goodPublicImages.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.publicImagesFaults)) {
+  for (const title of expected) if (!namesPublicImages.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withPublicImages(fault, runPublicImages);
+  const failed = failedTests(r.out).filter((n) => n !== "public images");
+  if (r.code === 0) failures.push(`public images fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`public images fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: public images fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {
