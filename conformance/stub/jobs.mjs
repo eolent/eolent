@@ -213,7 +213,7 @@ export function createJobs({ fault, record }) {
         if (!mayRunAgain(JOBS[r.job])) return problem(403, "Eolent.Forbidden", "Forbidden");
         if (!JOBS[r.job].queue || r.status !== "failed") return problem(409, "Jobs.Runs.NotFailed", "Entry has not failed");
         runAgain(r);
-        record({ tenantId: tenant, actor, kind: "action", outcome: "succeeded", operation: "jobsJobRunsRetry", resource: { type: "Jobs.JobSchedule", id: r.job } });
+        record({ tenantId: tenant, actor, kind: "action", outcome: "succeeded", action: "retry", operation: "jobsJobRunsRetry", resource: { type: "Jobs.JobSchedule", id: r.job } });
         const answer = out(r);
         setTimeout(drain, 0);
         return json(202, answer);
@@ -246,7 +246,7 @@ export function createJobs({ fault, record }) {
         if (!mayRunAgain(job)) return problem(403, "Eolent.Forbidden", "Forbidden");
         const failed = runs.filter((r) => r.job === route.name && r.status === "failed" && (r.tenantKey === tenantKey || fault === "queueRetryLeaks"));
         failed.forEach(runAgain);
-        record({ tenantId: tenant, actor, kind: "action", outcome: "succeeded", operation: "jobsJobsRetryFailed", resource: { type: "Jobs.JobSchedule", id: route.name } });
+        record({ tenantId: tenant, actor, kind: "action", outcome: "succeeded", action: "retry-failed", operation: "jobsJobsRetryFailed", resource: { type: "Jobs.JobSchedule", id: route.name } });
         setTimeout(drain, 0);
         return json(202, { count: failed.length });
       }
