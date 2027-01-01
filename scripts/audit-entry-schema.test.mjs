@@ -67,3 +67,8 @@ test("a parent of a line has a type and an id", () => {
   assert.equal(validate({ ...entry(), parent: { type: "Orders.Order" } }), false);
   assert.equal(validate({ ...entry(), parent: { ...parent, name: "x" } }), false);
 });
+test("confirmed warnings list codes only", () => {
+  assert.equal(validate({ ...entry(), confirmed: [{ code: "Parties.Person.NameExists" }] }), true);
+  assert.equal(validate({ ...entry(), confirmed: [] }), false);
+  assert.equal(validate({ ...entry(), confirmed: [{ code: "Parties.Person.NameExists", confirm: "key" }] }), false);
+});

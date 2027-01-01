@@ -1283,5 +1283,27 @@
     "bkRemovedHasVersion": ["records without soft delete are removed for good"],
     "bkForbiddenShown": ["a record that the caller cannot write answers as one that is not there"],
     "bkOwnOpen": ["a record that the caller cannot write answers as one that is not there"]
+  },
+  "warningFaults": {
+    "wrNoKey": ["a warning refuses the request, carries a key and writes nothing", "the request sent again with the key is done", "a key that was not asked for does not pass", "another record of the name between the two requests is asked again", "another value typed is asked again", "the key of one record does not pass for another", "several warnings come together and each needs its own key", "an error beside a warning: both are reported, and only the warning has a key", "without the permission of the warning there is no key, and a key of another does not pass", "a delete is confirmed by the header", "a stale version is refused even with the key", "the audit entry lists what was confirmed and nothing else", "the header is part of the request for Idempotency-Key", "a warning in an import is an error of its row, without a key", "a warning in a delete of many records is an error of its row, without a key"],
+    "wrHeaderIgnored": ["the request sent again with the key is done", "another record of the name between the two requests is asked again", "several warnings come together and each needs its own key", "an error beside a warning: both are reported, and only the warning has a key", "a delete is confirmed by the header", "the audit entry lists what was confirmed and nothing else", "the header is part of the request for Idempotency-Key"],
+    "wrAnyKey": ["a key that was not asked for does not pass", "another record of the name between the two requests is asked again", "another value typed is asked again", "the key of one record does not pass for another", "several warnings come together and each needs its own key"],
+    "wrOneKeyForAll": ["another record of the name between the two requests is asked again", "another value typed is asked again", "the key of one record does not pass for another", "several warnings come together and each needs its own key"],
+    "wrKeyOfCodeOnly": ["another record of the name between the two requests is asked again", "another value typed is asked again", "the key of one record does not pass for another"],
+    "wrKeyWithoutRecord": ["the key of one record does not pass for another"],
+    "wrKeyWithoutNamesakes": ["another record of the name between the two requests is asked again"],
+    "wrWritesAnyway": ["a warning refuses the request, carries a key and writes nothing", "the request sent again with the key is done", "another record of the name between the two requests is asked again", "several warnings come together and each needs its own key", "an error beside a warning: both are reported, and only the warning has a key", "a delete is confirmed by the header", "the audit entry lists what was confirmed and nothing else", "the header is part of the request for Idempotency-Key", "a warning in a delete of many records is an error of its row, without a key"],
+    "wrStopsAtFirst": ["several warnings come together and each needs its own key", "an error beside a warning: both are reported, and only the warning has a key"],
+    "wrErrorHasKey": ["an error beside a warning: both are reported, and only the warning has a key"],
+    "wrConfirmedStillListed": ["the request sent again with the key is done", "another record of the name between the two requests is asked again", "several warnings come together and each needs its own key", "an error beside a warning: both are reported, and only the warning has a key", "a delete is confirmed by the header", "the audit entry lists what was confirmed and nothing else", "the header is part of the request for Idempotency-Key"],
+    "wrPermissionIgnored": ["without the permission of the warning there is no key, and a key of another does not pass"],
+    "wrBorrowedKeyPasses": ["without the permission of the warning there is no key, and a key of another does not pass"],
+    "wrDeleteNotConfirmable": ["a delete is confirmed by the header"],
+    "wrStaleSkipped": ["a stale version is refused even with the key"],
+    "wrNoConfirmedInLog": ["the audit entry lists what was confirmed and nothing else"],
+    "wrAllCodesInLog": ["the audit entry lists what was confirmed and nothing else"],
+    "wrIdempotencyWithoutHeader": ["the header is part of the request for Idempotency-Key"],
+    "wrBulkConfirms": ["a warning in an import is an error of its row, without a key", "a warning in a delete of many records is an error of its row, without a key"],
+    "wrRowHasKey": ["a warning in an import is an error of its row, without a key", "a warning in a delete of many records is an error of its row, without a key"]
   }
 }

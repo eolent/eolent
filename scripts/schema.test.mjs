@@ -96,3 +96,11 @@ test("lines cannot declare bulk", () => {
   assert.equal(validate(manifest({ name: "Order", bulk: true })), true);
   assert.equal(validate(manifest({ name: "OrderLine", linesOf: "X.Order", bulk: true })), false);
 });
+
+test("a warning is a 400, and only a warning names a permission", () => {
+  const entry = (error) => validate({ manifestVersion: "0.2", name: "x", version: "0.1.0", errors: [{ code: "X.Order.Late", ...error }] });
+  assert.equal(entry({ status: 400, warning: true, permission: "X.Orders.Confirm" }), true);
+  assert.equal(entry({ status: 409, warning: true }), false);
+  assert.equal(entry({ status: 400, permission: "X.Orders.Confirm" }), false);
+  assert.equal(entry({ status: 400, warning: false, permission: "X.Orders.Confirm" }), false);
+});

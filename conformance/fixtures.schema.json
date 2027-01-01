@@ -212,7 +212,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "lines", "softDelete", "load", "importedRecords", "moduleForbidden", "history", "contentLanguages", "workQueue", "kafkaOut", "kafkaIn", "publicImages", "bulk"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "lines", "softDelete", "load", "importedRecords", "moduleForbidden", "history", "contentLanguages", "workQueue", "kafkaOut", "kafkaIn", "publicImages", "bulk", "warnings"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -1303,6 +1303,29 @@
           }
         }
       }
+    },
+    "warnings": {
+      "description": "Required when the deployment claims the capability warnings (spec/warnings.md): an entity of a module that warns. tenantA holds its permissions, the permission of the namesake warning included.",
+      "type": "object",
+      "required": ["collectionPath", "record", "nameProperty", "namesake", "second", "error", "onDelete", "principals"],
+      "additionalProperties": false,
+      "properties": {
+        "collectionPath": { "type": "string", "pattern": "^/api/v1/[a-z][a-z0-9-]*$" },
+        "record": { "type": "object", "description": "The properties of a right record, without nameProperty. Such a record raises no warning and no error." },
+        "nameProperty": { "type": "string", "description": "A property the module warns about when another record has its value: on create and when an update changes it. The warning names a permission, and two records of one name are allowed after confirming." },
+        "namesake": { "$ref": "#/$defs/warningRule" },
+        "second": { "description": "Another warning, without a permission, that values raise over record.", "$ref": "#/$defs/warningRule" },
+        "error": { "description": "An error of a rule, not a warning, that values raise over record.", "$ref": "#/$defs/warningRule" },
+        "onDelete": { "description": "A warning, without a permission, that the delete of a record with these values raises.", "$ref": "#/$defs/warningRule" },
+        "principals": {
+          "type": "object",
+          "required": ["noConfirm"],
+          "additionalProperties": false,
+          "properties": { "noConfirm": { "description": "May create, not confirm the namesake warning.", "$ref": "#/$defs/principal" } }
+        },
+        "import": { "type": "boolean", "description": "The entity has an import; tenantA may use it." },
+        "deleteMany": { "type": "boolean", "description": "The entity has delete-many; tenantA may use it." }
+      }
     }
   },
   "allOf": [
@@ -1360,6 +1383,16 @@
       "required": ["property", "value"],
       "additionalProperties": false,
       "properties": { "property": { "type": "string" }, "value": {} }
+    },
+    "warningRule": {
+      "type": "object",
+      "required": ["code"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "type": "string" },
+        "pointer": { "type": "string" },
+        "values": { "type": "object", "description": "Properties that, over record, raise it." }
+      }
     }
   }
 }
