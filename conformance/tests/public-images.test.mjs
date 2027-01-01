@@ -75,6 +75,8 @@ describe("public images", { skip: needs(cfg, "cap:publicImages") }, () => {
     assert.match(got.headers.get("content-security-policy") ?? "", /default-src 'none'/);
     assert.match(got.headers.get("cache-control") ?? "", /\bpublic\b/);
     assert.match(got.headers.get("cache-control") ?? "", /\bmax-age=\d+/);
+    assert.equal(got.headers.get("cross-origin-resource-policy"), "cross-origin");
+    assert.ok(got.headers.get("etag"), "no ETag");
     assert.equal(got.headers.get("set-cookie"), null);
     assert.ok(pngInfo(got.bytes), "the content is not a PNG");
   });

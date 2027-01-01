@@ -30,7 +30,7 @@ This replaces the line of the architecture overview for document stores, in this
 | Snappier | BSD-3-Clause | yes |
 | MongoDB Java driver | Apache-2.0 ([ADR 0014](0014-kotlin-spring-implementation.md)) | yes |
 
-The **server** is under the Server Side Public License (SSPL), which is not a permissive licence. Eolent does not distribute it: the package talks to a server that the deployer chooses and is responsible for, as with the other infrastructure services. On 2026-12-30 the maintainer accepted the public server image `mongo:8.0` for the tests and CI of the code repositories only: who runs them accepts the server's terms for it. Eolent never ships the image and never names it in a compose file or another file that a user of Eolent gets. A deployer checks those terms, above all when they offer MongoDB itself to others as a service.
+The **server** is under the Server Side Public License (SSPL), which is not a permissive licence. Eolent does not distribute it: the package talks to a server that the deployer chooses and is responsible for, as with the other infrastructure services. On 2026-12-30 the maintainer accepted the public server image `mongo:8.0` for the tests and CI of the code repositories only: who runs them accepts the server's terms for it. Eolent never ships the image and never names it in a compose file or another file that a user of Eolent gets. The test kit that applications use takes the connection string of their own server: it starts none and names no image. A deployer checks those terms, above all when they offer MongoDB itself to others as a service.
 
 ## Consequences
 
