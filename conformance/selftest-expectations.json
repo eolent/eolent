@@ -105,7 +105,9 @@
     ],
     "crossTenantList": [
       "another tenant cannot list the entity",
-      "an endpoint bound to tenant A never writes tenant B's data"
+      "an endpoint bound to tenant A never writes tenant B's data",
+      "a message has its effect in its tenant and in no other",
+      "a message without a tenant on a tenant's topic is for that tenant"
     ],
     "ignoreTenantHeader": [
       "a tenant header naming a nonexistent tenant is also a tenant mismatch",
@@ -141,7 +143,8 @@
       "a malformed body returns a validation error with a Malformed item"
     ],
     "acceptsEmptyBody": [
-      "a body with missing required fields returns validation items"
+      "a body with missing required fields returns validation items",
+      "a change that is refused writes nothing"
     ],
     "ignoreUnknownFilter": [
       "a declared sort property is accepted and an undeclared one is rejected",
@@ -328,6 +331,40 @@
     "externalOutagePasses": [
       "a source that cannot answer gives 503 Unavailable, never a pass",
       "a source that cannot answer still passes a check for an Everyone permission, while another check answers 503"
+    ],
+    "kafkaNothingWritten": [
+      "a change that publishes a chosen event writes it to the topic with its tenant",
+      "a change that is refused writes nothing"
+    ],
+    "kafkaWrongKey": [
+      "a change that publishes a chosen event writes it to the topic with its tenant"
+    ],
+    "kafkaNoContentType": [
+      "a change that publishes a chosen event writes it to the topic with its tenant"
+    ],
+    "kafkaRefusedWritten": [
+      "a change that is refused writes nothing"
+    ],
+    "kafkaRepeatTwice": [
+      "the same message twice has one effect"
+    ],
+    "kafkaNoTenantAccepted": [
+      "a message without a tenant on a trusted topic has no effect"
+    ],
+    "kafkaOtherTenantAccepted": [
+      "a topic of one tenant refuses a message of another tenant"
+    ],
+    "kafkaForgedAccepted": [
+      "a message cannot pose as the application"
+    ],
+    "kafkaOtherDataAccepted": [
+      "a message whose data is not an object is refused"
+    ],
+    "kafkaBase64Accepted": [
+      "a message with data_base64 is refused"
+    ],
+    "kafkaNoDataRefused": [
+      "a message without data is accepted"
     ],
     "queueRefusedAdds": [
       "a change that is refused adds no entry"

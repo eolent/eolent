@@ -212,7 +212,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "lines", "softDelete", "load", "importedRecords", "moduleForbidden", "history", "contentLanguages", "workQueue"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "lines", "softDelete", "load", "importedRecords", "moduleForbidden", "history", "contentLanguages", "workQueue", "kafkaOut", "kafkaIn"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -245,6 +245,21 @@
         "job": { "description": "A perTenant queued job. It makes one audited change for each entry it succeeds with. It fails every attempt of an entry whose key starts with fail-. It fails every attempt of an entry whose key starts with later- until the entry was run again by a person, and then succeeds. It succeeds with any other key.", "$ref": "#/$defs/jobName" },
         "addPath": { "description": "An operation of the conformance build: POST {\"keys\": [...], \"refuse\": false} makes a change and adds one entry per key in its unit of work, and answers 200. With refuse true it does the same and then refuses the change, answering 400.", "type": "string", "pattern": "^/" },
         "maxAttempts": { "description": "The attempts of the job, with a backoff short enough that they end within the wait time.", "type": "integer", "minimum": 2, "maximum": 20 }
+      }
+    },
+    "kafka": {
+      "description": "Required when the deployment claims kafkaOut or kafkaIn (spec/kafka.md). The deployment writes eventType to outTopic, reads inTopic as trusted and tenantTopic as tenant A's, each with one partition, and in a conformance build handles inboundType by creating a record of the collection named after data.marker.",
+      "type": "object",
+      "required": ["commandEnv", "outTopic", "inTopic", "tenantTopic", "eventType", "inboundType", "effectPath"],
+      "additionalProperties": false,
+      "properties": {
+        "commandEnv": { "description": "The environment variable with the command that writes and reads the topics: <command> write <topic> <key> with the value on standard input, and <command> read <topic>, which prints every record so far, one JSON object per line with key, value and headers.", "type": "string" },
+        "outTopic": { "type": "string" },
+        "inTopic": { "type": "string" },
+        "tenantTopic": { "type": "string" },
+        "eventType": { "description": "An event that creating a record of the collection publishes.", "type": "string" },
+        "inboundType": { "description": "A type no module publishes.", "type": "string" },
+        "effectPath": { "description": "A list path that returns the records named {marker}.", "type": "string", "pattern": "^/api/v1/" }
       }
     },
     "describedResponses": {

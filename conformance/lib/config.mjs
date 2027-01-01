@@ -202,6 +202,9 @@ export function loadConfig(env = process.env) {
   if (claims("secretSettings") && !fixtures.secretSettings) throw new Error('the deployment claims "secretSettings" but the fixtures have no "secretSettings" section');
   if (claims("describedResponses") && !fixtures.describedResponses) throw new Error('the deployment claims "describedResponses" but the fixtures have no "describedResponses" section');
   if (claims("jobs") && !fixtures.jobs) throw new Error('the deployment claims "jobs" but the fixtures have no "jobs" section');
+  if ((claims("kafkaOut") || claims("kafkaIn")) && !fixtures.kafka) throw new Error('the deployment claims Kafka but the fixtures have no "kafka" section');
+  const kafkaCommand = fixtures.kafka ? env[fixtures.kafka.commandEnv] : undefined;
+  if (fixtures.kafka && !kafkaCommand && (claims("kafkaOut") || claims("kafkaIn"))) throw new Error(`kafka: environment variable ${fixtures.kafka.commandEnv} is not set`);
   if (claims("workQueue") && !fixtures.workQueue) throw new Error('the deployment claims "workQueue" but the fixtures have no "workQueue" section');
   if (claims("externalGrants")) {
     if (!fixtures.externalGrants) throw new Error('the deployment claims "externalGrants" but the fixtures have no "externalGrants" section');
@@ -217,7 +220,7 @@ export function loadConfig(env = process.env) {
   if (claims("importedRecords") && !fixtures.importedRecords) throw new Error('the deployment claims "importedRecords" but the fixtures have no "importedRecords" section');
   const recordsSqlCommand = fixtures.importedRecords ? env[fixtures.importedRecords.commandEnv] : undefined;
   if (claims("importedRecords") && !recordsSqlCommand && strict) throw new Error(`importedRecords: environment variable ${fixtures.importedRecords.commandEnv} is not set`);
-  return { recordsSqlCommand, baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, jobsWaitMs, webhookReceiverUrl, mailCatcherUrl, incomingWebhookSecret, inboundMailBasicSecret, deployment, sqlCommand, groupTokenUrl, permissionServiceUrl, externalToken, loadKey };
+  return { recordsSqlCommand, baseUrl: baseUrl.replace(/\/+$/, ""), fixtures, tokens, timeoutMs, auditWaitMs, grantsWaitMs, jobsWaitMs, webhookReceiverUrl, mailCatcherUrl, incomingWebhookSecret, inboundMailBasicSecret, deployment, sqlCommand, kafkaCommand, groupTokenUrl, permissionServiceUrl, externalToken, loadKey };
 }
 
 // Why a test is skipped, or false when it can run.
