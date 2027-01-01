@@ -604,10 +604,11 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         let patch;
         try { patch = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return validation([{ code: "Eolent.Validation.Malformed", detail: "Not valid JSON." }]); }
         const before = w.name;
+        // Everything is checked before anything is written: a refused request changes nothing.
+        const bad = patch.attributes === undefined ? undefined : badJson(patch.attributes, fault);
+        if (bad) return validation([{ code: bad, pointer: "/attributes", detail: "The value is not accepted." }]);
         if (typeof patch.name === "string") w.name = patch.name;
         if (patch.attributes !== undefined) {
-          const bad = patch.attributes === null ? undefined : badJson(patch.attributes, fault);
-          if (bad) return validation([{ code: bad, pointer: "/attributes", detail: "The value is not accepted." }]);
           // The fault merges into the stored object instead of replacing it.
           w.attributes = fault === "jsonFieldMerged" && patch.attributes !== null ? { ...w.attributes, ...patch.attributes } : (patch.attributes ?? undefined);
         }
