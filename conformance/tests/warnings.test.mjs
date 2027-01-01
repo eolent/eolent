@@ -58,6 +58,7 @@ function refused(res, expected) {
   assert.deepEqual(items.map((e) => e.code).sort(), expected.map((e) => e.code).sort(), `items ${JSON.stringify(items)}`);
   return expected.map((want) => {
     const item = items.find((e) => e.code === want.code);
+    assert.ok(item, `no item ${want.code}`);
     if (want.pointer) assert.equal(item.pointer, want.pointer);
     if (want.key === false) assert.equal(item.confirm, undefined, `${want.code} cannot be confirmed`);
     else assert.match(item.confirm ?? "", /^[!-+\--~]{1,200}$/, `${want.code} has no key`);

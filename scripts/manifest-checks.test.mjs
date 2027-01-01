@@ -215,6 +215,10 @@ test("an entity with bulk has the permissions for many and its actions use them"
   assert.match(said((m) => m.permissions.pop()), /no tenant permission "BillingCore.<Plural>.ChangeMany"/);
   assert.match(said((m) => (m.operations[3].permission = "BillingCore.Invoices")), /needs the entity's DeleteMany permission/);
   assert.match(said((m) => m.operations.push(op("billingCoreInvoicesRestoreMany", "POST", "/api/v1/invoices/actions/restore-many", "BillingCore.Invoices.DeleteMany"))), /only an entity with soft delete restores/);
+  assert.match(said((m) => (m.permissions[2].name = "BillingCore.Payments.DeleteMany")), /no tenant permission "BillingCore.<Plural>.DeleteMany"/);
+  const restore = (m) => { m.entities[0].softDelete = true; m.operations.push(op("billingCoreInvoicesRestoreMany", "POST", "/api/v1/invoices/actions/restore-many", "BillingCore.Invoices.DeleteMany")); };
+  assert.match(said(restore), /no tenant permission "BillingCore.<Plural>.Restore"/);
+  assert.doesNotMatch(said((m) => { restore(m); m.permissions.push({ name: "BillingCore.Invoices.Restore" }); }), /Restore/);
   assert.match(said((m) => m.agentTools.push({ operation: "billingCoreInvoicesDeleteMany", risk: "medium", requiresApproval: true })), /must have risk "high"/);
   assert.match(said((m) => m.entities.push({ name: "InvoiceLine", linesOf: "BillingCore.Invoice", bulk: true })), /cannot declare bulk/);
 });
