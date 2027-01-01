@@ -17,7 +17,7 @@ The generated application built without warnings, and its 163 backend tests and 
 
 | First run | Second run |
 |---|---|
-| No search, sorting or filters on imported lists | **Partly fixed.** Search and sorting work, and large pickers are searched. The lists show too few columns to filter by (below) |
+| No search, sorting or filters on imported lists | **Partly fixed.** Search works, sorting works where the import offered it, and large pickers are searched. The lists lack the columns to filter by, and orders cannot be sorted by date or amount (below) |
 | An order and its lines were separate lists | **Fixed.** The order's page shows its lines and instalments, and the customer's page shows the customer's orders. The values matched the database for the order that was compared |
 | 186 questions in the report, 158 needed only for writing | **Not fewer in the report, few before the first screen.** 211 questions, still 158 for writing; the new ones ask whether a table's key is a number that people use. In a check with 11 of the tables, four answers were enough to generate: two about the other application and two about time columns |
 | Labels were the database's names | **Open.** Codes now show as words once they are named. Field, entity and menu labels are still the column and table names with spaces, without accents |
@@ -37,13 +37,13 @@ The generated application built without warnings, and its 163 backend tests and 
 
 ## What an owner still cannot do
 
-- **See the important columns of a list.** The list of orders shows the number, two yes/no fields, the freight code and the date: not the customer, the total or the state. The list of products shows no category. The report and the entity's definition name the intended columns, but the screens on `main` do not read them; they show the first four fields, and the column chooser offers only those. So there is also **no filter** by state on orders, and none on products at all, although the API has them. A pull request that adds this to the kit ([eolent-react #296](https://github.com/eolent/eolent-react/pull/296)) was not merged and was not tried.
+- **See the important columns of a list.** The list of orders shows the number, two yes/no fields, the freight code and the date: not the customer, the total or the state. The list of products shows no category. The report and the entity's definition name the intended columns, but the screens on `main` do not read them; they show the record's name (on orders, the number) and the next four fields, long texts aside, and the column chooser offers only those. So there is also **no filter** by state on orders, and none on products at all, although the API has them. A pull request that adds this to the kit ([eolent-react #296](https://github.com/eolent/eolent-react/pull/296)) was not merged and was not tried.
 - **Sort orders by date or amount.** The import offered no sorting for them; the owner has to write it in the answers.
 - **Find a customer by tax number or e-mail.** Only the name is searched. This is on purpose for numbers of a person; the owner can add fields to the search.
 - **Read the screens as business words.** Plurals are made the English way, also of words of another language. A line of an order is named by a random-looking code. The labels can be edited by hand in the web project.
 - **Read numbers as written.** An order number shows as `1,238` on the record page (the list says `1238`), and amounts lose their trailing zeros (`879`, `175.8`).
 - **Keep the menu short.** The shared parent tables of people and of sales get menu entries of their own, so the same order is listed twice on the customer's page.
-- **Rely on the old business rules, or change one record safely in both applications.** As before: totals and stock are in the old program's code, and the old application saves over a newer change without a warning. Records made in the new application have no creator in the old one.
+- **Rely on the old business rules, or change one record safely in both applications.** As before: totals and stock are in the old program's code. A form opened in the old application before a change made in the new one saves over that change without a warning (the other way round it is refused, see above). Records made in the new application have no creator in the old one.
 - **Delete** a record of the old tables. This is decided: no delete in tables that another application writes.
 
 ## What it does not show
