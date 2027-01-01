@@ -95,6 +95,7 @@ Each item is an object:
 | `pointer` | string | no | A [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) to the offending value in the request body |
 | `parameter` | string | no | The name of the offending query parameter or header |
 | `detail` | string | no | Localized explanation of this violation |
+| `confirm` | string | no | Only on a [warning](warnings.md): the key that confirms it. An item with it may be confirmed |
 
 An item has exactly one of `pointer` and `parameter` when the violation concerns a single input, and neither when it concerns the request as a whole. The following platform codes are defined for items: `Eolent.Validation.Required`, `Eolent.Validation.Invalid` (wrong type or format), `Eolent.Validation.OutOfRange`, `Eolent.Validation.TooLong`, `Eolent.Validation.TooShort`, `Eolent.Validation.UnknownValue` (including unsupported filter and sort properties), `Eolent.Validation.Duplicate` and `Eolent.Validation.Ambiguous` (the rows of an [import](import.md); `Duplicate` also for an `id` that two [lines](lines.md) of one request have) and `Eolent.Validation.Malformed` (the body is not parseable).
 

@@ -141,6 +141,13 @@ export function checkManifest(m) {
     if (o?.path.endsWith("/actions/delete-many") && (t.risk !== "high" || t.requiresApproval !== true)) out.push(`agent tool "${t.operation}" deletes data and must have risk "high" and require approval`);
   }
 
+  // Warnings (spec/warnings.md): the permission to confirm is one of the module, of a tenant.
+  for (const e of m.errors ?? []) {
+    if (e.permission && !(m.permissions ?? []).some((p) => p.name === e.permission && (p.scope ?? "tenant") === "tenant")) {
+      out.push(`warning "${e.code}" names the permission "${e.permission}", which the module does not declare with scope tenant`);
+    }
+  }
+
   for (const p of m.permissions ?? []) {
     // The Everyone role holds tenant permissions only (spec/permissions.md, section 2).
     if (p.heldByEveryone === true && (p.scope ?? "tenant") !== "tenant") out.push(`permission "${p.name}" is held by everyone but has scope "${p.scope}"; only a tenant permission can be`);

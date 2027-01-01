@@ -77,7 +77,7 @@ An item of `errors` has the shape of a row error of an [import](import.md) secti
 | Does not exist for the caller: never there, deleted (for `restore-many`: not deleted), of another tenant, hidden by [record access](record-access.md), or one that the caller sees but may not write | `Eolent.NotFound`, one answer for all, with no `detail` that tells them apart |
 | Its `version` is not the one sent. Its rules are then not applied | `Eolent.PreconditionFailed` |
 | A value of `set` that its update refuses | the item code, such as `Eolent.Validation.Required`, with `field` |
-| A rule of the module refuses it | the module's code |
+| A rule of the module refuses it, a [warning](warnings.md) included, which cannot be confirmed here | the module's code |
 | A taken unique value or a refusal of an existing database | `Eolent.Duplicate`, `Eolent.RefusedByDatabase` ([error format](error-format.md) sections 4a, 4b) |
 
 The exception is a holder of `readAll` without `writeAll` ([record access](record-access.md) section 4).
