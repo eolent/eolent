@@ -120,7 +120,7 @@ export function checkManifest(m) {
     if (needed.length === 0) out.push(`entity "${e.name}" has bulk but neither a delete nor an update`);
     // As for a history: the collection in the path of the entity's operations is its plural.
     const plurals = [...new Set(own.flatMap((o) => {
-      const path = /\/([^/{}]+)\/(?:\{[^/]+\}|actions\/(?:delete-many|change-many|restore-many))$/.exec(o.path);
+      const path = /^\/api\/v1\/([^/{}]+)(?:\/\{[^/]+\}|\/actions\/(?:delete-many|change-many|restore-many))?$/.exec(o.path);
       return path ? [path[1].replaceAll("-", "").toLowerCase()] : [];
     }))];
     const isOwn = (name, suffix) => plurals.length
