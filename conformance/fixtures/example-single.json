@@ -17,6 +17,7 @@
     "permission": "Widgets.Widgets.Create",
     "sortProperty": "name",
     "longText": { "property": "notes", "maxLength": 5000 },
+    "jsonField": { "property": "attributes", "maxLength": 5000 },
     "unique": { "property": "code" }
   },
   "userInvitation": { "path": "/api/v1/users", "body": { "email": "{unique}@alpha.example" } },
