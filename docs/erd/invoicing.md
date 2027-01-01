@@ -149,7 +149,7 @@ The print link of a confirmed invoice or credit note (I12, CN12): `id`, `tenantI
 
 The stored PDF of a confirmed invoice or credit note (IS3), table `invoicing_issued_file`: `documentId` (primary key with `tenantId`, foreign key to Invoice), `fileId` (the file in the [files module](../../spec/files.md)), `sha256` (32 bytes), `origin` (`issued`, `completedLater` or `oldSystem`), `createdAt`. A row is written once and never changed. The file belongs to the owner type `Invoicing.IssuedFile` with the document's id as owner id; no operation of the module or of the files module's mapping serves or removes it by that owner.
 
-The **snapshot** of Invoice (IS1) is JSON: `seller`, `customer`, `bank`, and `version` (2), `language`, `layout` (`"1"`), `currencyDecimals`, `accountingCurrency`, `correctedDocumentNumber`, `lines` (`lineId`, `productCode`, `productName`, `unit`, `taxRateName`) and `completedLater`. A snapshot without `version` is older than IS1.
+The **snapshot** of Invoice (IS1) is JSON: `seller`, `customer`, `bank`, and `version` (2), `language`, `layout` (`"1"`), `labels` (the words of the page in that language, by key), `currencyDecimals`, `accountingCurrency`, `correctedDocumentNumber`, `lines` (`lineId`, `productCode`, `productName`, `unit`, `taxRateName`) and `completedLater`. A snapshot without `version` is older than IS1.
 
 ## 4. What the database enforces and what it cannot
 
