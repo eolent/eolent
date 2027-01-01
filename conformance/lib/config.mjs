@@ -211,6 +211,7 @@ export function loadConfig(env = process.env) {
   if (claims("secretSettings") && !fixtures.secretSettings) throw new Error('the deployment claims "secretSettings" but the fixtures have no "secretSettings" section');
   if (claims("describedResponses") && !fixtures.describedResponses) throw new Error('the deployment claims "describedResponses" but the fixtures have no "describedResponses" section');
   if (claims("jobs") && !fixtures.jobs) throw new Error('the deployment claims "jobs" but the fixtures have no "jobs" section');
+  if (claims("workQueue") && !claims("jobs")) throw new Error('the deployment claims "workQueue", which needs "jobs", but does not claim "jobs"');
   if ((claims("kafkaOut") || claims("kafkaIn")) && !fixtures.kafka) throw new Error('the deployment claims Kafka but the fixtures have no "kafka" section');
   const kafkaCommand = fixtures.kafka ? env[fixtures.kafka.commandEnv] : undefined;
   if (fixtures.kafka && !kafkaCommand && (claims("kafkaOut") || claims("kafkaIn"))) throw new Error(`kafka: environment variable ${fixtures.kafka.commandEnv} is not set`);
