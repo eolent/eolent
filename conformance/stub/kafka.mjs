@@ -54,7 +54,13 @@ export function createKafka({ fault, tenantA, createWidget, addEntry }) {
     read: (name) => topic(name),
     write(name, key, value) {
       topic(name).push({ key, headers: {}, value });
-      setTimeout(() => consume(name, value), 5);
+      setTimeout(() => {
+        try {
+          consume(name, value);
+        } catch {
+          // A message that cannot be read (not JSON, a source with a broken percent escape) is refused; the stub goes on.
+        }
+      }, 5);
     }
   };
 }
