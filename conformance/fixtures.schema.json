@@ -70,6 +70,16 @@
             "maxLength": { "description": "The largest number of characters the API accepts.", "type": "integer", "minimum": 4001 }
           }
         },
+        "jsonField": {
+          "description": "Optional. A JSON field of the resource (spec/api-conventions.md section 4): the create operation and the merge patch accept it, the read returns it, the list leaves it out. Needs no capability; without it the cases are skipped.",
+          "type": "object",
+          "required": ["property", "maxLength"],
+          "additionalProperties": false,
+          "properties": {
+            "property": { "type": "string" },
+            "maxLength": { "description": "The largest number of characters of the value written without white space.", "type": "integer", "minimum": 1000, "maximum": 40000 }
+          }
+        },
         "unique": {
           "description": "Optional. A string property of the resource with a unique rule that the module has no answer of its own for (spec/error-format.md section 4a). The create operation accepts it. Needs no capability; without it the cases are skipped.",
           "type": "object",

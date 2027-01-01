@@ -5,11 +5,11 @@
 //   node conformance/selftest.mjs
 
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { createStub } from "./stub/server.mjs";
+import { createStub, JSON_MAX_LENGTH } from "./stub/server.mjs";
 import { createRecordAccessStub } from "./stub/record-access.mjs";
 import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
 import { createModuleForbiddenStub } from "./stub/module-forbidden.mjs";
@@ -35,7 +35,7 @@ const faults = Object.fromEntries(Object.entries(expectations.faults).map(([k, v
 const singleFaults = expectations.singleFaults;
 
 const testFiles = ["tenancy", "problem-details", "permissions", "api-conventions", "localization", "audit", "bound-tenant", "imported-entities", "imported-records", "groups", "external-grants", "single-mode", "jobs", "work-queue", "kafka", "secret-settings", "described-responses", "webhooks", "incoming-webhooks", "mail", "inbound-mail", "files", "everyone-role"].map((f) => join(here, "tests", `${f}.test.mjs`));
-const suites = /^(tenancy isolation|problem details|permissions|API conventions|localization|audit|concurrency|idempotency|bound tenant|imported entities|records over several tables|assignments from groups|external grants|the source|deployment mode|single mode|jobs|work queue|kafka out|kafka in|secret settings|described responses|webhooks|incoming webhooks|mail|inbound mail|inbound mail with a shared secret|files|everyone role|module forbidden|long text|unique values|search)$/;
+const suites = /^(tenancy isolation|problem details|permissions|API conventions|JSON field|localization|audit|concurrency|idempotency|bound tenant|imported entities|records over several tables|assignments from groups|external grants|the source|deployment mode|single mode|jobs|work queue|kafka out|kafka in|secret settings|described responses|webhooks|incoming webhooks|mail|inbound mail|inbound mail with a shared secret|files|everyone role|module forbidden|long text|unique values|search)$/;
 
 function runSuite(port, fixtures, permissionPort, receiverPort, catcherPort) {
   return new Promise((resolve) => {
@@ -107,10 +107,15 @@ const counts = (out) => Object.fromEntries([...out.matchAll(/^# (tests|pass|fail
 // and the host-only check of a multi deployment. Suites skipped whole (imported module, tenancy isolation, single
 // mode in a multi deployment) add no tests to any count.
 const runs = [
-  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 181, skipped: 1 },
-  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 69, skipped: 24 }
+  { name: "multi, imported module", fixtures: "example-shop", options: {}, pass: 185, skipped: 1 },
+  { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 73, skipped: 24 }
 ];
 let goodNames = new Set();
+// The stub's limit of a JSON field is a constant: every fixture file must state the same.
+for (const file of readdirSync(join(here, "fixtures")).filter((f) => f.endsWith(".json"))) {
+  const { resource } = JSON.parse(readFileSync(join(here, "fixtures", file), "utf8"));
+  if (resource?.jsonField && resource.jsonField.maxLength !== JSON_MAX_LENGTH) failures.push(`fixtures ${file}: jsonField.maxLength differs from the stub's ${JSON_MAX_LENGTH}`);
+}
 for (const run of runs) {
   const r = await withStub(run.options, (port, permissionPort, receiverPort, catcherPort) => runSuite(port, run.fixtures, permissionPort, receiverPort, catcherPort));
   const c = counts(r.out);
