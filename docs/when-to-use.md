@@ -2,13 +2,15 @@
 
 > **Draft.** Eolent is in alpha. What is marked **†** is being built and is in no release yet.
 
+This page says which applications Eolent fits. Whether to use a platform at all or to write the foundations yourself is compared in [When to use Eolent, and when to build it yourself](https://eolentislabs.com/eolent/when-to-use/#build-it-yourself).
+
 ## It fits when
 
 - You build a business application that several customers share, and each must see only its own data.
 - You want tenancy, permissions, audit and localization from the first day, checked by a test suite.
-- You work in .NET, or in Kotlin on Spring Boot, with a React frontend.
+- You work in .NET, or in Java (Kotlin on Spring Boot), with a React frontend.
 - You build with a coding agent and want it to work within rules that the build checks.
-- **†** An application you already have keeps running, and you want new screens on its own tables, one area at a time. It is designed for PostgreSQL, SQL Server (.NET) and MySQL (Kotlin); the tutorial has been run with PostgreSQL and .NET only. A record kept in several tables that share one key is one screen.
+- **†** An application you already have keeps running, and you want new screens on its own tables, one area at a time. It is designed for PostgreSQL, SQL Server (.NET) and MySQL (the Java backend); the tutorial has been run with PostgreSQL and .NET only. A record kept in several tables that share one key is one screen.
 - **†** Your application sends events to Apache Kafka or reads them from it, or keeps documents in MongoDB beside its relational data.
 
 ## Choose something else when
