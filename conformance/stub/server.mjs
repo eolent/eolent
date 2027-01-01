@@ -605,6 +605,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         try { patch = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return validation([{ code: "Eolent.Validation.Malformed", detail: "Not valid JSON." }]); }
         const before = w.name;
         // Everything is checked before anything is written: a refused request changes nothing.
+        if (patch === null || typeof patch !== "object" || Array.isArray(patch)) return validation([{ code: "Eolent.Validation.Invalid", detail: "The body is not a JSON object." }]);
         const bad = patch.attributes === undefined ? undefined : badJson(patch.attributes, fault);
         if (bad) return validation([{ code: bad, pointer: "/attributes", detail: "The value is not accepted." }]);
         if (typeof patch.name === "string") w.name = patch.name;
