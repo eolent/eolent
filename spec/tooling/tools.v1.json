@@ -1328,7 +1328,7 @@
           "default": false
         },
         "auth": {
-          "description": "How people sign in: oidc (an external identity provider, the default), own (the host issues and checks its own tokens for the application\u0027s accounts: no identity provider, no identity module, a deployment kit with TOKENS_SIGNINGKEY) or proxy (a host like oidc, whose tokens come from your proxy in front of the application, and a web project that signs in at that proxy and holds no token; needs @eolent/web 0.2.0-alpha.7 or later).",
+          "description": "How people sign in: oidc (an external identity provider, the default), own (the host issues and checks its own tokens for the application\u0027s accounts, with no identity provider; in .NET without the identity module, with a deployment kit with TOKENS_SIGNINGKEY; in Kotlin with the identity module kept, the own login being the issuer of its people, spec/tokens.md section 1) or proxy (a host like oidc, whose tokens come from your proxy in front of the application, and a web project that signs in at that proxy and holds no token; needs @eolent/web 0.2.0-alpha.7 or later).",
           "type": [
             "string",
             "null"
