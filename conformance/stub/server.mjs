@@ -79,12 +79,15 @@ const HAND_MEMBER = "conformance-hand-member"; // holds the reader role in tenan
 
 // Grants from an external source: the mapping of the source's resources and verbs to permissions.
 // The rules of a JSON field (spec/api-conventions.md section 4): the code of the item, or undefined.
+const JSON_MAX_LENGTH = 5000; // resource.jsonField.maxLength of fixtures/example.json, what this stub is run with
+const holdsNul = (v) => typeof v === "string" ? v.includes("\0") : v !== null && typeof v === "object" && Object.entries(v).some(([k, x]) => holdsNul(k) || holdsNul(x));
+
 function badJson(value, fault) {
   if (value === null) return undefined;
   if ((typeof value !== "object" || Array.isArray(value)) && fault !== "jsonFieldAnyType") return "Eolent.Validation.Invalid";
   const text = JSON.stringify(value);
-  if (text.includes("\\u0000") && fault !== "jsonFieldNul") return "Eolent.Validation.Invalid";
-  return text.length > 5000 && fault !== "jsonFieldNoLimit" ? "Eolent.Validation.TooLong" : undefined;
+  if (holdsNul(value) && fault !== "jsonFieldNul") return "Eolent.Validation.Invalid";
+  return text.length > JSON_MAX_LENGTH && fault !== "jsonFieldNoLimit" ? "Eolent.Validation.TooLong" : undefined;
 }
 
 const EXTERNAL = [{ resource: "widgets", verb: "create", permission: "Widgets.Widgets.Create" }];
