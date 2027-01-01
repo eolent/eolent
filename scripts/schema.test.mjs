@@ -91,3 +91,8 @@ test("an entity with history is audited tenant data", () => {
   assert.equal(validate(manifest({ name: "Order", history: true, auditing: false })), false);
   assert.equal(validate(manifest({ name: "OrderLine", linesOf: "X.Order", history: true })), false);
 });
+
+test("lines cannot declare bulk", () => {
+  assert.equal(validate(manifest({ name: "Order", bulk: true })), true);
+  assert.equal(validate(manifest({ name: "OrderLine", linesOf: "X.Order", bulk: true })), false);
+});
