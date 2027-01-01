@@ -14,6 +14,7 @@
 - [Events](spec/events.md): the event envelope, a CloudEvents profile
 - [Load](spec/load.md): the data of an old application into a new one
 - [Localization](spec/localization.md): message files, culture fallback and llms.txt
+- [Texts in several languages](spec/content-languages.md): translated fields of a record
 - [MCP tools contract](spec/tooling/README.md): the tools of `eolent mcp` that every stack's server must match
 
 ## Implementations

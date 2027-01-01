@@ -1051,5 +1051,68 @@
     "hsNoParent": ["the changes of lines are in the history of their record"],
     "hsOwnerNeedsReadAll": ["the owner of a record reads its history without readAll"],
     "hsOwnOpen": ["the history of another person's record is 404"]
+  },
+  "contentLanguagesFaults": {
+    "clMainNotFirst": [
+      "the languages of the tenant are listed with the main one first"
+    ],
+    "clAcceptsBadSetting": [
+      "a list of languages that is not well formed is refused"
+    ],
+    "clNoTranslations": [
+      "a record keeps its texts of other languages next to the main one",
+      "a merge patch changes only the texts that it names",
+      "null and an empty text remove a translation",
+      "a language that is not offered and a property that is not translated are refused",
+      "a language that is taken away is hidden and comes back with its texts"
+    ],
+    "clMergeReplaces": [
+      "a merge patch changes only the texts that it names",
+      "null and an empty text remove a translation"
+    ],
+    "clPlainChangeDrops": [
+      "a merge patch changes only the texts that it names"
+    ],
+    "clEmptyKept": [
+      "null and an empty text remove a translation"
+    ],
+    "clAcceptsUnknown": [
+      "a language that is not offered and a property that is not translated are refused",
+      "a language that is taken away is hidden and comes back with its texts"
+    ],
+    "clNoParentFallback": [
+      "one language is answered apart, with the parent language and the main text as fallback"
+    ],
+    "clReplacesPlain": [
+      "one language is answered apart, with the parent language and the main text as fallback",
+      "a list has no translations, and has the asked language apart"
+    ],
+    "clListTranslations": [
+      "a list has no translations, and has the asked language apart"
+    ],
+    "clListNotLocalized": [
+      "a list has no translations, and has the asked language apart"
+    ],
+    "clSearchMainOnly": [
+      "a search finds a record by its text in another language"
+    ],
+    "clSortsByLanguage": [
+      "a list is sorted by the main text whatever language is asked"
+    ],
+    "clOtherTenantReads": [
+      "another tenant neither reads nor finds the translations"
+    ],
+    "clVersionKept": [
+      "a change of a translation changes the version of the record"
+    ],
+    "clNotAudited": [
+      "a change of a translation is in the audit log of the record"
+    ],
+    "clHiddenShown": [
+      "a language that is taken away is hidden and comes back with its texts"
+    ],
+    "clHiddenDeleted": [
+      "a language that is taken away is hidden and comes back with its texts"
+    ]
   }
 }

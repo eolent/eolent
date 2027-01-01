@@ -17,6 +17,7 @@ import { createSoftDeleteStub } from "./stub/soft-delete.mjs";
 import { createImportStub } from "./stub/import.mjs";
 import { createLinesStub } from "./stub/lines.mjs";
 import { createLoadStub, LD_KEY } from "./stub/load.mjs";
+import { createContentLanguagesStub } from "./stub/content-languages.mjs";
 import { createPeopleStub } from "./stub/people.mjs";
 import { createPermissionService } from "./permission-service/server.mjs";
 import { createWebhookReceiver } from "./webhook-receiver/server.mjs";
@@ -605,6 +606,52 @@ for (const [fault, expected] of Object.entries(expectations.historyFaults)) {
   if (r.code === 0) failures.push(`history fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`history fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: history fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 12. The category "content languages" has a stub of its own (stub/content-languages.mjs) and fixtures of its own, as above.
+function runContentLanguages(port) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: join(here, "fixtures", "example-content-languages.json"),
+      EOLENT_TOKEN_TENANT_A: "token-cl-a",
+      EOLENT_TOKEN_TENANT_B: "token-cl-b",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "content-languages.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withContentLanguages(fault, fn) {
+  const server = createContentLanguagesStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+}
+const goodContentLanguages = await withContentLanguages(undefined, runContentLanguages);
+const countsContentLanguages = counts(goodContentLanguages.out);
+if (goodContentLanguages.code !== 0 || countsContentLanguages.fail !== 0 || countsContentLanguages.skipped !== 0) {
+  failures.push(`the correct content languages stub should pass, got ${JSON.stringify(countsContentLanguages)}:\n${goodContentLanguages.out.slice(-1500)}`);
+} else {
+  console.log(`ok: the correct content languages stub passes: ${countsContentLanguages.pass} tests`);
+}
+const namesContentLanguages = new Set([...goodContentLanguages.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.contentLanguagesFaults)) {
+  for (const title of expected) if (!namesContentLanguages.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withContentLanguages(fault, runContentLanguages);
+  const failed = failedTests(r.out).filter((n) => n !== "content languages");
+  if (r.code === 0) failures.push(`content languages fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`content languages fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: content languages fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {

@@ -131,6 +131,7 @@ export function loadConfig(env = process.env) {
     if (!fixtures.load) throw new Error('the deployment claims "load" but the fixtures have no "load" section');
     if (!loadKey) throw new Error(`load: environment variable ${fixtures.load.keyEnv} is not set`);
   }
+  if (claims("contentLanguages") && !fixtures.contentLanguages) throw new Error('the deployment claims "contentLanguages" but the fixtures have no "contentLanguages" section');
   if (claims("lines")) {
     if (!fixtures.lines) throw new Error('the deployment claims "lines" but the fixtures have no "lines" section');
     // The principals of this category are named lines.principals and lines.owned.principals; their tokens are kept as ln.<name>.

@@ -194,6 +194,13 @@
           "type": "boolean",
           "default": false
         },
+        "translatedProperties": {
+          "description": "Text properties of the entity that may also hold a text in other languages of the tenant (spec/content-languages.md, ADR 0054). Not a secret, a sensitive or a key property; the module depends on localization (the schema cannot enforce it).",
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" }
+        },
         "history": {
           "description": "A person who may read a record sees its history: GET .../{id}/history (spec/history.md, ADR 0047). The entity is audited tenant data with a read by id, and the module must declare its ReadHistory permission; an implementation refuses a manifest without it (the schema cannot enforce it). Implementations that do not support it must refuse to load a manifest that sets it.",
           "type": "boolean",
