@@ -17,7 +17,7 @@ The configuration is the deployment's, never a tenant's; no API operation reads 
 | Connection string | Where MongoDB is and how to sign in. It is a secret of the deployment, kept like the connection string of the relational database. It MUST NOT be logged, returned, or put into an error message or a health response |
 | Database | The one database the application uses |
 
-- Outside development the connection MUST use TLS. An application configured without it MUST NOT start.
+- In every host environment other than development the connection MUST use TLS. An application configured there without it MUST NOT start.
 - An application with the package and a missing or unreadable configuration MUST NOT start.
 - The application MUST start and serve requests when MongoDB cannot be reached; an access then fails.
 - Readiness (`GET /health/ready`) reports not ready with the reason `mongodb_unreachable` while the database does not answer. Liveness is not affected.
@@ -59,7 +59,7 @@ What a module keeps in MongoDB is outside the relational data layer: erasure, re
 
 ## 5. Code that takes the driver
 
-Code that uses the driver's client, database or collection directly passes by the filter. An implementation MUST ship a **build check** that refuses such use in the layers of a module ([ADR 0004](../docs/adr/0004-naming-and-versioning-conventions.md)). Code outside the module layers, such as the host, is left to review. The check is a guard against mistakes, not a security boundary: code of the application can always reach the server it has the password of.
+Code that uses the driver's client, database or collection directly passes by the filter. An implementation MUST ship a **build check** that refuses such use in the layer packages of a module ([ADR 0004](../docs/adr/0004-naming-and-versioning-conventions.md)). Code outside the module layers, such as the host, is left to review. The check is a guard against mistakes, not a security boundary: code of the application can always reach the server it has the password of.
 
 ## 6. What an implementation tests
 
@@ -72,7 +72,7 @@ Against a real MongoDB server, with two tenants A and B and documents of A:
 5. Without a tenant every operation fails.
 6. A unique index accepts the same value in two tenants and refuses it twice in one.
 
-An implementation MUST also give applications a **test kit** that runs checks 1, 2 and 5 on a document type and collection of their own.
+An implementation MUST also give applications a **test kit** that runs checks 1, 2 and 5 on a document type and collection of their own. The kit takes the connection string of a server that the application provides. It starts no server and names no server image ([ADR 0055](../docs/adr/0055-mongodb.md)).
 
 There is no category in the [HTTP conformance suite](conformance/README.md): the package has no HTTP surface.
 
