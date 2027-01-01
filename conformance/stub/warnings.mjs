@@ -17,6 +17,8 @@ import { createServer } from "node:http";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
 export const WR_TENANT_A = "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10";
 export const WR_TENANT_B = "9c2d1a3e-4f5b-4a6c-8d7e-0f1a2b3c4d5e";
 const NAMESAKE = "Sales.Deals.ConfirmNamesake";
@@ -96,7 +98,12 @@ export function createWarningsStub({ fault, auditDelayMs = 50 } = {}) {
       if (!p) return problem(401, "Eolent.Unauthenticated", "Authentication required");
       const can = (permission) => p.permissions.includes(permission);
       const text = Buffer.concat(chunks).toString("utf8");
-      const body = text ? JSON.parse(text) : undefined;
+      let body;
+      try {
+        body = text ? JSON.parse(text) : undefined;
+      } catch {
+        return invalid([{ code: "Eolent.Validation.Malformed" }]);
+      }
       const [segment, second, third] = url.pathname.split("/").slice(3); // after /api/v1
       const header = req.headers["eolent-confirm"] ?? "";
       const sent = fault === "wrHeaderIgnored" ? [] : header.split(",").map((s) => s.trim()).filter(Boolean);
@@ -128,6 +135,7 @@ export function createWarningsStub({ fault, auditDelayMs = 50 } = {}) {
         const rowError = (f, row, extra = {}) => ({ row, ...extra, code: f.code, ...(fault === "wrRowHasKey" && f.key ? { confirm: f.key } : {}) });
         if (third === "import") {
           if (!can("Sales.Deals.Import")) return forbidden();
+          if (!Array.isArray(body?.rows) || !body.rows.every(isObject)) return invalid([{ code: "Eolent.Validation.Malformed" }]);
           const errors = [];
           const fine = [];
           for (const [i, row] of body.rows.entries()) {
@@ -140,6 +148,7 @@ export function createWarningsStub({ fault, auditDelayMs = 50 } = {}) {
         }
         if (third === "delete-many") {
           if (!can("Sales.Deals.DeleteMany")) return forbidden();
+          if (!Array.isArray(body?.items) || !body.items.every(isObject)) return invalid([{ code: "Eolent.Validation.Malformed" }]);
           const errors = [];
           const gone = [];
           for (const [i, item] of body.items.entries()) {
@@ -160,6 +169,7 @@ export function createWarningsStub({ fault, auditDelayMs = 50 } = {}) {
 
       if (second === undefined && req.method === "POST") {
         if (!can("Sales.Deals.Create")) return forbidden();
+        if (!isObject(body)) return invalid([{ code: "Eolent.Validation.Malformed" }]);
         const { refused, passed } = decide(p, judge(p, body, {}), sent);
         const r = { id: randomUUID(), tenantId: p.tenant, version: 1, data: body };
         if (!refused.length || fault === "wrWritesAnyway") records.push(r);
@@ -175,6 +185,7 @@ export function createWarningsStub({ fault, auditDelayMs = 50 } = {}) {
       if (!found) return notFound();
       if (verb === "Read") return json(200, show(found));
       if (req.headers["if-match"] !== `"${found.version}"` && !(fault === "wrStaleSkipped" && sent.length)) return problem(412, "Eolent.PreconditionFailed", "The record was changed");
+      if (verb === "Update" && !isObject(body)) return invalid([{ code: "Eolent.Validation.Malformed" }]);
       const next = verb === "Update" ? { ...found.data, ...body } : found.data;
       const { refused, passed } = decide(p, judge(p, next, { existing: found, deleting: verb === "Delete" }), verb === "Delete" && fault === "wrDeleteNotConfirmable" ? [] : sent);
       const apply = () => {
