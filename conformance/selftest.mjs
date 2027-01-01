@@ -5,7 +5,7 @@
 //   node conformance/selftest.mjs
 
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -111,10 +111,10 @@ const runs = [
   { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 73, skipped: 24 }
 ];
 let goodNames = new Set();
-// The stub's limit of a JSON field is a constant: every fixture it runs with must state the same.
-for (const run of runs) {
-  const { resource } = JSON.parse(readFileSync(join(here, "fixtures", `${run.fixtures}.json`), "utf8"));
-  if (resource.jsonField && resource.jsonField.maxLength !== JSON_MAX_LENGTH) failures.push(`fixtures ${run.fixtures}: jsonField.maxLength differs from the stub's ${JSON_MAX_LENGTH}`);
+// The stub's limit of a JSON field is a constant: every fixture file must state the same.
+for (const file of readdirSync(join(here, "fixtures")).filter((f) => f.endsWith(".json"))) {
+  const { resource } = JSON.parse(readFileSync(join(here, "fixtures", file), "utf8"));
+  if (resource?.jsonField && resource.jsonField.maxLength !== JSON_MAX_LENGTH) failures.push(`fixtures ${file}: jsonField.maxLength differs from the stub's ${JSON_MAX_LENGTH}`);
 }
 for (const run of runs) {
   const r = await withStub(run.options, (port, permissionPort, receiverPort, catcherPort) => runSuite(port, run.fixtures, permissionPort, receiverPort, catcherPort));
