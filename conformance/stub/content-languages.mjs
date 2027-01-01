@@ -39,7 +39,13 @@ export function createContentLanguagesStub({ fault, auditDelayMs = 50 } = {}) {
       const p = CL_TOKENS[/^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1]];
       if (!p) return problem(401, "Eolent.Unauthenticated");
       const raw = Buffer.concat(chunks).toString("utf8");
-      const body = raw ? JSON.parse(raw) : undefined;
+      let body;
+      try {
+        body = raw ? JSON.parse(raw) : undefined;
+      } catch {
+        return invalid("Eolent.Validation.Invalid", "");
+      }
+      if (!["GET", "HEAD", "DELETE"].includes(req.method) && (body === null || typeof body !== "object" || Array.isArray(body))) return invalid("Eolent.Validation.Invalid", "");
       const languages = settings.get(p.tenant) ?? [];
       const offered = languages.slice(1);
       const offeredTag = (tag) => offered.find((t) => t.toLowerCase() === tag.toLowerCase());
