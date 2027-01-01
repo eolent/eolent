@@ -54,4 +54,4 @@ Some of these you can write yourself: an Eolent application is ordinary .NET or 
 
 Ask three questions first. Who else reads or writes its data? How many databases does it have? Which other systems must learn of a change? The answers decide more than the number of screens.
 
-A trial on another application's tables: [new screens on an existing application](trials/existing-application-2026-12-30.md).
+A trial on another application's tables: [new screens on an existing application](trials/existing-application-2026-12-30.md). How to do it: [screens on an existing database](tutorials/screens-on-an-existing-database.md).
