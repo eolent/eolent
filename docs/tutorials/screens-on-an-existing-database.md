@@ -131,7 +131,7 @@ ASPNETCORE_URLS=http://localhost:5080 dotnet run --project src/Shop.Host
 In another terminal:
 
 ```bash
-cd Shop/web
+cd <the folder you started in>/Shop/web
 EOLENT_API_URL=http://localhost:5080 npx vite
 ```
 

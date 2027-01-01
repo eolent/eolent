@@ -2,7 +2,7 @@
 
 You have a price list in a spreadsheet and want it in your application. At the end your lists have a button, _Import from Excel_, that checks a file row by row and creates all of it or nothing.
 
-**This needs an Eolent release after `0.2.0-alpha.20`.** The commands were run with the .NET backend, built from the source of the coming release. The Java backend has the same feature (`docs/import.md` in [eolent-kotlin](https://github.com/eolent/eolent-kotlin)); its commands were not run for this page. The rules are in [`spec/import.md`](../../spec/import.md).
+**This needs an Eolent release after `0.2.0-alpha.20`.** The commands were run with the .NET backend, built from the source of the coming release. The Java backend has the same feature for the entities of your application (`docs/import.md` in [eolent-kotlin](https://github.com/eolent/eolent-kotlin)); its commands were not run for this page. The rules are in [`spec/import.md`](../../spec/import.md).
 
 In Claude Code, the [Eolent plugin](https://github.com/eolent/eolent-claude-plugin) has a skill, `import-spreadsheet`, that walks through these steps with you.
 
