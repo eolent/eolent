@@ -35,7 +35,7 @@ export function createContentLanguagesStub({ fault, auditDelayMs = 50 } = {}) {
 
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
-    req.on("end", () => {
+    const handle = () => {
       const p = CL_TOKENS[/^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1]];
       if (!p) return problem(401, "Eolent.Unauthenticated");
       const raw = Buffer.concat(chunks).toString("utf8");
@@ -55,6 +55,7 @@ export function createContentLanguagesStub({ fault, auditDelayMs = 50 } = {}) {
           settings.delete(p.tenant);
           return res.writeHead(204).end();
         }
+        if (typeof body.value !== "string") return invalid("Eolent.Validation.Invalid", "/value");
         const tags = body.value === "" ? [] : body.value.split(",");
         const bad = tags.some((t) => !TAG.test(t)) || new Set(tags.map((t) => t.toLowerCase())).size !== tags.length;
         if (bad && fault !== "clAcceptsBadSetting") return invalid("Eolent.Validation.Invalid", "/value");
@@ -102,6 +103,7 @@ export function createContentLanguagesStub({ fault, auditDelayMs = 50 } = {}) {
                 if (fault === "clAcceptsUnknown") continue;
                 return void invalid("Eolent.Validation.UnknownValue", `/translations/${tag}/${property}`);
               }
+              if (value !== null && typeof value !== "string") return void invalid("Eolent.Validation.Invalid", `/translations/${tag}/${property}`);
               out.push([tag.toLowerCase(), value === null || (value.trim() === "" && fault !== "clEmptyKept") ? undefined : value]);
             }
           }
@@ -122,6 +124,7 @@ export function createContentLanguagesStub({ fault, auditDelayMs = 50 } = {}) {
         return json(200, { items: found.map((r) => show(r, true)), nextCursor: null });
       }
       const creating = m[1] === undefined;
+      if (req.method !== "GET" && body?.name !== undefined && typeof body.name !== "string") return invalid("Eolent.Validation.Invalid", "/name");
       const r = creating ? { id: randomUUID(), tenantId: p.tenant, name: body.name, code: body.code, version: 1, texts: new Map() } : records.find((x) => x.id === m[1] && (x.tenantId === p.tenant || fault === "clOtherTenantReads"));
       if (!r) return problem(404, "Eolent.NotFound");
       if (req.method === "GET") return json(200, show(r, false), { etag: `"${r.version}"` });
@@ -145,6 +148,14 @@ export function createContentLanguagesStub({ fault, auditDelayMs = 50 } = {}) {
         setTimeout(() => audit.push(entry), auditDelayMs);
       }
       return json(creating ? 201 : 200, show(r, false), { etag: `"${r.version}"`, ...(creating ? { location: `/api/v1/products/${r.id}` } : {}) });
+    };
+    // A field of an unexpected type must not stop the stub for the tests that follow.
+    req.on("end", () => {
+      try {
+        handle();
+      } catch {
+        if (!res.headersSent) invalid("Eolent.Validation.Invalid", "");
+      }
     });
   });
 }
