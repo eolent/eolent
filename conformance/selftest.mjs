@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { createStub } from "./stub/server.mjs";
+import { createStub, JSON_MAX_LENGTH } from "./stub/server.mjs";
 import { createRecordAccessStub } from "./stub/record-access.mjs";
 import { createSignInResetStub } from "./stub/sign-in-reset.mjs";
 import { createModuleForbiddenStub } from "./stub/module-forbidden.mjs";
@@ -111,6 +111,11 @@ const runs = [
   { name: "single", fixtures: "example-single", options: { single: true, localRoles: true }, pass: 73, skipped: 24 }
 ];
 let goodNames = new Set();
+// The stub's limit of a JSON field is a constant: every fixture it runs with must state the same.
+for (const run of runs) {
+  const { resource } = JSON.parse(readFileSync(join(here, "fixtures", `${run.fixtures}.json`), "utf8"));
+  if (resource.jsonField && resource.jsonField.maxLength !== JSON_MAX_LENGTH) failures.push(`fixtures ${run.fixtures}: jsonField.maxLength differs from the stub's ${JSON_MAX_LENGTH}`);
+}
 for (const run of runs) {
   const r = await withStub(run.options, (port, permissionPort, receiverPort, catcherPort) => runSuite(port, run.fixtures, permissionPort, receiverPort, catcherPort));
   const c = counts(r.out);
