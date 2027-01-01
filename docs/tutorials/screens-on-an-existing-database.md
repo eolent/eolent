@@ -117,7 +117,7 @@ if (app.Environment.IsDevelopment())
 }
 ```
 
-and `internal sealed record LoginRequest(string Email, string Password);` at the end of the file. Replace it with real accounts before anybody else uses the application.
+and `internal sealed record LoginRequest(string Email, string Password);` at the end of the file. This is not a sign-in design: it signs in one fixed person with one shared password. Delete the block before you deploy the application anywhere, and replace it with real accounts before anybody else uses it.
 
 ## 9. Run it
 
