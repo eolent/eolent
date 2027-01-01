@@ -66,6 +66,10 @@
       "module": "identity"
     },
     {
+      "name": "public-images",
+      "module": "files"
+    },
+    {
       "name": "roles",
       "module": "identity"
     },
