@@ -90,7 +90,7 @@ The screens need one added column, `eolent_id`, in each imported table. **Read t
 psql -v ON_ERROR_STOP=1 -d shopdb -f import/Sales.adopt.postgresql.sql
 ```
 
-Then run the statements under **Grants** in `import/Sales.import.md`, as a user that may grant them. Now let the other application, or a person's usual work in it, run against the copy.
+Then run the statements under **Grants** in `import/Sales.import.md`, as a user that may grant them. Besides the rights on the imported tables they create the schema `eolent`, owned by `eolent_app`, and make it that user's default, so the application needs no right to create a schema of its own. Now let the other application, or a person's usual work in it, run against the copy.
 
 ## 7. The application's own tables
 
@@ -101,7 +101,7 @@ eolent migrations add Initial
 dotnet run --project src/Shop.Host -- --migrate
 ```
 
-They go into a schema of their own, `eolent`.
+They go into the schema of their own, `eolent`, that step 6 made.
 
 ## 8. A sign-in to try it with
 
@@ -122,6 +122,7 @@ and `internal sealed record LoginRequest(string Email, string Password);` at the
 ## 9. Run it
 
 ```bash
+export ASPNETCORE_ENVIRONMENT=Development
 export Trial__SignIn=true
 export TRIAL_PASSWORD='<choose one>'
 ASPNETCORE_URLS=http://localhost:5080 dotnet run --project src/Shop.Host
