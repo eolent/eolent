@@ -222,5 +222,6 @@ test("an entity with bulk has the permissions for many and its actions use them"
   assert.match(said(restore), /no tenant permission "BillingCore.<Plural>.Restore"/);
   assert.doesNotMatch(said((m) => { restore(m); m.permissions.push({ name: "BillingCore.Invoices.Restore" }); }), /Restore/);
   assert.match(said((m) => m.agentTools.push({ operation: "billingCoreInvoicesDeleteMany", risk: "medium", requiresApproval: true })), /must have risk "high"/);
+  assert.match(said((m) => m.agentTools.push({ operation: "billingCoreInvoicesDeleteMany", risk: "high", requiresApproval: false })), /require approval/);
   assert.match(said((m) => m.entities.push({ name: "InvoiceLine", linesOf: "BillingCore.Invoice", bulk: true })), /cannot declare bulk/);
 });
