@@ -20,7 +20,7 @@ The maintainer decided that an invoice, and any such document, must be reproduci
 ## Existing and loaded documents
 
 - **Issued before this rule:** an upgrade adds what the snapshot lacks from today's records and the current words and layout, marks the snapshot as completed later, and never changes a value the document already holds.
-- **Loaded from an old system** ([ADR 0045](0045-loading-old-data.md)): the copy is filled from what the old system holds. What it does not hold is taken from today's records and the document is marked, except a payment account, which is never taken from today's records and stays empty. The old system's own file of the document, where there is one, is attached to it and is the issued file.
+- **Loaded from an old system** ([ADR 0045](0045-loading-old-data.md)): the copy is filled from what the old system holds. What it does not hold is taken from today's records and the document is marked, except a payment account, which is never taken from today's records and stays empty. The old system's own file of the document, where there is one, is attached to it, and a copy of it under the owner of decision 4 is the issued file.
 
 ## Consequences
 
