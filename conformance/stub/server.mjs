@@ -86,7 +86,8 @@ function badJson(value, fault) {
   if ((typeof value !== "object" || Array.isArray(value)) && fault !== "jsonFieldAnyType") return "Eolent.Validation.Invalid";
   const text = JSON.stringify(value);
   if (holdsNul(value) && fault !== "jsonFieldNul") return "Eolent.Validation.Invalid";
-  return text.length > JSON_MAX_LENGTH && fault !== "jsonFieldNoLimit" ? "Eolent.Validation.TooLong" : undefined;
+  // Characters are code points, as for a text: a character outside the basic plane is one, not two.
+  return [...text].length > JSON_MAX_LENGTH && fault !== "jsonFieldNoLimit" ? "Eolent.Validation.TooLong" : undefined;
 }
 
 // Grants from an external source: the mapping of the source's resources and verbs to permissions.
