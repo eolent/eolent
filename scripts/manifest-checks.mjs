@@ -116,8 +116,8 @@ export function checkManifest(m) {
     if (e.bulk !== true) continue;
     const own = (m.operations ?? []).filter((o) => o.entity === e.name);
     const has = (method) => own.some((o) => o.method === method && /\{[^/]+\}$/.test(o.path));
-    const needed = own.length ? [has("DELETE") && ".DeleteMany", has("PATCH") && ".ChangeMany"].filter(Boolean) : [];
-    if (own.length && needed.length === 0) out.push(`entity "${e.name}" has bulk but neither a delete nor an update`);
+    const needed = [has("DELETE") && ".DeleteMany", has("PATCH") && ".ChangeMany"].filter(Boolean);
+    if (needed.length === 0) out.push(`entity "${e.name}" has bulk but neither a delete nor an update`);
     // As for a history: the collection in the path of the entity's operations is its plural.
     const plurals = [...new Set(own.flatMap((o) => {
       const path = /\/([^/{}]+)\/(?:\{[^/]+\}|actions\/(?:delete-many|change-many|restore-many))$/.exec(o.path);
@@ -128,7 +128,6 @@ export function checkManifest(m) {
       : name.startsWith(prefix) && name.endsWith(suffix);
     const declared = (suffix) => (m.permissions ?? []).some((p) => isOwn(p.name, suffix) && (p.scope ?? "tenant") === "tenant");
     for (const suffix of needed) if (!declared(suffix)) out.push(`entity "${e.name}" has bulk but the module declares no tenant permission "${prefix}<Plural>${suffix}"`);
-    if (!own.length && !declared(".DeleteMany") && !declared(".ChangeMany")) out.push(`entity "${e.name}" has bulk but the module declares no DeleteMany or ChangeMany permission`);
     for (const o of own) {
       const action = /\/actions\/(delete-many|change-many|restore-many)$/.exec(o.path)?.[1];
       if (!action) continue;
