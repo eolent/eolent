@@ -58,7 +58,7 @@ Issue sales invoices on behalf of one or several selling organisations of a tena
 - **IM1.** **Products and prices are imported from rows** (**planned** in Kotlin), by the [import contract](../../spec/import.md): a check that writes nothing, then all rows or none. A row is made by the same use case as a create, so every rule of a create holds for it, and between the rows of one request. It needs `Invoicing.Products.Import` or `Invoicing.ProductPrices.Import` **and** `Invoicing.Catalog.Manage`. Invoices, credit notes, tax rates, units, customer groups and price lists are not imported.
   - **Already there.** A product is recognised by its **SKU**, a price by its **price list, product and currency** together (an empty currency, "any", is a currency of its own). A row whose record exists is skipped and changes nothing, also a price with another amount.
   - **Rows without a key.** A product without an SKU has no key: nothing is skipped, and each import of the row creates a product. A price always has its key, because a row without a price list or a product is an error.
-  - **Linked records** are named: the unit by its name (`unit`), the price list by its name (`priceList`), the product by its SKU (`product`). They exist before the import; nothing is created to make a name match, so a product without an SKU cannot be named. Only a caller with `Invoicing.Catalog.Read` can name them.
+  - **Linked records** are named: the unit by its name (`unit`), the price list by its name (`priceList`), the product by its SKU (`product`). They exist before the import; nothing is created to make a name match, so a product without an SKU cannot be named. Naming them needs `Invoicing.Catalog.Read` **as well**: `Manage` does not include it, and without it every name is unknown. Every product has a unit, and every price a price list and a product, so both imports need it.
   - **What a file cannot say:** that a record is deactivated, and anything of a record that a create does not take. Rows do not change records.
 - **P5.** A query tells a client which price would apply to a product on an invoice, and from which price list, so that a screen can show it before the line is saved.
 
@@ -227,7 +227,7 @@ All permissions follow the [permission contract](../../spec/permissions.md). Dra
 | `Invoicing.CreditNotes.Confirm` | confirm a draft credit note: it takes a number and lowers what an invoice charges, so it is separate from confirming invoices |
 | `Invoicing.Sellers.Manage` | register and change sellers, their bank accounts and series |
 | `Invoicing.Catalog.Read` / `Manage` | read the catalog; change tax rates, units, products, groups, price lists, prices and customer settings |
-| `Invoicing.Products.Import`, `Invoicing.ProductPrices.Import` | import products and prices from rows, together with `Invoicing.Catalog.Manage` (IM1) |
+| `Invoicing.Products.Import`, `Invoicing.ProductPrices.Import` | import products and prices from rows, together with `Invoicing.Catalog.Manage`, and `Invoicing.Catalog.Read` to name linked records (IM1) |
 | `Invoicing.Migration.Resolve` (scope `host`) | the migration-only lookup |
 | `Invoicing.Invoices.Send`, `Invoicing.CreditNotes.Send` | send a confirmed document by e-mail (**planned**, PD3) |
 | `Invoicing.Invoices.ForgetRecipients` | remove the addresses from the trace of a send (**planned**, PD5) |
@@ -258,7 +258,7 @@ An event carries identifiers and what a consumer needs to keep a cache in step; 
 ## 9. Decisions of the design
 
 1. **One rounding rule.** Half away from zero everywhere, on decimals. The old system rounded line totals this way and VAT and totals to even; the difference appears only at an exact midpoint and is at most one smallest unit. Old invoices keep their stored figures (G3).
-2. **Money is decimal.** Amounts are decimals in the currency's decimals; quantities have four decimals; the conversion rate has up to six. A price, an amount or a total above 999 999 999 999.99 in either direction, a quantity above 9 999 999 999.9999 and a conversion rate with more than 12 digits before the point are refused as a validation error, also when only a multiplication or a sum makes a line total or a total at confirmation that large.
+2. **Money is decimal.** Amounts are decimals in the currency's decimals; quantities have four decimals; the conversion rate has up to six. A price, an amount or a total above 999 999 999 999.99 in either direction, a quantity above 9 999 999 999.9999 and a conversion rate with more than 12 digits before the point are refused as a validation error, also when only a multiplication or a sum makes a line total or a total at confirmation that large. The error is `Eolent.Validation.Invalid` at the field; for a line total at `/lineTotal`, and at `/lines` where a change of the header or the confirmation makes it too large.
 3. **Accounting totals add up.** The accounting grand total is the total of lines in the accounting currency plus the sum of the accounting VAT (the formula is in I3); the old system converted the grand total on its own and could differ by one smallest unit.
 4. **The document number is a series, a year and a counter**, not a bare integer. Old numbers are kept as text (N4).
 5. **Currencies are ISO codes**, not rows; the duplicate legacy currency disappears in the migration.

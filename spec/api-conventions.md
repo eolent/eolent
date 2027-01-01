@@ -16,7 +16,7 @@ The key words MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-edi
 
 | Thing | Convention | Example |
 |---|---|---|
-| Path segments | plural nouns, lowercase, hyphen-separated | `/api/v1/users`, `/api/v1/audit-logs` |
+| Path segments | plural nouns, lowercase, hyphen-separated; a run of capitals in a name is one word, and a capital that starts a lower-case word begins the next (`VATRate` is `vat-rates`, its id `vatRateId`) | `/api/v1/users`, `/api/v1/audit-logs` |
 | Path parameters | `camelCase` | `/api/v1/users/{userId}` |
 | JSON properties and query parameters | `camelCase` | `createdAt`, `includeTotal` |
 | Enum values | `camelCase` strings | `"pendingApproval"` |
@@ -96,6 +96,10 @@ For a resource `users` in module `identity`:
 
 Nested resources are used only when the child cannot exist without its parent: `/api/v1/roles/{roleId}/permissions`.
 
+**The history** of one record, `GET /api/v1/<plural>/{id}/history`, is not a nested resource and not a list operation of section 5: it takes `limit` and `cursor` only ([history contract](history.md)).
+
+**Lines** of a record are not a nested resource. A record with lines carries them in its own representation, its create and update save them, and it has the collection action `preview` for computed values ([lines contract](lines.md)).
+
 The one singleton resource is `me`, the current caller, with sub-resources such as `/api/v1/me/access`. Its `operationId` follows the same rule, for example `identityMeAccessGet`.
 
 ## 4. Representations
@@ -106,7 +110,20 @@ The one singleton resource is `me`, the current caller, with sub-resources such 
 - In responses, an optional value that is absent is omitted or `null`, and clients MUST treat both the same. In `PATCH` request bodies the difference is meaningful, as defined by JSON Merge Patch: an absent property is left unchanged and an explicit `null` clears the value. In `POST` and `PUT` request bodies, an omitted optional property and `null` are treated the same.
 - A property is in `required` of a response schema in the OpenAPI description only when the server always writes its key. A property that is absent when it has no value (the contract of its module says so) is not `required`; its type MAY include `null`, because a server may write `null` instead of leaving the key out, and clients treat both the same. A property of secret data that must never be shown, such as the `value` of a secret setting, is not written at all, not even as `null`. The conformance category *described responses* checks the answers of named reads against the description.
 - Every persisted resource includes `id`, `createdAt` and `updatedAt`, except that a resource of an imported entity, mapped onto a table of an existing database ([ADR 0018](../docs/adr/0018-imported-entities.md)), MAY omit `createdAt` and `updatedAt` when no column of the table is mapped to them (the table has none, or the user did not confirm one); its OpenAPI description then does not declare them, and clients MUST NOT assume those two properties on such a resource. Resources that support optimistic concurrency also include a `version` string, which is their concurrency token, see section 7.
-- **Imported entities** ([ADR 0018](../docs/adr/0018-imported-entities.md)). One resource may be kept in several tables of the other application; it is still one resource with one `id` and one `version`, which changes when any of its rows changes. A read-only imported entity, the state of every imported entity until writing is switched on for it, has no create, update or delete operation: those methods are not declared and answer `405 Eolent.MethodNotAllowed`. A property that holds the other application's codes is a string of names with fixed values in request bodies; in responses it is a string without `enum`, because the database may hold a code that has no name, which is then shown as stored.
+- **Imported entities** ([ADR 0018](../docs/adr/0018-imported-entities.md)). One resource may be kept in several tables of the other application; it is still one resource with one `id` and one `version`, which changes when any of its rows changes. A read-only imported entity, the state of every imported entity until writing is switched on for it, has no create, update or delete operation: those methods are not declared and answer `405 Eolent.MethodNotAllowed`. A property that holds the other application's codes is a string of names with fixed values in request bodies; each of those names is one PascalCase word (`Active`, `SaoPaulo`), as every value of a field of an application is, and a generator refuses any other name before it writes a file; in responses it is a string without `enum`, because the database may hold a code that has no name, which is then shown as stored. Where the owner of the database says that people use a whole-number key, the resource has it as a read-only property beside `id`, which no request declares (ADR 0018, decision 21). A save that the existing database refuses by a rule of its own is `409 Eolent.RefusedByDatabase` ([error format](error-format.md) section 4b).
+- **The number of a 64-bit key is a string.** A client that reads a JSON number as a floating point number, as a browser does, loses digits beyond 9007199254740991. So where the read-only number of an imported entity (ADR 0018, decision 21) comes from a key of 64 bits, every answer, event and audit entry that holds it holds a string of its decimal digits, described as `{ "type": "string", "pattern": "^(0|-?[1-9][0-9]*)$" }`, without leading zeros and with a sign only when negative. The server compares and orders it as a number: `sort` is numeric and `filter[<property>]` takes the digits in that same form, and refuses `007` or `-0` like any other value that is not a number. The number of a key of 32 bits or less is a JSON integer. The type follows the column, not the values it holds, so it does not change as the numbers grow. This rule is about that property only: another 64-bit property stays a JSON number.
+
+### Long text
+
+A **long-text** property is a string property that its module declares as long text: a value that is read as a whole, such as notes or a description of any length. The tools' field type `text` declares one. It has a largest length, which the API enforces (`400 Eolent.Validation` with an `Eolent.Validation.TooLong` item at its pointer), so a list of many records must not carry it:
+
+- A list operation MUST leave a long-text property out of its items, also when the value is short or absent, and the item schema of the list in the description MUST NOT have the property. This holds for every list of the resource: its collection, the list of its deleted records ([soft delete](soft-delete.md)) and a nested list.
+- The items of the list of a resource with long text are therefore of a type of their own, not the schema of the read: what is generated from such a definition, the backend's code and a client's types alike, has one type for the item of a list and one for the record, and MUST NOT use one for the other.
+- An implementation MUST NOT answer a shortened value anywhere. A value that is cut and then written back destroys the rest.
+- The read of one record returns the whole value, and so do the answers of create, of change and of an action that answers the record. Their schemas have the property.
+- A long-text property is not in `x-eolent-sortable` or `x-eolent-filterable`, and a search need not look into it.
+- A client MUST NOT take an item of a list for the whole record: to show or to edit a long-text property it reads the record. A merge patch that does not name the property leaves it; a client that replaces a record with `PUT` reads it first.
+- The export of a list to a file runs the list's own operation, so the file does not have the property. A client that offers the export of such a list MUST say so where it offers it. An [import](import.md) accepts the property, as a create does.
 
 ## 5. Pagination, sorting and filtering
 
@@ -118,7 +135,7 @@ List operations MUST support `limit`, `cursor`, `sort` and `includeTotal`. They 
 | `cursor` | Opaque token from a previous response's `nextCursor` | none (first page) |
 | `sort` | Comma-separated property names; a leading `-` means descending | the resource's documented default order |
 | `filter[<property>]` | Equality filter; a comma-separated list means "any of" | none |
-| `q` | Free-text search, when the resource supports it | none |
+| `q` | Free-text search, when the resource supports it: a condition on the list, as a filter is | none |
 | `includeTotal` | Boolean. When `true`, the response includes `totalCount` | `false` |
 
 The response is an envelope:
@@ -133,6 +150,8 @@ The response is an envelope:
 
 The `totalCount` property in this example is present only when the request sets `includeTotal=true`; generated clients MUST treat it as optional.
 
+- A response MUST NOT leave matching items out without saying so: while more items match the request than the pages so far have returned, `nextCursor` is not `null`.
+- `q` narrows the list and composes with `filter`, `sort`, `limit`, `cursor` and `includeTotal`: the pages of a search are followed as the pages of any list, `totalCount` counts the matches, and a request that names `q` together with a declared filter or sort is answered, not refused. Which properties `q` looks into is the resource's choice. A cursor belongs to the request it came from: a client follows it with the same `q`, filters and sort. What a list answers to another combination is not specified, and the conformance suite does not check it.
 - `nextCursor` is always written, and is `null` on the last page. Cursors are opaque and expire; clients MUST NOT parse them.
 - `totalCount` is present only when the request sets `includeTotal=true`, because counting can be expensive.
 - Range filters use `filter[<property>][gte]`, `[gt]`, `[lte]` and `[lt]`. A list operation declares what it supports with three extensions: `x-eolent-filterable` and `x-eolent-sortable`, each an array of property names, and `x-eolent-searchable`, a boolean. Both arrays name only properties that the item has, so a resource that omits `createdAt` and `updatedAt` (section 4) does not list them. A request that filters or sorts by a property not in the declared array MUST return a validation error and MUST NOT be silently ignored. `q` is accepted only where the operation declares `x-eolent-searchable: true`. A declared property name MAY be a dotted path to a nested property of the item (for example `actor.id`), and is then used as is inside the brackets, as in `filter[actor.id]`.
@@ -143,7 +162,7 @@ The `totalCount` property in this example is present only when the request sets 
 - Every operation that requires a permission declares it with the extension `x-eolent-permission`, whose value is a permission name from the module manifest (for example `Identity.Users.Create`). The permission MUST be declared in the manifest of the module the operation belongs to, that is, the module named by the operation's tag. An operation cannot reference a permission declared by another module.
 - An operation MAY declare `x-eolent-feature`, the name of a boolean feature that must be enabled for the tenant, as defined by the [permission contract](permissions.md). It is allowed only on `tenantScoped` operations.
 - Every operation declares `x-eolent-tenancy` with the same vocabulary as the manifest's entity `tenancy`: `tenantScoped` for operations that act within one tenant, and `none` for operations that are not tenant-scoped (for example host administration or public endpoints). The manifest's entity `tenancy` has a third value, `boundTenant` ([tenancy contract](tenancy.md) section 4), whose operations are `tenantScoped`. Unlike the manifest's entity `tenancy`, the operation-level value has no default: an operation without `x-eolent-tenancy` does not conform. How the tenant is identified is defined by the [tenancy contract](tenancy.md).
-- The list operation and the read operation of an imported entity ([ADR 0018](../docs/adr/0018-imported-entities.md)) declare `x-eolent-imported: true`; other operations do not declare the extension. A client that shows such a resource or its history says that changes made in the other application are not shown.
+- The list operation and the read operation of an imported entity ([ADR 0018](../docs/adr/0018-imported-entities.md)) declare `x-eolent-imported: true`; other operations do not declare the extension. A client that shows such a resource or its history says that changes made in the other application are not shown. A screen definition may say it for a screen that is built from a definition: the optional boolean `externalChanges`, `false` when absent. A screen with `externalChanges: true` says that changes made in the other application are not shown until the record is loaded again.
 
 ## 6a. Calls to outside services
 
@@ -207,3 +226,4 @@ The conformance suite checks, against a running backend, that:
 - every `x-eolent-feature` value names a boolean feature declared by the module named by the operation's tag
 - every `x-eolent-permission` value is declared in the manifest of the module named by the operation's tag
 - a request with an unsupported filter or sort property returns a validation error
+- where the fixtures name a long-text property: the read of a record returns its whole value, the list's items and their schema do not have it, and a value over the largest length is a validation error at its pointer

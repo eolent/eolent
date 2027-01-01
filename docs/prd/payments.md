@@ -115,7 +115,7 @@ The channel defaults are declared settings, so changing them takes `Settings.Set
 | `payments.invoice.balance-changed` | `invoiceId`, `state` (`unpaid`, `partlyPaid`, `paid`, `overpaid`; Invoicing has no `overpaid`, B2), `grandTotal`, `paidAmount`, `outstanding`, `currency`, `version`; with B4 also `creditedTotal` (zero or negative): what is due is `grandTotal + creditedTotal`, and `outstanding` is what is due less what was paid, never below zero |
 | `payments.invoice.paid` | `invoiceId`, `invoiceNumber`, `sellerId`, `grandTotal`, `paidAmount`, `currency`, and the `paymentId`, `kind` and `paidAt` of the record that moved the balance into `paid` or `overpaid` (usually a payment; for the reversal of a refund, `paidAt` is the time of that correction); all three are absent when a credit note settled it (B4) |
 
-An optional value that is absent (`invoiceId`, the three codes) is omitted.
+An optional value that is absent (`invoiceId`, the three codes, and in `payments.invoice.paid` also `paymentId`, `kind` and `paidAt` when a credit note settled the invoice) is omitted, not null.
 
 Amounts in events are **signed** as in section 3: a consumer that adds up the amounts of the records of an invoice gets the sum paid.
 
@@ -165,7 +165,7 @@ The module does not exist yet, so every check below is **planned, not running**.
 |---|---|
 | P1 to P8, R4 | Domain tests, and HTTP tests of the module on PostgreSQL and SQL Server |
 | R1 to R3, H1, H2 | Domain and acceptance tests |
-| B4 and the amount due of P5 | Domain, acceptance and HTTP tests (.NET and Kotlin); needs the Invoicing release that gives the credited total |
+| B4 and the amount due of P5 | **Planned, not running**: domain, acceptance and HTTP tests (.NET and Kotlin); needs the Invoicing release that gives the credited total |
 | X1 | A contract test with two writers, on PostgreSQL and SQL Server |
 | B1, B2, K1, K2 | Acceptance tests of the events, of repeated and reordered delivery, and of the Contracts |
 | X2 | The platform's tenant-isolation and permission checks |

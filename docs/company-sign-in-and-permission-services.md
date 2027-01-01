@@ -46,6 +46,17 @@ What your proxy must produce is the [token contract](../spec/tokens.md):
 
 The proxy, not the application, must protect its cookie: `HttpOnly`, `Secure`, `SameSite`, and a check of the `Origin` of every request that changes something.
 
+### Step by step: a session service that can sign a token
+
+Many session services keep an opaque session in a cookie and can, when asked "whose session is this?", also return a signed token made from a template. That is enough:
+
+1. **Give the service a template and a signing key** (asymmetric, such as RS256 or ES256) and publish the key set at an address the application can reach.
+2. **Write the claims of the template:** `iss`, `aud`, `sub` (the service's id of the person, never the address), `exp` one minute ahead, `iat`, and `email` with `email_verified`. Take `email_verified` from what the service knows. Never write a constant `true`: an invitation is bound by a verified address, so a wrong `true` lets a person take over somebody else's invitation.
+3. **Let the proxy do the exchange.** For each request to `/api/`, it sends the session cookie to the session service, takes the token from the answer and puts it into `Authorization: Bearer`. It removes an `Authorization` header that came from the browser, and it does not pass the cookie on. When there is no session it answers `401`; the web project then sends the person to the login page.
+4. **Protect the cookie in the proxy** (above): this is where protection against forged requests belongs, because behind the proxy there is no cookie.
+5. **Configure the application** as in section 2 and create the web project with `--auth proxy`. When the service has no discovery document, give the key set's address: `eolent.jwt.jwk-set-uri` in Kotlin; in .NET there is no setting for it, so the host's `Program.cs` sets it in the options of the JWT bearer.
+6. **Try it:** an invited person signs in and is bound; a person with an unverified address is refused; after signing out, the next request through the proxy is `401` (a token that was already handed out stays valid until it expires, a minute at most).
+
 ## 4. Opaque sessions only (C)
 
 If your session service cannot give out a JWT, something must turn its session into one: **your own proxy** that follows section 3. It asks the session service whose the session is and signs a token. The token contract is public and both implementations accept tokens that follow it, so any proxy that produces such tokens works; a conformance category that checks the token rules against a running application is planned ([conformance suite](../spec/conformance/README.md)). The application sees scenario A.
@@ -89,6 +100,37 @@ For each person the application asks one question per mapping row (at once, not 
 - **The role screens stop editing.** The operations that change roles, their grants or role assignments, and an invitation that names roles, answer `409 Eolent.ExternallyManaged`, so nobody edits data that decides nothing. Reading roles keeps working.
 - **A removal takes effect within 60 seconds**, the bound of every permission change.
 - The application checks the mapping at startup: an unknown permission, a host permission in a tenant row, a check address without `{subject}`, and a mapping without a check address stop it from starting.
+
+### Step by step: a permission service with resources and relations
+
+A permission service usually answers "may this person do this verb on this resource?". What it calls a resource can be a kind of thing (`invoices`) or one object (`invoice 4711`). The application asks about **kinds only**, because an Eolent permission holds for the whole tenant.
+
+1. **List the permissions the application has** (each module's manifest, or the role screen) and write beside each one the resource and the verb of your service that should give it. One row may give several permissions, and an unused permission needs no row: nobody but an administrator then holds it.
+2. **Give the application a check it can call:** a `GET` that answers `200` with a JSON object for yes **and** for no, which holds a boolean at the pointer you configure: `{"allowed": true}` or `{"allowed": false}` for the default `/allowed`. A bare `true` or `false` as the whole body is not found by that pointer and counts as no answer. This is where most services need a few lines in between:
+   - a service that says no with `403` or `404` would look like an outage, because both implementations take only a success status as an answer, and the person would get `503` instead of `403`;
+   - a service that takes only a `POST`, or needs a credential, cannot be called directly: the application sends a plain `GET` without one. Put a small adapter in front that holds the credential, and let only the application reach it.
+3. **Write the mapping** (.NET; the Kotlin keys are in the table):
+
+   ```json
+   {
+     "Identity": {
+       "ExternalGrants": {
+         "CheckUri": "https://permissions.internal.example/check?subject={subject}&resource={resource}&verb={verb}",
+         "AllowedPointer": "/allowed",
+         "Mapping": [
+           { "Resource": "users", "Verb": "view", "Grants": ["Identity.Users.Read"], "Scope": "tenant" },
+           { "Resource": "users", "Verb": "manage", "Grants": ["Identity.Users.Read", "Identity.Users.Invite"], "Scope": "tenant" }
+         ]
+       }
+     }
+   }
+   ```
+
+4. **Make sure the subject is the one your service knows.** `{subject}` is the `sub` of the person's token. If the permission service knows people by another id, the adapter translates it.
+5. **Start it and read the report of section 10** a few days after people have begun to work with it, not at once: a row that was never allowed is usually a misspelled name.
+6. **Try the three cases:** a permission given in your service works, one taken away stops within 60 seconds, and with the service stopped the answer is `503`, not access.
+
+**What this does not cover.** A rule about single objects ("Jane may open this one project") cannot be mapped. Two things in Eolent come close: [own records](../spec/record-access.md), where people see only their own rows or those of their department, and a check that you write yourself in the use case. If most of your rules are about single objects, keep that part of the application where it is.
 
 ## 7. Moving from one issuer to another
 

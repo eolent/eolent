@@ -39,12 +39,14 @@ The rule is a second condition next to the tenant condition, applied **in the da
 - rule `person`: the record's owner is the caller;
 - rule `department`: the record's department is one the caller belongs to (section 5).
 
+The [lines](lines.md) of a record are visible when the record is: they declare no rule of their own, and their list is filtered by the visibility of their records.
+
 A record that is not visible **does not exist for the caller**:
 
 - **R1.** A request that names it by id (read, change, delete, a nested operation such as the [files](files.md) of a record) is `404 Eolent.NotFound`, the same answer as for an id that does not exist. The answer MUST NOT depend on whether the record exists.
 - **R2.** A list leaves it out. So does a count, `totalCount`, a facet, an aggregate, an export and a search. A filter, a sort or a cursor MUST NOT make an invisible record or a value of it observable.
 - **R3.** **One exception: a reference.** A record the caller can see may hold the id of an invisible record (an invoice that points to a contract of another department). The representation keeps the id, as it holds it anyway, and nothing more: no name and no other property. A client MAY tell the person that the record exists and they have no access; a request for it by id is still R1.
-- **R4.** **One exception: a unique value.** A rule of uniqueness is not narrowed by the owner. A create or change that repeats the unique value of an invisible record is the same `409` (the module's own code for a duplicate) as for a visible one, with a message that names no record and does not depend on whether the clash is visible. The caller thereby learns that the value is taken, and nothing else.
+- **R4.** **One exception: a unique value.** A rule of uniqueness is not narrowed by the owner. A create or change that repeats the unique value of an invisible record is the same `409` (the module's own code for a duplicate, or [`Eolent.Duplicate`](error-format.md) where it has none) as for a visible one, with a message that names no record and does not depend on whether the clash is visible. The caller thereby learns that the value is taken, and nothing else.
 
 A caller who holds `readAll` sees every record of the tenant, as for an entity without a rule.
 
@@ -92,8 +94,9 @@ An implementation MUST apply the rule to these without a rule of their own, and 
 2. The files of a record ([files contract](files.md), F1: the record is found by the rules of the record's own _Get_). A record the caller cannot see has no readable files.
 3. The Excel export of a list, which runs the list's own operation.
 4. Lookups and searches of other modules and the search of the "Go to" palette: they return only visible records, and a reference follows R3.
-5. **The audit log.** An audit entry about a record of an owned entity is shown only to a reader who holds, besides `Audit.AuditLogs.Read`, that entity's `readAll`. An entry whose resource is a record of an owned entity is **omitted** from a list and `404` by id for a reader who lacks it; a count or total of the log does not include it. Entries about other resources are not affected.
+5. **The audit log.** An audit entry about a record of an owned entity is shown only to a reader who holds, besides `Audit.AuditLogs.Read`, that entity's `readAll`. An entry whose resource is a record of an owned entity is **omitted** from a list and `404` by id for a reader who lacks it; a count or total of the log does not include it. Entries about other resources are not affected. An entry of a [line](lines.md) follows the entity of its `parent`: it is shown only to a reader who holds that entity's `readAll`.
 6. Events and outgoing webhooks carry the record as the system saw it and are not narrowed by the rule: whoever may subscribe to an event (the permission of the subscription, spec/events.md) is trusted with the data of every record of that entity, as a holder of `readAll` is. An operator therefore grants the subscription permission as it grants `readAll`. ADR 0034 decision 9 records this.
+7. The [history](history.md) of one record. It follows the rules of the record's own read and not point 5: the owner of a record who holds `ReadHistory` sees its history without `readAll`, the entries of its lines included. The audit log's own list keeps point 5.
 
 ## 9. Conformance
 

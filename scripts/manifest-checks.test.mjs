@@ -155,3 +155,45 @@ test("a permission held by everyone cannot create a boundTenant entity", () => {
   assert.ok(out.some((x) => x.includes("billingCoreRatesCreate") && x.includes("writes boundTenant entity")));
   assert.ok(out.some((x) => x.includes("billingCoreRatesReplace") && x.includes("writes boundTenant entity")));
 });
+
+test("lines are part of a parent of the same module and have only their list", () => {
+  const lines = (m) => {
+    m.entities.push({ name: "InvoiceLine", linesOf: "BillingCore.Invoice" });
+    m.operations.push({ operationId: "billingCoreInvoiceLinesList", method: "GET", path: "/api/v1/invoice-lines", permission: "BillingCore.Invoices.Read", entity: "InvoiceLine" });
+  };
+  const said = (mutate) => problems((m) => { lines(m); mutate(m); }).join("\n");
+  assert.deepEqual(problems(lines), []);
+  assert.match(said((m) => (m.entities[1].linesOf = "BillingCore.Nope")), /must name an entity of this module/);
+  assert.match(said((m) => (m.entities[1].linesOf = "Sales.Invoice")), /must name an entity of this module/);
+  assert.match(said((m) => (m.entities[1].linesOf = "BillingCore.InvoiceLine")), /cannot be its own lines/);
+  assert.match(said((m) => m.entities.push({ name: "Note", linesOf: "BillingCore.InvoiceLine" })), /lines have no lines/);
+  assert.match(said((m) => m.entities.push({ name: "Fee", linesOf: "BillingCore.Invoice" })), /two lines entities/);
+  assert.match(said((m) => (m.entities[1].tenancy = "none")), /tenancy of its parent/);
+  assert.match(said((m) => (m.entities[1].softDelete = true)), /cannot declare softDelete/);
+  assert.match(said((m) => (m.entities[1].import = true)), /cannot declare import/);
+  assert.match(said((m) => (m.entities[1].recordAccess = { rule: "person", readAll: "BillingCore.Invoices", writeAll: "BillingCore.Invoices.Read" })), /cannot declare recordAccess/);
+  assert.match(said((m) => m.operations.push({ operationId: "billingCoreInvoiceLinesCreate", method: "POST", path: "/api/v1/invoice-lines", permission: "BillingCore.Invoices", entity: "InvoiceLine" })), /written through their parent/);
+  assert.match(said((m) => (m.operations[2].path = "/api/v1/invoice-lines/{lineId}")), /has only its list/);
+  assert.match(said((m) => (m.operations[2].permission = "BillingCore.Invoices")), /needs a permission that reads "Invoice"/);
+  assert.match(said((m) => (m.events = [{ name: "billing-core.invoiceline.created", direction: "publishes", entity: "InvoiceLine" }])), /the events are the parent's/);
+});
+
+test("an entity with history is audited tenant data with its ReadHistory permission and operation", () => {
+  const history = (m) => {
+    m.permissions.push({ name: "BillingCore.Invoices.ReadHistory" });
+    m.entities[0].history = true;
+    m.operations.push({ operationId: "billingCoreInvoicesHistory", method: "GET", path: "/api/v1/invoices/{invoiceId}/history", permission: "BillingCore.Invoices.ReadHistory", entity: "Invoice" });
+  };
+  const said = (mutate) => problems((m) => { history(m); mutate(m); }).join("\n");
+  assert.deepEqual(problems(history), []);
+  assert.match(said((m) => (m.entities[0].auditing = false)), /is not audited/);
+  assert.match(said((m) => (m.entities[0].tenancy = "none")), /is not tenant data/);
+  assert.match(said((m) => (m.permissions[2].scope = "host")), /declares no tenant permission/);
+  assert.match(said((m) => m.operations.pop()), /no operation GET/);
+  assert.match(said((m) => (m.operations[2].permission = "BillingCore.Invoices.Read")), /needs the entity's ReadHistory permission/);
+  // The permission of another kind of record is not enough.
+  assert.match(said((m) => (m.operations = m.operations.filter((o) => o.entity !== "Invoice"))), /entity "Invoice" has history but no operation/);
+  assert.match(said((m) => (m.permissions[2].name = "BillingCore.Payments.ReadHistory")), /entity "Invoice" has history but the module declares no tenant permission/);
+  assert.match(said((m) => { m.permissions.push({ name: "BillingCore.Payments.ReadHistory" }); m.operations[2].permission = "BillingCore.Payments.ReadHistory"; }), /needs the entity's ReadHistory permission/);
+  assert.match(said((m) => m.entities.push({ name: "InvoiceLine", linesOf: "BillingCore.Invoice", history: true })), /cannot declare history/);
+});

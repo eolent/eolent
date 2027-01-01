@@ -145,6 +145,20 @@ describe("load", { skip: needs(cfg, "cap:load") }, () => {
     assert.equal(report.verdict, "failed");
   });
 
+  test("a rejected row is accepted only by a line with the code of its rejection", async () => {
+    const data = old([{}, { partner: 99, amount: "0.00" }]);
+    await load(data);
+    const report = await load(data, "check");
+    assert.equal(report.verdict, "failed");
+    const { code } = report.rejected.find((r) => r.legacyId === data.legacy(2));
+    const line = { entity: ld.entity, legacyId: data.legacy(2), reason: "typed again by hand" };
+    assert.equal((await load(data, "check", { accepted: [line] })).verdict, "failed", "a line without a code accepted a rejected row");
+    const other = await load(data, "check", { accepted: [{ ...line, code: `${code}.Other` }] });
+    assert.equal(other.verdict, "failed", "a line with another code accepted the rejected row");
+    assert.ok(listedCodes(other, data.legacy(2)).includes("unused-acceptance"), "the line that matches nothing is not listed");
+    assert.equal((await load(data, "check", { accepted: [{ ...line, code }] })).verdict, "passed");
+  });
+
   test("a run writes one load entry per entity with the count and no entry per record", async () => {
     const data = old([{}, {}]);
     const trace = newTrace();
@@ -231,6 +245,35 @@ describe("load", { skip: needs(cfg, "cap:load") }, () => {
     const line = { check: "amounts", difference: sum.difference, reason: "changed after the load" };
     assert.equal((await load(data, "check", { accepted: [line] })).verdict, "passed");
     assert.equal((await load(data, "check", { accepted: [{ ...line, difference: "-0.02" }] })).verdict, "failed");
+  });
+
+  test("an accepted difference is compared as a number", async () => {
+    const data = old([{ amount: "10.00" }, { amount: "20.00" }]);
+    await load(data);
+    data.row(2).amount = "19.99";
+    const sum = (await load(data, "check")).sums.find((s) => s.check === "amounts");
+    assert.equal(Number(sum.difference), 0.01);
+    // The same number written in another way: a sign in front and a zero behind.
+    const written = `+${sum.difference}${sum.difference.includes(".") ? "0" : ".0"}`;
+    const line = { check: "amounts", difference: written, reason: "changed after the load" };
+    assert.equal((await load(data, "check", { accepted: [line] })).verdict, "passed", `${written} did not accept ${sum.difference}`);
+  });
+
+  test("every accepted line that accepts nothing is listed", async () => {
+    const data = old([{}]);
+    await load(data);
+    const reason = "no longer true";
+    const accepted = [
+      { entity: ld.entity, legacyId: data.legacy(98), reason },
+      { entity: ld.entity, legacyId: data.legacy(99), code: "Eolent.Validation.Required", reason },
+      { entity: ld.entity, legacyId: data.legacy(1), reason },
+      { check: "amounts", difference: "5", reason },
+      { check: "no-such-check", difference: "1", reason }
+    ];
+    const report = await load(data, "check", { accepted });
+    assert.equal(report.verdict, "passed", "a line that accepts nothing failed the check");
+    const unused = report.listed.filter((l) => l.code === "unused-acceptance").map((l) => `${l.entity} ${l.legacyId}`);
+    assert.deepEqual(unused.sort(), accepted.map((a) => `${a.entity ?? a.check} ${a.legacyId ?? ""}`).sort());
   });
 
   test("a mapping that names a secret column or is not valid is refused and writes nothing", async () => {
