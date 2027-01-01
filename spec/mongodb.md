@@ -20,7 +20,7 @@ The configuration is the deployment's, never a tenant's; no API operation reads 
 - In every host environment other than development the connection MUST use TLS. An application configured there without it MUST NOT start.
 - An application with the package and a missing or unreadable configuration MUST NOT start.
 - The application MUST start and serve requests when MongoDB cannot be reached; an access then fails.
-- Readiness (`GET /health/ready`) reports not ready with the reason `mongodb_unreachable` while the database does not answer. Liveness is not affected.
+- Readiness (`GET /health/ready`) reports not ready with the reason `mongodb_unreachable` while the database does not answer; the check waits a bounded time, a few seconds, and then counts as no answer. Liveness is not affected.
 
 The server is the deployment's own. Eolent neither ships nor hosts MongoDB.
 
@@ -35,8 +35,8 @@ A module reaches a collection only through a **tenant collection**. It is the on
 **Rules.**
 
 - **Read and count**: the condition on `tenantId` is added to the caller's filter, so that the caller's filter cannot widen it.
-- **Insert**: `tenantId` is set. A document that already carries another tenant is refused.
-- **Replace**: only a document of the current tenant is replaced, and the replacement keeps its `tenantId`. A replacement that carries another tenant is refused.
+- **Insert**: `tenantId` is set to the current tenant in the binary form above. A document that already carries a `tenantId` is refused when it is any other value or BSON type, the current tenant's UUID in another form included.
+- **Replace**: only a document of the current tenant is replaced, and the replacement keeps its `tenantId`. A replacement that carries such a `tenantId` is refused.
 - **Update and delete**: the condition is added as for a read. An update that writes, removes or renames `tenantId`, or renames another field to it, is refused. An update written as an aggregation pipeline is refused.
 - **Upsert** is not offered.
 - **Filters** that run code on the server (`$where`, `$function`, `$accumulator`) are refused, in any place of a filter, an update or a pipeline.
