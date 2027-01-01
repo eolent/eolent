@@ -172,6 +172,12 @@ export function createJobs({ fault, record }) {
     route.host ? r.tenantKey === NIL : (r.tenantKey === tenant && r.tenantKey !== NIL) || fault === "jobsRunsLeak" || (fault === "jobsHostRunsVisible" && r.tenantKey === NIL);
 
   return {
+    // An entry that another module of the stub added and that was handled: a succeeded run in the tenant's list.
+    handled(tenantKey, job, key) {
+      const traceId = randomBytes(16).toString("hex");
+      const now = new Date().toISOString();
+      runs.push({ id: randomUUID(), job, key, tenantKey, scheduledAt: now, startedAt: now, finishedAt: now, trigger: "queue", status: "succeeded", attempt: 1, traceId, traceparent: `00-${traceId}-${randomBytes(8).toString("hex")}-01` });
+    },
     // route.host: tenancy none (tenant is null); otherwise tenantScoped.
     handle({ route, req, query, tenant, principal, actor, body, json, problem, validation }) {
       if (route.kind === "holidays") {
