@@ -3,7 +3,8 @@
 //
 //   node conformance/stub/public-images.mjs [--port 8083] [--fault <name>]
 //
-// Its "encoding of a copy" knows PNG written by lib/png.mjs, and JPEG only by leaving out the metadata segments.
+// Its "encoding of a copy" knows PNG written by lib/png.mjs (8 bit RGB or RGBA, filter 0 rows; another PNG gets wrong
+// pixels), and JPEG only by leaving out the metadata segments.
 // Faults (each breaks one rule; selftest-expectations.json says which tests must fail): see FAULTS below.
 
 import { createServer } from "node:http";
@@ -56,10 +57,13 @@ function copyOf(bytes, fault) {
 
 // The one part of a multipart body.
 function filePart(raw, contentType) {
-  const boundary = /boundary=([^;]+)/.exec(contentType)[1];
+  const boundary = /boundary=([^;]+)/.exec(contentType ?? "")?.[1];
+  if (!boundary) return undefined;
   const start = raw.indexOf("\r\n\r\n") + 4;
   const end = raw.indexOf(`\r\n--${boundary}`, start);
-  return { name: /filename="([^"]*)"/.exec(raw.toString("latin1", 0, start))[1], bytes: raw.subarray(start, end) };
+  const name = /filename="([^"]*)"/.exec(raw.toString("latin1", 0, start))?.[1];
+  if (start < 4 || end < 0 || name === undefined) return undefined;
+  return { name, bytes: raw.subarray(start, end) };
 }
 
 export function createPublicImagesStub({ fault, auditDelayMs = 50 } = {}) {
@@ -80,6 +84,15 @@ export function createPublicImagesStub({ fault, auditDelayMs = 50 } = {}) {
     publications.delete(f.token);
     lastTokens.set(f.id, f.token);
     delete f.token;
+  };
+
+  // A picture with the right first bytes and a broken rest is not a picture.
+  const tryCopy = (bytes) => {
+    try {
+      return copyOf(bytes, fault);
+    } catch {
+      return undefined;
+    }
   };
 
   return createServer((req, res) => {
@@ -113,6 +126,8 @@ export function createPublicImagesStub({ fault, auditDelayMs = 50 } = {}) {
           "content-disposition": fault === "piDownload" ? "attachment" : "inline",
           ...(fault === "piNoNosniff" ? {} : { "x-content-type-options": "nosniff" }),
           "content-security-policy": "default-src 'none'; sandbox",
+          "cross-origin-resource-policy": "cross-origin",
+          etag: `"${open[1]}"`,
           "cache-control": fault === "piNotCacheable" ? "private, no-store" : "public, max-age=3600"
         });
         return res.end(publication.copy);
@@ -157,9 +172,11 @@ export function createPublicImagesStub({ fault, auditDelayMs = 50 } = {}) {
         const picture = isPng(f.bytes) || isJpeg(f.bytes);
         if (!picture && fault !== "piPublishesAnything") return problem(400, "Eolent.Validation", { errors: [{ code: "Files.Public.NotAnImage" }] });
         if (!f.token || fault === "piNewAddressEachTime") {
+          const copy = picture ? tryCopy(f.bytes) : f.bytes;
+          if (copy === undefined) return problem(400, "Eolent.Validation", { errors: [{ code: "Files.Public.NotAnImage" }] });
           if (f.token) publications.delete(f.token);
           f.token = fault === "piTokenIsId" ? f.id.replaceAll("-", "") : (fault === "piSameAddressAgain" && lastTokens.get(f.id)) || randomBytes(16).toString("base64url");
-          publications.set(f.token, { copy: picture ? copyOf(f.bytes, fault) : f.bytes });
+          publications.set(f.token, { copy });
           audited(r.tenantId, f, true);
         }
         return json(200, show(f));
@@ -171,6 +188,7 @@ export function createPublicImagesStub({ fault, auditDelayMs = 50 } = {}) {
         if (!holds("Products.Products.Update")) return forbidden();
         if (req.method === "POST") {
           const part = filePart(raw, req.headers["content-type"]);
+          if (!part) return problem(400, "Eolent.Validation");
           const added = { id: randomUUID(), recordId: r.id, name: part.name, bytes: Buffer.from(part.bytes) };
           files.set(added.id, added);
           return json(201, show(added), { location: `/api/v1/products/${r.id}/files/${added.id}/content` });
