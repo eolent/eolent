@@ -216,6 +216,8 @@ test("an entity with bulk has the permissions for many and its actions use them"
   assert.match(said((m) => (m.operations[3].permission = "BillingCore.Invoices")), /needs the entity's DeleteMany permission/);
   assert.match(said((m) => m.operations.push(op("billingCoreInvoicesRestoreMany", "POST", "/api/v1/invoices/actions/restore-many", "BillingCore.Invoices.DeleteMany"))), /only an entity with soft delete restores/);
   assert.match(said((m) => (m.permissions[2].name = "BillingCore.Payments.DeleteMany")), /no tenant permission "BillingCore.<Plural>.DeleteMany"/);
+  // A nested collection of the entity gives it no second plural.
+  assert.match(said((m) => { m.operations.push(op("billingCoreInvoicesDeleteFile", "DELETE", "/api/v1/invoices/{invoiceId}/files/{fileId}", "BillingCore.Invoices")); m.permissions[2].name = "BillingCore.Files.DeleteMany"; }), /no tenant permission "BillingCore.<Plural>.DeleteMany"/);
   const restore = (m) => { m.entities[0].softDelete = true; m.operations.push(op("billingCoreInvoicesRestoreMany", "POST", "/api/v1/invoices/actions/restore-many", "BillingCore.Invoices.DeleteMany")); };
   assert.match(said(restore), /no tenant permission "BillingCore.<Plural>.Restore"/);
   assert.doesNotMatch(said((m) => { restore(m); m.permissions.push({ name: "BillingCore.Invoices.Restore" }); }), /Restore/);
