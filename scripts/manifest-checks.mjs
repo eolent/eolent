@@ -115,7 +115,7 @@ export function checkManifest(m) {
   for (const e of m.entities ?? []) {
     if (e.bulk !== true) continue;
     const own = (m.operations ?? []).filter((o) => o.entity === e.name);
-    const has = (method) => own.some((o) => o.method === method && /\{[^/]+\}$/.test(o.path));
+    const has = (method) => own.some((o) => o.method === method && /^\/api\/v1\/[^/{}]+\/\{[^/]+\}$/.test(o.path));
     const needed = [has("DELETE") && ".DeleteMany", has("PATCH") && ".ChangeMany"].filter(Boolean);
     if (needed.length === 0) out.push(`entity "${e.name}" has bulk but neither a delete nor an update`);
     // As for a history: the collection in the path of the entity's operations is its plural.
