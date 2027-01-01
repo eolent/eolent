@@ -212,7 +212,7 @@
           "description": "Optional parts of the contract that the deployment supports, so the tests for them run.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "lines", "softDelete", "load", "importedRecords", "moduleForbidden", "history", "contentLanguages"] }
+          "items": { "enum": ["concurrency", "idempotency", "localization", "audit", "groups", "externalGrants", "jobs", "secretSettings", "webhooks", "incomingWebhooks", "import", "mail", "mailRich", "inboundMail", "inboundMailBasic", "describedResponses", "files", "recordAccess", "signInReset", "everyoneRole", "peopleLookup", "lines", "softDelete", "load", "importedRecords", "moduleForbidden", "history", "contentLanguages", "workQueue"] }
         },
         "culture": { "description": "A culture, other than en, that the deployment has messages for.", "type": "string" }
       }
@@ -234,6 +234,17 @@
         },
         "restricted": { "description": "A perTenant job whose run permission tenant A's principal does not hold.", "$ref": "#/$defs/jobName" },
         "host": { "description": "Optional. A host job that succeeds; its run is started by the host principal.", "$ref": "#/$defs/jobName" }
+      }
+    },
+    "workQueue": {
+      "description": "Required when the deployment claims the capability workQueue (spec/jobs.md, section 9), which needs jobs. Tenant A's and tenant B's principals hold Jobs.Runs.Read, Jobs.Schedules.Manage, the permission of the adding operation and the job's run permission; the tenant A principal tenantALimited, when there is one, holds Jobs.Runs.Read and not the run permission.",
+      "type": "object",
+      "required": ["job", "addPath", "maxAttempts"],
+      "additionalProperties": false,
+      "properties": {
+        "job": { "description": "A perTenant queued job. It makes one audited change for each entry it succeeds with. It fails every attempt of an entry whose key starts with fail-. It fails every attempt of an entry whose key starts with later- until the entry was run again by a person, and then succeeds. It succeeds with any other key.", "$ref": "#/$defs/jobName" },
+        "addPath": { "description": "An operation of the conformance build: POST {\"keys\": [...], \"refuse\": false} makes a change and adds one entry per key in its unit of work, and answers 200. With refuse true it does the same and then refuses the change, answering 400.", "type": "string", "pattern": "^/" },
+        "maxAttempts": { "description": "The attempts of the job, with a backoff short enough that they end within the wait time.", "type": "integer", "minimum": 2, "maximum": 20 }
       }
     },
     "describedResponses": {
