@@ -8,7 +8,7 @@
 - You want tenancy, permissions, audit and localization from the first day, checked by a test suite.
 - You work in .NET, or in Kotlin on Spring Boot, with a React frontend.
 - You build with a coding agent and want it to work within rules that the build checks.
-- **†** An application you already have keeps running, and you want new screens on its own tables, one area at a time. This works with PostgreSQL, SQL Server (.NET) and MySQL (Kotlin). A record kept in several tables that share one key is one screen.
+- **†** An application you already have keeps running, and you want new screens on its own tables, one area at a time. It is designed for PostgreSQL, SQL Server (.NET) and MySQL (Kotlin); the tutorial has been run with PostgreSQL and .NET only. A record kept in several tables that share one key is one screen.
 - **†** Your application sends events to Apache Kafka or reads them from it, or keeps documents in MongoDB beside its relational data.
 
 ## Choose something else when
