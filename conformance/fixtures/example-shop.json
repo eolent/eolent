@@ -19,6 +19,7 @@
     "permission": "Widgets.Widgets.Create",
     "sortProperty": "name",
     "longText": { "property": "notes", "maxLength": 5000 },
+    "jsonField": { "property": "attributes", "maxLength": 5000 },
     "unique": { "property": "code" },
     "search": { "property": "name", "filter": "name" }
   },

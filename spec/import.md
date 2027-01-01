@@ -14,6 +14,8 @@ An entity MUST NOT declare `import` when creating one of its records has an effe
 
 **Not to be confused with an imported entity.** An *imported entity* ([ADR 0018](../docs/adr/0018-imported-entities.md)) is one mapped onto a table of an existing database. This contract is about creating records from rows, for any entity. An imported entity MAY declare `import` when it has a create operation, and everything here applies to it: its records belong to the bound tenant ([tenancy contract](tenancy.md) section 4), and what the database's own triggers do in the unit of work is undone with it. A trigger with an effect beyond the database falls under the rule above.
 
+The value of a [JSON field](api-conventions.md#json-fields) is an object in the row, checked as on create. A screen that imports a file reads the cell as JSON text; a cell that is not a JSON object is an error of the row.
+
 ## 2. The operation
 
 `POST /api/v1/<things>/actions/import` is a custom action on the collection ([API conventions](api-conventions.md) section 3), with the `operationId` `<module><Plural>Import` and `x-eolent-permission` `Module.Plural.Import`.

@@ -78,6 +78,15 @@ const ROLES = { reader: ["Widgets.Widgets.Read"], administrator: ALL, tenantRead
 const HAND_MEMBER = "conformance-hand-member"; // holds the reader role in tenant A by an assignment by hand
 
 // Grants from an external source: the mapping of the source's resources and verbs to permissions.
+// The rules of a JSON field (spec/api-conventions.md section 4): the code of the item, or undefined.
+function badJson(value, fault) {
+  if (value === null) return undefined;
+  if ((typeof value !== "object" || Array.isArray(value)) && fault !== "jsonFieldAnyType") return "Eolent.Validation.Invalid";
+  const text = JSON.stringify(value);
+  if (text.includes("\\u0000") && fault !== "jsonFieldNul") return "Eolent.Validation.Invalid";
+  return text.length > 5000 && fault !== "jsonFieldNoLimit" ? "Eolent.Validation.TooLong" : undefined;
+}
+
 const EXTERNAL = [{ resource: "widgets", verb: "create", permission: "Widgets.Widgets.Create" }];
 // token -> principal. A tenant of null is a host principal; "switch" means it holds the tenant-switching permission.
 export const TOKENS = {
@@ -577,7 +586,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         if (!w) return problem(404, "Eolent.NotFound", "Not found");
         const etag = fault === "noEtag" ? {} : { etag: `"${w.version}"` };
         const notes = fault === "longTextCut" ? w.notes?.slice(0, 100) : w.notes;
-        if (req.method === "GET") return json(200, { id: w.id, name: w.name, version: w.version, notes, code: w.code }, etag);
+        if (req.method === "GET") return json(200, { id: w.id, name: w.name, version: w.version, notes, code: w.code, attributes: w.attributes }, etag);
         // PATCH and DELETE with optimistic concurrency
         const match = req.headers["if-match"];
         if (match === undefined && fault !== "noIfMatchRequired") return problem(428, "Eolent.PreconditionRequired", "Precondition required");
@@ -593,6 +602,12 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         try { patch = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return validation([{ code: "Eolent.Validation.Malformed", detail: "Not valid JSON." }]); }
         const before = w.name;
         if (typeof patch.name === "string") w.name = patch.name;
+        if (patch.attributes !== undefined) {
+          const bad = patch.attributes === null ? undefined : badJson(patch.attributes, fault);
+          if (bad) return validation([{ code: bad, pointer: "/attributes", detail: "The value is not accepted." }]);
+          // The fault merges into the stored object instead of replacing it.
+          w.attributes = fault === "jsonFieldMerged" && patch.attributes !== null ? { ...w.attributes, ...patch.attributes } : (patch.attributes ?? undefined);
+        }
         w.version = String(Number(w.version) + 1);
         record({ tenantId: tenant, actor, kind: "update", outcome: "succeeded", operation: "widgetsWidgetsUpdate", resource: { type: "Widgets.Widget", id: w.id }, changes: [{ path: "/name", old: before, new: w.name }], traceId });
         return json(200, { id: w.id, name: w.name, version: w.version }, fault === "noEtag" ? {} : { etag: `"${w.version}"` });
@@ -600,7 +615,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
 
       if (req.method === "GET") {
         const bad = [];
-        for (const k of url.searchParams.keys()) if (k.startsWith("filter[") && k !== "filter[name]") bad.push({ code: "Eolent.Validation.UnknownValue", parameter: k, detail: "Unsupported filter." });
+        for (const k of url.searchParams.keys()) if (k.startsWith("filter[") && k !== "filter[name]" && !(fault === "jsonFieldFilterable" && k === "filter[attributes]")) bad.push({ code: "Eolent.Validation.UnknownValue", parameter: k, detail: "Unsupported filter." });
         const sort = url.searchParams.get("sort");
         if (sort !== null && !["name", "-name"].includes(sort)) bad.push({ code: "Eolent.Validation.UnknownValue", parameter: "sort", detail: "Unsupported sort." });
         const limitRaw = url.searchParams.get("limit");
@@ -621,7 +636,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         const start = fault === "ignoreCursor" ? 0 : Number(Buffer.from(url.searchParams.get("cursor") ?? "MA", "base64url").toString() || 0);
         const page = items.slice(start, start + (Number.isFinite(limit) && limit > 0 ? limit : 50));
         const next = start + page.length < total && !(q !== null && fault === "searchOnePage") ? Buffer.from(String(start + page.length)).toString("base64url") : null;
-        const body = { items: page.map((w) => ({ id: w.id, name: w.name, code: w.code, ...(fault === "longTextInList" && w.notes !== undefined ? { notes: w.notes } : {}) })), nextCursor: next };
+        const body = { items: page.map((w) => ({ id: w.id, name: w.name, code: w.code, ...(fault === "longTextInList" && w.notes !== undefined ? { notes: w.notes } : {}), ...(fault === "jsonFieldInList" && w.attributes !== undefined ? { attributes: w.attributes } : {}) })), nextCursor: next };
         if (url.searchParams.get("includeTotal") === "true" && fault !== "noTotalCount") body.totalCount = total;
         return json(200, body);
       }
@@ -653,9 +668,11 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         if (fault === "duplicate500") return problem(500, "Eolent.Internal", "Something went wrong");
         return problem(409, "Eolent.Duplicate", "This value is already in use", { detail: fault === "duplicateNamesValue" ? `Another record has the code ${body.code}.` : "Another record has the same code.", properties: ["code"] });
       }
-      const w = { id: randomUUID(), tenantId: tenant, name: body?.name ?? "", notes: body?.notes, code: body?.code, version: "1" };
+      const bad = body?.attributes === undefined ? undefined : badJson(body.attributes, fault);
+      if (bad) return validation([{ code: bad, pointer: "/attributes", detail: "The value is not accepted." }]);
+      const w = { id: randomUUID(), tenantId: tenant, name: body?.name ?? "", notes: body?.notes, code: body?.code, attributes: body?.attributes, version: "1" };
       widgets.push(w);
-      const out = { id: w.id, name: w.name, notes: w.notes, code: w.code, version: w.version };
+      const out = { id: w.id, name: w.name, notes: w.notes, code: w.code, attributes: w.attributes, version: w.version };
       if (key !== undefined) idempotency.set(`${tenant}:${key}`, { hash, status: 201, body: out });
       const created = {
         specversion: "1.0", id: randomUUID(), source: "urn:eolent:module:widgets", type: "widgets.widget.created", time: new Date().toISOString(),
