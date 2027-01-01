@@ -20,7 +20,7 @@ The configuration is the deployment's, never a tenant's; no API operation reads 
 - In every host environment other than development the connection MUST use TLS. An application configured there without it MUST NOT start.
 - An application with the package and a missing or unreadable configuration MUST NOT start.
 - The application MUST start and serve requests when MongoDB cannot be reached; an access then fails.
-- Readiness (`GET /health/ready`) reports not ready with the reason `mongodb_unreachable` while the database does not answer. Liveness is not affected.
+- Readiness (`GET /health/ready`) reports not ready with the reason `mongodb_unreachable` while the database does not answer; the check waits a bounded time, a few seconds, and then counts as no answer. Liveness is not affected.
 
 The server is the deployment's own. Eolent neither ships nor hosts MongoDB.
 
@@ -28,15 +28,15 @@ The server is the deployment's own. Eolent neither ships nor hosts MongoDB.
 
 A module reaches a collection only through a **tenant collection**. It is the only supported way.
 
-**The field.** Every document has the field `tenantId`, a UUID in the standard binary form (BSON binary subtype 4). The tenant collection writes it from the current tenant. Documents have a UUID in `_id`; the tenant collection gives one when the caller has none, and it SHOULD be time-ordered (UUIDv7).
+**The field.** Every document has the field `tenantId`, a UUID in the standard binary form (BSON binary subtype 4). The tenant collection writes it from the current tenant. Documents have a UUID in `_id`, which the tenant collection always gives and which SHOULD be time-ordered (UUIDv7). A caller MUST NOT choose it, and an insert that carries one is refused: MongoDB keeps `_id` unique across all tenants, so a duplicate-key error on a chosen id would tell that a document of another tenant has it ([tenancy](tenancy.md)).
 
 **Without a tenant** every operation MUST fail before anything is sent to the database. There is no operation over all tenants. Work of a job or an event handler runs in the scope of one tenant, as for the relational data.
 
 **Rules.**
 
-- **Read and count**: the condition on `tenantId` is added to the caller's filter, so that the caller's filter cannot widen it.
-- **Insert**: `tenantId` is set. A document that already carries another tenant is refused.
-- **Replace**: only a document of the current tenant is replaced, and the replacement keeps its `tenantId`. A replacement that carries another tenant is refused.
+- **Read and count**: the condition on `tenantId` and the caller's filter are combined with `$and`, so that the caller's filter cannot widen it.
+- **Insert**: `tenantId` is set to the current tenant in the binary form above. A document that already carries a `tenantId` is refused when it is any other value or BSON type, the current tenant's UUID in another form included.
+- **Replace**: only a document of the current tenant is replaced. The replacement keeps the stored `tenantId`: a `tenantId` that it carries is accepted only when it is the current tenant's UUID in the binary form above, and any other value or BSON type is refused, as for an insert.
 - **Update and delete**: the condition is added as for a read. An update that writes, removes or renames `tenantId`, or renames another field to it, is refused. An update written as an aggregation pipeline is refused.
 - **Upsert** is not offered.
 - **Filters** that run code on the server (`$where`, `$function`, `$accumulator`) are refused, in any place of a filter, an update or a pipeline.
@@ -51,7 +51,7 @@ A name of a collection SHOULD begin with the name of the module and an underscor
 
 ## 3. One change in two databases
 
-A change that spans the relational database and MongoDB is **not one transaction**. A module MUST NOT rely on both being written together. The pattern is: the relational change publishes an event through the outbox, and a handler of that event writes the document. The handler MUST be safe to run again, since an event is delivered at least once ([events](events.md)).
+A change that spans the relational database and MongoDB is **not one transaction**. A module MUST NOT rely on both being written together. The pattern is: the relational change publishes an event through the outbox, and a handler of that event writes the document. The handler MUST be safe to run again, since an event is delivered at least once ([events](events.md)): it keeps the key of what it wrote in a property of the document with a unique index, not in `_id`.
 
 ## 4. Personal data
 
@@ -67,7 +67,7 @@ Against a real MongoDB server, with two tenants A and B and documents of A:
 
 1. B reads, counts and aggregates nothing of A's, also with a filter that names A's `tenantId` or a document id of A, and with `$or` around it.
 2. B updates, replaces and deletes nothing of A's; A's documents are unchanged.
-3. An insert, replace or update that would set or change `tenantId` is refused.
+3. An insert or replace that carries a `tenantId` other than the current tenant's UUID in the binary form is refused, so is an update that writes, removes or renames `tenantId`, and so is an insert that carries an `_id`.
 4. Every refused stage and operator of section 2 is refused, also inside `$facet`.
 5. Without a tenant every operation fails.
 6. A unique index accepts the same value in two tenants and refuses it twice in one.
