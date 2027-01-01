@@ -138,7 +138,7 @@ export function checkManifest(m) {
   }
   for (const t of m.agentTools ?? []) {
     const o = (m.operations ?? []).find((x) => x.operationId === t.operation);
-    if (o?.path.endsWith("/actions/delete-many") && t.risk !== "high") out.push(`agent tool "${t.operation}" deletes data and must have risk "high"`);
+    if (o?.path.endsWith("/actions/delete-many") && (t.risk !== "high" || t.requiresApproval !== true)) out.push(`agent tool "${t.operation}" deletes data and must have risk "high" and require approval`);
   }
 
   // Warnings (spec/warnings.md): the permission to confirm is one of the module, of a tenant.
