@@ -64,6 +64,7 @@ More detail: [docs/vision.md](docs/vision.md).
 - [AI-friendliness](docs/ai-friendliness.md)
 - [Using Eolent with Claude Code and other coding agents](docs/using-with-coding-agents.md)
 - [Module author guide](docs/module-author-guide.md)
+- Tutorials for old data (not released yet): [screens on an existing database](docs/tutorials/screens-on-an-existing-database.md), [records from a spreadsheet](docs/tutorials/importing-a-spreadsheet.md)
 - [Using your company's sign-in and permission services](docs/company-sign-in-and-permission-services.md)
 - [Security model: the framework's rules and how they are tested](docs/security-model.md)
 - [Multi-language approach](docs/multi-language.md)
