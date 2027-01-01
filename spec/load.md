@@ -158,6 +158,10 @@ Such a module is loaded by its normal create inside a **load scope**, which keep
 
 A record of another module is reached only through that module's contracts.
 
+### 5.4 Left out by a writer
+
+A writer may leave a row out by a code of its module, for an old row for which there is nothing to write. Nothing is written and no map row is made; the row is counted in `leftOut` and listed with that code; and a later run asks again. A module names the codes by which its writer MAY do so; any other code rejects the row. Only a row that would make a new record can be left out. A `plan` does not create, so it does not say which rows a writer will leave out.
+
 ## 6. Silence
 
 - A load MUST NOT publish an event of a module, and MUST NOT queue a message, job, e-mail or webhook.
@@ -260,6 +264,8 @@ The version in the map includes the writes of the second pass and of the handler
 ### 9.3 Erasure
 
 When a module erases a loaded record, it MUST, in the same unit of work, record a tombstone ([ADR 0009](../docs/adr/0009-cross-module-references.md) rule 2) for the legacy identifier of **every** map row of that record, the keys of merged records included, and remove those rows. A load MUST check tombstones before it writes a row.
+
+A tombstone keeps the id of the record that the erasure left behind, where there is one. A writer of an **issued document** MAY name reference fields that resolve through a tombstone to that record: the row is then written as such a document exists when its party is erased after it was issued. A reference of any other field to a tombstoned legacy identifier rejects the row, and the row of the erased record itself is never loaded.
 
 ### 9.4 Stop and go on
 
@@ -382,7 +388,7 @@ An erasure (section 9.3) changes what a check sees. The erased record is no long
 | `samples` | for 20 records of each entity: `entity`, `legacyId`, `id`, `old`, `new` |
 
 - In `counts`, `read` MUST equal the sum of `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted` and `erased`. `goneAbsent` and `goneLeftOut` (section 9.2) are not part of that sum: they count records, not rows read.
-- A `code` of a rejection or a mark is an item code of the [error format](error-format.md) or a code of the module, or one of `Eolent.Load.ReferenceErased`, `defaulted`, `no-owner` and `unresolved`. A code in `listed` is one of `kept`, `gone`, `deleted`, `erased`, `not-updatable`, `merge-difference`, `merge-refused`, `missing-file`, `refused-file`, `unmatched-user`, `inexact-time`, `outside-series`, `expired-history` and `unused-acceptance`.
+- A `code` of a rejection or a mark is an item code of the [error format](error-format.md) or a code of the module, or one of `Eolent.Load.ReferenceErased`, `defaulted`, `no-owner` and `unresolved`. A code in `listed` is one of `kept`, `gone`, `deleted`, `erased`, `not-updatable`, `merge-difference`, `merge-refused`, `missing-file`, `refused-file`, `unmatched-user`, `inexact-time`, `outside-series`, `expired-history` and `unused-acceptance`, or a code of a module by which its writer left a row out (section 5.4).
 - The samples are the records with the smallest ids, so two checks show the same ones.
 
 ## 13. Secrets and personal data
