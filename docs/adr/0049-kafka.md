@@ -1,6 +1,6 @@
 # ADR 0049: Kafka, as an optional module
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 
 ## Context
