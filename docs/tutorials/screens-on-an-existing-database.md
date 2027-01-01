@@ -108,7 +108,7 @@ They go into a schema of their own, `eolent`.
 The generator writes no sign-in. For a trial on your own machine only, add this to `src/Shop.Host/Program.cs`, before `app.MapEolentOpenApi`, with `using Microsoft.AspNetCore.Http;` at the top:
 
 ```csharp
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Trial:SignIn"))
 {
     app.MapPost("/api/v1/login", (LoginRequest request, IOwnTokenIssuer issuer, IConfiguration configuration) =>
         configuration["TRIAL_PASSWORD"] is { Length: > 0 } password && request.Email == "admin@example.com" && request.Password == password
@@ -117,11 +117,12 @@ if (app.Environment.IsDevelopment())
 }
 ```
 
-and `internal sealed record LoginRequest(string Email, string Password);` at the end of the file. This is not a sign-in design: it signs in one fixed person with one shared password. Delete the block before you deploy the application anywhere, and replace it with real accounts before anybody else uses it.
+and `internal sealed record LoginRequest(string Email, string Password);` at the end of the file. This is not a sign-in design: it signs in one fixed person with one shared password. Delete the block before you deploy the application anywhere, and replace it with real accounts before anybody else uses it. The block does nothing unless `Trial:SignIn` is `true`, which step 9 sets for your trial only.
 
 ## 9. Run it
 
 ```bash
+export Trial__SignIn=true
 export TRIAL_PASSWORD='<choose one>'
 ASPNETCORE_URLS=http://localhost:5080 dotnet run --project src/Shop.Host
 ```
