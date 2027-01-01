@@ -78,7 +78,7 @@ const ROLES = { reader: ["Widgets.Widgets.Read"], administrator: ALL, tenantRead
 const HAND_MEMBER = "conformance-hand-member"; // holds the reader role in tenant A by an assignment by hand
 
 // The rules of a JSON field (spec/api-conventions.md section 4): the code of the item, or undefined.
-const JSON_MAX_LENGTH = 5000; // resource.jsonField.maxLength of the fixtures this stub is run with (example, example-shop, example-single)
+export const JSON_MAX_LENGTH = 5000; // resource.jsonField.maxLength of the fixtures this stub is run with (example, example-shop, example-single)
 const holdsNul = (v) => typeof v === "string" ? v.includes("\0") : v !== null && typeof v === "object" && Object.entries(v).some(([k, x]) => holdsNul(k) || holdsNul(x));
 
 function badJson(value, fault) {
