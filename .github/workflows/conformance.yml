@@ -14,17 +14,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The merge commit of the pull request and its first parent, the base branch.
+          fetch-depth: 2
+      # A pull request that changes only documentation (Markdown outside conformance/) skips the steps below. The job itself
+      # always runs, because "Runner self-test" is a required check: a paths filter would leave it pending, and a job
+      # skipped after a failed detection job would count as passed. A push to main always runs everything, because
+      # docs/release-checklist.md relies on the check of the tagged commit.
+      - name: Is this a documentation-only pull request?
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          set -o pipefail
+          node scripts/docs-only.mjs HEAD^1 HEAD | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
+        if: steps.changes.outputs.docs_only != 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.changes.outputs.docs_only != 'true'
       - run: npm run conformance:selftest
+        if: steps.changes.outputs.docs_only != 'true'
       - name: Build the runner image
+        if: steps.changes.outputs.docs_only != 'true'
         run: docker build -f conformance/Dockerfile -t eolent-conformance .
       # The tokens below are placeholders that only the local stub accepts. Do not copy them into a workflow
       # that runs against a real deployment.
       - name: Run the image against the stub
+        if: steps.changes.outputs.docs_only != 'true'
         run: |
           node conformance/permission-service/server.mjs --port 8099 &
           node conformance/webhook-receiver/server.mjs --port 8098 &
@@ -49,6 +67,7 @@ jobs:
             -e EOLENT_INBOUND_MAIL_BASIC_SECRET="$(node -e 'import("./conformance/stub/webhooks.mjs").then((m) => console.log(m.INBOUND_BASIC_SECRET))')" \
             eolent-conformance
       - name: Run the image against the stub in single mode
+        if: steps.changes.outputs.docs_only != 'true'
         run: |
           node conformance/stub/server.mjs --port 8081 --single --local-roles &
           ready=0

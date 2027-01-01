@@ -66,6 +66,7 @@ test("the pinned holidays match the rules they come from", () => {
 test("the derivation itself gives the known dates", () => {
   assert.equal(iso(easter(2026)), "2026-04-05");
   assert.equal(iso(easter(2027)), "2027-03-28");
+  assert.equal(iso(easter(2028)), "2028-04-16");
   assert.ok(us(2027).includes("2027-12-31"), "New Year's Day 2028 is observed on Friday 31 December 2027");
   assert.ok(!us(2028).includes("2028-01-01"));
 });

@@ -123,6 +123,8 @@ A credit note copies its seller, customer, currency, `conversionRate`, `accounti
 
 Checks: `documentType` in `invoice`, `creditNote`; `correctsInvoiceId` is not null exactly for `creditNote`; a confirmed credit note has a `reason` and a `grandTotal` below zero (there is **no** such check on the sign of an invoice: rows confirmed before I3b may be negative); `creditedTotal` and `creditedTotalAccounting` are zero or negative (`ck_invoicing_invoice_credited_total`); `status` in `draft`, `confirmed`; a confirmed invoice has `documentNumber`, `confirmedAt`, all four totals and a snapshot; a draft has none of them. There is no check between the three dates: a due date before the issue date is the user's business. Indexes: `(tenantId, correctsInvoiceId)`, `(tenantId, sellerId, issueDate)`, `(tenantId, customerCompanyId)`, `(tenantId, taxPointDate)` where confirmed (tax reads), `(tenantId, documentNumber)`, unique `(tenantId, legacyId)` where not null.
 
+On a **loaded** document `lineTotal` is the old system's and can differ from `quantity × unitPrice`, and the instalments can fail IP1 and IP2; the document is marked then (G10, G11). Nothing recomputes them.
+
 **Source (O1 to O5, planned).** `sourceModule` (text 100), `sourceType` (text 100), `sourceId` (text 100), `sourceLabel` (text 255), all null for an invoice made in Invoicing; the first three are set together. `sourceKey` (text 64, internal, null without a source): the lower-case hexadecimal SHA-256 of `{length of module}:{module}{length of type}:{type}{id}` in UTF-8. Unique `(tenantId, sourceKey)` where not null: a hash, because databases compare text differently (with or without regard to case and accents) and the source must match exactly. No foreign key: the source belongs to another module. `InvoiceLine.agreedPrice` (boolean, default false, O4).
 
 ### InvoiceLine
@@ -144,6 +146,12 @@ The print link of a confirmed invoice or credit note (I12, CN12): `id`, `tenantI
 ### InvoiceSend
 
 **Planned (PD4).** `invoiceId` (foreign key with the tenant), `recipients` (text, null once removed), `replyTo` (text 320, null), `pdfSha256` (32 bytes), `status` (`queued`, `sent`, `failed`), `failureReason` (text 50, null), `sentBy` (uuid), `createdAt`. The mail key is `invoicing:send:<id>`, which holds no personal data. Index `(tenantId, invoiceId)`.
+
+### IssuedFile
+
+The stored PDF of a confirmed invoice or credit note (IS3), table `invoicing_issued_file`: `documentId` (primary key with `tenantId`, foreign key to Invoice), `fileId` (the file in the [files module](../../spec/files.md)), `sha256` (32 bytes), `origin` (`issued`, `completedLater` or `oldSystem`), `createdAt`. A row is written once and never changed. The file belongs to the owner type `Invoicing.IssuedFile` with the document's id as owner id; no operation of the module or of the files module's mapping serves or removes it by that owner. This is on purpose (ADR 0057 decision 4): under the invoice's own resource type, the files operations of the invoice could remove or replace the file. The row of this table is the link from the document to its file.
+
+The **snapshot** of Invoice (IS1) is JSON: `seller`, `customer`, `bank`, and `version` (2), `language`, `layout` (`"1"`), `labels` (the words of the page in that language, by key), `currencyDecimals`, `accountingCurrency`, `correctedDocumentNumber`, `lines` (`lineId`, `productCode`, `productName`, `unit`, `taxRateName`) and `completedLater`. A snapshot without `version` is older than IS1.
 
 ## 4. What the database enforces and what it cannot
 
