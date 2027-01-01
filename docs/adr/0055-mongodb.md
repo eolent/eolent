@@ -1,6 +1,6 @@
 # ADR 0055: MongoDB beside the relational data
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 
 ## Context
