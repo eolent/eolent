@@ -69,7 +69,7 @@ More detail: [docs/vision.md](docs/vision.md).
 - [Using your company's sign-in and permission services](docs/company-sign-in-and-permission-services.md)
 - [Security model: the framework's rules and how they are tested](docs/security-model.md)
 - [Multi-language approach](docs/multi-language.md)
-- [Trial: new screens on the tables of an existing application](docs/trials/existing-application-2026-12-30.md)
+- [Trial: new screens on the tables of an existing application](docs/trials/existing-application-2026-12-30.md) and its [second run](docs/trials/existing-application-second-run-2027-01.md)
 - [Roadmap](docs/roadmap.md)
 - [What is free and what is commercial](docs/free-and-commercial.md)
 - [Architecture decision records](docs/adr/)
