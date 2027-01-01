@@ -83,6 +83,15 @@ describe("jobs", { skip: needs(cfg, "cap:jobs") }, () => {
     assertProblem(res, { status: 403, code: "Eolent.Forbidden" });
   });
 
+  test("a listed job says canBeStarted only to a caller who holds its run permission", async () => {
+    const res = await request(cfg, { path: "/api/v1/jobs", principal: "tenantA" });
+    assert.equal(res.status, 200, `listing the jobs: ${res.status} ${res.text.slice(0, 200)}`);
+    const listed = (name) => res.json.items.find((j) => j.name === name);
+    assert.equal(listed(jobs.succeeds)?.canBeStarted, true, "a caller who holds the job's run permission may start it");
+    assert.ok(listed(jobs.restricted), "the job the caller may not start is still listed");
+    assert.notEqual(listed(jobs.restricted).canBeStarted, true, "a caller without the job's run permission is told it may start the job");
+  });
+
   test("another tenant does not see a run, and its identifier looks like a nonexistent one", async () => {
     const res = await start(jobs.succeeds, "tenantA");
     assert.equal(res.status, 202);

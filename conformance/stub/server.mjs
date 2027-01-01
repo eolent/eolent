@@ -82,7 +82,7 @@ const EXTERNAL = [{ resource: "widgets", verb: "create", permission: "Widgets.Wi
 export const TOKENS = {
   "token-a": { id: "2c4e6a80-1f3b-4d5c-8e7a-9b0c1d2e3f40", tenant: TENANT_A, permissions: ALL },
   "token-b": { id: "3d5f7b91-2a4c-4e6d-9f8b-0c1d2e3f4051", tenant: TENANT_B, permissions: ALL },
-  "token-a-limited": { id: "4e608ca2-3b5d-4f7e-8a9c-1d2e3f405162", tenant: TENANT_A, permissions: [] },
+  "token-a-limited": { id: "4e608ca2-3b5d-4f7e-8a9c-1d2e3f405162", tenant: TENANT_A, permissions: ["Jobs.Runs.Read"] },
   // Host principals hold host permissions only (spec/permissions.md), never the collection's or the audit log's.
   "token-host": { id: "5f719db3-4c6e-408f-9bad-2e3f40516273", tenant: null, level: "host", permissions: ["Tenants.Tenants.Read", "Identity.GroupMapping.Read", ...JOBS_HOST_PERMISSIONS, ...SETTINGS_HOST_PERMISSIONS, ...WEBHOOKS_HOST_PERMISSIONS] },
   "token-host-switch": { id: "60822ec4-5d7f-4190-8cbe-3f4051627384", tenant: null, level: "host", switch: true, permissions: ["Tenants.Tenants.Switch"] },
@@ -424,7 +424,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if ((jobsPath?.host || settingsPath?.host || webhooksPath?.host) && single && fault !== "singleHostOnlyServed") return problem(404, "Eolent.NotFound", "Not found");
       if (jobsPath?.host) {
         if (principal.tenant !== null || !principal.permissions.includes(jobsPermission(jobsPath, req.method))) return problem(403, "Eolent.Forbidden", "Forbidden");
-        return jobs.handle({ route: jobsPath, req, tenant: null, principal, actor, body: parsedBody(), json, problem, validation });
+        return jobs.handle({ route: jobsPath, req, query: url.searchParams, tenant: null, principal, actor, body: parsedBody(), json, problem, validation });
       }
       // The host operations of the webhooks module (tenancy none), likewise.
       if (webhooksPath?.host) {
@@ -531,7 +531,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
       if (mailPath) return mail.handle({ tenant, body: parsedBody(), json, validation });
       if (webhooksPath) return webhooks.handle({ route: webhooksPath, req, owner: tenant, body: parsedBody(), json, problem, validation });
       if (settingsPath) return settings.handle({ route: settingsPath, req, tenant, actor, body: parsedBody(), json, problem, validation, traceId });
-      if (jobsPath) return jobs.handle({ route: jobsPath, req, tenant, principal, actor, body: parsedBody(), json, problem, validation });
+      if (jobsPath) return jobs.handle({ route: jobsPath, req, query: url.searchParams, tenant, principal, actor, body: parsedBody(), json, problem, validation });
 
       if (recordsPath) return records.handle({ route: recordsPath, req, url, tenant, actor, traceId, body: parsedBody(), json, problem, validation });
 
