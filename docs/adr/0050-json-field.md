@@ -1,6 +1,6 @@
 # ADR 0050: A JSON field type
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 
 ## Context
