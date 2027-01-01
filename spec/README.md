@@ -28,9 +28,10 @@ The specification is the language-neutral contract that every Eolent implementat
 | [mongodb.md](mongodb.md) | The optional MongoDB package: a connection beside the relational data whose collections always filter by tenant |
 | [import.md](import.md) | Import: many records of one entity from rows in one request, checked first without writing, all or nothing, with linked records named by their name |
 | [load.md](load.md) | Load: the data of an old application into a new one, with a mapping file ([schema](load-mapping.schema.json), [examples](load-examples/)) and accepted differences ([schema](load-accepted.schema.json)), marks, repeated runs and a check against the old database |
-| [tooling/tools.v1.json](tooling/tools.v1.json) | The 23 tools of the development-time MCP server `eolent mcp`: names, input schemas and annotations that every stack's server must match (descriptions are per stack) ([tooling/README.md](tooling/README.md)) |
+| [tooling/tools.v1.json](tooling/tools.v1.json) | The 24 tools of the development-time MCP server `eolent mcp`: names, input schemas and annotations that every stack's server must match (descriptions are per stack) ([tooling/README.md](tooling/README.md)) |
 | [lines.md](lines.md) | Lines of a record: saved with it in one request, one version, totals computed by the server with a preview, one audit entry per changed line |
 | [history.md](history.md) | History of one record: who changed what and when, for a person who may read the record, without access to the audit log |
+| [many-rows.md](many-rows.md) | Several records deleted, changed or restored in one request: all or nothing, a version per record, every wrong record in one answer |
 | [examples/](examples/) | Example manifests; each must validate against the schema |
 | [conformance/](conformance/README.md) | Layout and categories of the black-box conformance tests |
 
@@ -40,7 +41,7 @@ Every module ships a manifest that declares what it provides, so tools and agent
 
 - identity (`name`, `version`, `displayName`, `description`) and `dependencies`
 - `permissions`, `features` and `settings`
-- `entities`, with tenancy, soft-delete, auditing behaviour (`auditing`, `auditReads`), `sensitiveProperties`, `history` and, for the lines of a record, `linesOf`
+- `entities`, with tenancy, soft-delete, auditing behaviour (`auditing`, `auditReads`), `sensitiveProperties`, `history`, `bulk` and, for the lines of a record, `linesOf`
 - `operations`: each API operation with the permission, feature and entity it uses. It is to be generated from the code by the build, not written by hand, and checked against the OpenAPI description once the consistency check lands (D11); until then it is not verified ([ADR 0007](../docs/adr/0007-manifest-0-2.md))
 - `agentTools`: the operations the module opts in to expose to AI agents, each with a risk class and an approval flag
 - `errors`: the error codes the module defines
@@ -130,3 +131,5 @@ The manifest carries a `manifestVersion`. While the specification is a draft (`0
 - **v1** (tooling) A field of `add_module` and `add_entity` takes the optional `sortable` and `filterable` (an optional extension of `v1`): the list can be sorted or filtered by it, with an index. A stack offers them once its pin names this commit or a later one.
 - **0.1** (load, draft; 2026-12-31; the manifest stays at `0.2`) A line of `accepted.json` accepts a rejected row only when it names the `code` of the rejection; a line without `code` accepts a conflict only, so a file written before must add the code to its lines of rejected rows. The file has a schema, [load-accepted.schema.json](load-accepted.schema.json). Section 12.2 says what an erasure does to a check, and `close` is refused after one ([load contract](load.md)). The conformance category *load* checks the acceptance.
 - **0.1** (files, manifest, draft; 2026-12-30; the manifest stays at `0.2`, `publicImages` is an added optional property of an entity) Public pictures ([files contract](files.md) section 8, [ADR 0053](../docs/adr/0053-public-images.md)): a published, re-encoded copy of a picture at a public address. New conformance capability `publicImages`. Not a breaking change. Nothing is implemented yet.
+- **v1** (tooling, 2026-12-30) The tool `add_bulk` and the optional `add_entity` property `bulk` ([many rows](many-rows.md)). Conformance: the bulk fixtures may name `serverProperties`; the soft delete category counts only its own records.
+- **0.1** (many rows, manifest, audit, soft delete, API conventions, 2026-12-30, draft; the manifest stays at `0.2`) Added the many rows contract ([many-rows.md](many-rows.md), [ADR 0051](../docs/adr/0051-several-records-at-once.md)): the optional entity property `bulk`, the permissions `DeleteMany` and `ChangeMany` of a kind of record and the collection actions `delete-many`, `change-many` and `restore-many`. `count` of an audit entry covers them. A new conformance category *many rows* (capability `bulk`, fixtures section `bulk`, stub `conformance/stub/bulk.mjs`). No released manifest declares `bulk`, so nothing existing changes.

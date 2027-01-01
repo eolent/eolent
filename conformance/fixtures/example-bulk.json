@@ -1,0 +1,102 @@
+{
+  "$schema": "../fixtures.schema.json",
+  "fixturesVersion": "0.1",
+  "tenants": {
+    "a": {
+      "id": "6b1f0f7e-3b0e-4b8c-8f6f-1a2d6f7c9e10"
+    },
+    "b": {
+      "id": "9c2d1a3e-4f5b-4a6c-8d7e-0f1a2b3c4d5e"
+    }
+  },
+  "principals": {
+    "tenantA": {
+      "tokenEnv": "EOLENT_TOKEN_TENANT_A"
+    },
+    "tenantB": {
+      "tokenEnv": "EOLENT_TOKEN_TENANT_B"
+    }
+  },
+  "resource": {
+    "collectionPath": "/api/v1/orders",
+    "createBody": {
+      "title": "conformance record"
+    },
+    "permission": "Sales.Orders.Create"
+  },
+  "deployment": {
+    "tenancy": "multi",
+    "capabilities": [
+      "audit",
+      "bulk"
+    ]
+  },
+  "bulk": {
+    "collectionPath": "/api/v1/orders",
+    "record": {
+      "state": "open",
+      "note": "conformance"
+    },
+    "textProperty": "title",
+    "resourceType": "Sales.Order",
+    "change": {
+      "property": "state",
+      "value": "closed"
+    },
+    "lockedRecord": {
+      "state": "locked"
+    },
+    "lockedCode": "Sales.Order.Locked",
+    "unlistedProperty": "code",
+    "serverProperties": ["revision"],
+    "limit": 200,
+    "principals": {
+      "noMany": {
+        "tokenEnv": "EOLENT_TOKEN_BK_NOMANY"
+      },
+      "noSingle": {
+        "tokenEnv": "EOLENT_TOKEN_BK_NOSINGLE"
+      },
+      "noRestore": {
+        "tokenEnv": "EOLENT_TOKEN_BK_NORESTORE"
+      }
+    },
+    "plain": {
+      "collectionPath": "/api/v1/quotes",
+      "record": {
+        "state": "open",
+        "note": "conformance"
+      },
+      "textProperty": "title",
+      "resourceType": "Sales.Quote",
+      "change": {
+        "property": "state",
+        "value": "closed"
+      }
+    },
+    "owned": {
+      "collectionPath": "/api/v1/visits",
+      "record": {
+        "state": "open",
+        "note": "conformance"
+      },
+      "textProperty": "title",
+      "resourceType": "Sales.Visit",
+      "change": {
+        "property": "state",
+        "value": "closed"
+      },
+      "principals": {
+        "owner": {
+          "tokenEnv": "EOLENT_TOKEN_BK_OWNER"
+        },
+        "other": {
+          "tokenEnv": "EOLENT_TOKEN_BK_OTHER"
+        },
+        "auditor": {
+          "tokenEnv": "EOLENT_TOKEN_BK_AUDITOR"
+        }
+      }
+    }
+  }
+}

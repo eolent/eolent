@@ -79,7 +79,7 @@ export function checkManifest(m) {
     if (linesOfParent.has(parentName)) out.push(`entity "${parentName}" has two lines entities, "${linesOfParent.get(parentName)}" and "${e.name}"`);
     else linesOfParent.set(parentName, e.name);
     if ((e.tenancy ?? "tenantScoped") !== (parent.tenancy ?? "tenantScoped")) out.push(`entity "${e.name}" must have the tenancy of its parent "${parentName}"`);
-    for (const key of ["softDelete", "import", "history"]) if (e[key] === true) out.push(`entity "${e.name}" is lines and cannot declare ${key}`);
+    for (const key of ["softDelete", "import", "history", "bulk"]) if (e[key] === true) out.push(`entity "${e.name}" is lines and cannot declare ${key}`);
     if (e.recordAccess !== undefined) out.push(`entity "${e.name}" is lines and cannot declare recordAccess`);
     // Its only operation is the list, with a permission that reads the parent.
     const reads = new Set((m.operations ?? []).filter((o) => o.entity === parentName && o.method === "GET").map((o) => o.permission));
@@ -108,6 +108,37 @@ export function checkManifest(m) {
     );
     if (!declared) out.push(`entity "${e.name}" has history but the module declares no tenant permission "${prefix}<Plural>.ReadHistory"`);
     for (const [i, o] of read.entries()) if (!isOwn(o.permission, plurals[i])) out.push(`operation "${o.operationId}" reads a history and needs the entity's ReadHistory permission`);
+  }
+
+  // Several records at once (spec/many-rows.md): the permissions of their own, and the three collection actions.
+  const manyPermission = { "delete-many": ".DeleteMany", "change-many": ".ChangeMany", "restore-many": ".DeleteMany" };
+  for (const e of m.entities ?? []) {
+    if (e.bulk !== true) continue;
+    const own = (m.operations ?? []).filter((o) => o.entity === e.name);
+    const has = (method) => own.some((o) => o.method === method && /^\/api\/v1\/[^/{}]+\/\{[^/]+\}$/.test(o.path));
+    const needed = [has("DELETE") && ".DeleteMany", has("PATCH") && ".ChangeMany"].filter(Boolean);
+    if (needed.length === 0) out.push(`entity "${e.name}" has bulk but neither a delete nor an update`);
+    // As for a history: the collection in the path of the entity's operations is its plural.
+    const plurals = [...new Set(own.flatMap((o) => {
+      const path = /^\/api\/v1\/([^/{}]+)(?:\/\{[^/]+\}|\/actions\/(?:delete-many|change-many|restore-many))?$/.exec(o.path);
+      return path ? [path[1].replaceAll("-", "").toLowerCase()] : [];
+    }))];
+    const isOwn = (name, suffix) => plurals.length
+      ? plurals.some((plural) => name.toLowerCase() === `${prefix}${plural}${suffix}`.toLowerCase())
+      : name.startsWith(prefix) && name.endsWith(suffix);
+    const declared = (suffix) => (m.permissions ?? []).some((p) => isOwn(p.name, suffix) && (p.scope ?? "tenant") === "tenant");
+    for (const suffix of needed) if (!declared(suffix)) out.push(`entity "${e.name}" has bulk but the module declares no tenant permission "${prefix}<Plural>${suffix}"`);
+    for (const o of own) {
+      const action = /\/actions\/(delete-many|change-many|restore-many)$/.exec(o.path)?.[1];
+      if (!action) continue;
+      if (!o.permission || !isOwn(o.permission, manyPermission[action])) out.push(`operation "${o.operationId}" needs the entity's ${manyPermission[action].slice(1)} permission`);
+      if (action === "restore-many" && !declared(".Restore")) out.push(`operation "${o.operationId}": the module declares no tenant permission "${prefix}<Plural>.Restore"`);
+      if (action === "restore-many" && e.softDelete !== true) out.push(`operation "${o.operationId}": only an entity with soft delete restores`);
+    }
+  }
+  for (const t of m.agentTools ?? []) {
+    const o = (m.operations ?? []).find((x) => x.operationId === t.operation);
+    if (o?.path.endsWith("/actions/delete-many") && (t.risk !== "high" || t.requiresApproval !== true)) out.push(`agent tool "${t.operation}" deletes data and must have risk "high" and require approval`);
   }
 
   for (const p of m.permissions ?? []) {

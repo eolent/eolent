@@ -1254,5 +1254,34 @@
     "piAuditsAddress": [
       "publishing and taking back are audited, without the address"
     ]
+  },
+  "bulkFaults": {
+    "bkPartial": ["a stale version among good ones changes nothing", "a record that a rule refuses among good ones changes nothing", "a record that was never there or is deleted is not found, and nothing is changed", "a record of another tenant is not found, and nothing is changed", "every wrong record is reported in one answer, by its row", "an undo after one of the records was restored restores nothing", "an undo after one of the records was restored and deleted again restores nothing", "a record that the caller cannot write answers as one that is not there"],
+    "bkStopsAtFirst": ["a record that was never there or is deleted is not found, and nothing is changed", "every wrong record is reported in one answer, by its row", "a value that the update refuses is an error of each record, with its field", "more records than the limit are refused"],
+    "bkRowFromZero": ["a stale version among good ones changes nothing", "a record that a rule refuses among good ones changes nothing", "a record that was never there or is deleted is not found, and nothing is changed", "a record of another tenant is not found, and nothing is changed", "every wrong record is reported in one answer, by its row", "a value that the update refuses is an error of each record, with its field", "an undo after one of the records was restored restores nothing", "an undo after one of the records was restored and deleted again restores nothing", "a refused request writes no audit entry of a change", "a record that the caller cannot write answers as one that is not there"],
+    "bkNoId": ["a stale version among good ones changes nothing", "a record that a rule refuses among good ones changes nothing", "a record that was never there or is deleted is not found, and nothing is changed", "a record of another tenant is not found, and nothing is changed", "every wrong record is reported in one answer, by its row", "a value that the update refuses is an error of each record, with its field", "an undo after one of the records was restored restores nothing", "an undo after one of the records was restored and deleted again restores nothing", "a refused request writes no audit entry of a change", "a record that the caller cannot write answers as one that is not there"],
+    "bkNoField": ["a value that the update refuses is an error of each record, with its field"],
+    "bkVersionIgnored": ["a stale version among good ones changes nothing", "every wrong record is reported in one answer, by its row", "an undo after one of the records was restored and deleted again restores nothing"],
+    "bkDeleteKeepsVersion": ["delete-many deletes every record and restore-many restores what it answered", "an undo after one of the records was restored and deleted again restores nothing"],
+    "bkRuleSkipped": ["a record that a rule refuses among good ones changes nothing", "every wrong record is reported in one answer, by its row", "a refused request writes no audit entry of a change"],
+    "bkOtherTenant": ["a record of another tenant is not found, and nothing is changed"],
+    "bkDeletedChanged": ["a record that was never there or is deleted is not found, and nothing is changed"],
+    "bkSameNotCounted": ["a record whose values already are those of set counts as changed"],
+    "bkOmittedCleared": ["change-many changes every record and answers the new versions"],
+    "bkUnlistedAccepted": ["only the listed properties can be changed together"],
+    "bkDuplicateAccepted": ["a request that is wrong as a whole does nothing"],
+    "bkNoLimit": ["more records than the limit are refused"],
+    "bkNoOwnPermission": ["the permission for many is needed"],
+    "bkNoSinglePermission": ["the permission of the operation for one record is needed"],
+    "bkRestoreNoPermission": ["a caller who may delete and not restore is refused the restore"],
+    "bkNoRecordEntries": ["each record has its audit entry and there is one action entry with the count"],
+    "bkOtherOperation": ["each record has its audit entry and there is one action entry with the count"],
+    "bkNoActionEntry": ["each record has its audit entry and there is one action entry with the count"],
+    "bkNoCount": ["each record has its audit entry and there is one action entry with the count"],
+    "bkRefusedLogged": ["a refused request writes no audit entry of a change"],
+    "bkIdempotencyIgnored": ["the same Idempotency-Key does it once"],
+    "bkRemovedHasVersion": ["records without soft delete are removed for good"],
+    "bkForbiddenShown": ["a record that the caller cannot write answers as one that is not there"],
+    "bkOwnOpen": ["a record that the caller cannot write answers as one that is not there"]
   }
 }

@@ -25,6 +25,7 @@ import { createMailCatcher } from "./mail-catcher/server.mjs";
 import { INCOMING_SECRET, INBOUND_BASIC_SECRET } from "./stub/webhooks.mjs";
 import { createHistoryStub } from "./stub/history.mjs";
 import { createPublicImagesStub } from "./stub/public-images.mjs";
+import { createBulkStub } from "./stub/bulk.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const expectations = JSON.parse(readFileSync(join(here, "selftest-expectations.json"), "utf8"));
@@ -701,6 +702,71 @@ for (const [fault, expected] of Object.entries(expectations.publicImagesFaults))
   if (r.code === 0) failures.push(`public images fault "${fault}" was not detected`);
   else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`public images fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
   else console.log(`ok: public images fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
+}
+
+// 15. The category "many rows" has a stub of its own (stub/bulk.mjs) and fixtures of its own.
+function runBulk(port, fixtures = join(here, "fixtures", "example-bulk.json")) {
+  return new Promise((resolve) => {
+    const env = {
+      ...process.env,
+      EOLENT_BASE_URL: `http://127.0.0.1:${port}`,
+      EOLENT_FIXTURES: fixtures,
+      EOLENT_TOKEN_TENANT_A: "token-bk-admin",
+      EOLENT_TOKEN_TENANT_B: "token-bk-b",
+      EOLENT_TOKEN_BK_NOMANY: "token-bk-nomany",
+      EOLENT_TOKEN_BK_NOSINGLE: "token-bk-nosingle",
+      EOLENT_TOKEN_BK_NORESTORE: "token-bk-norestore",
+      EOLENT_TOKEN_BK_OWNER: "token-bk-owner",
+      EOLENT_TOKEN_BK_OTHER: "token-bk-other",
+      EOLENT_TOKEN_BK_AUDITOR: "token-bk-auditor",
+      EOLENT_REQUIRE_ALL_PRINCIPALS: "0",
+      EOLENT_AUDIT_WAIT_MS: "2500"
+    };
+    const child = spawn(process.execPath, ["--test", "--test-reporter=tap", join(here, "tests", "bulk.test.mjs")], { env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (code) => resolve({ code, out }));
+  });
+}
+async function withBulk(fault, fn) {
+  const server = createBulkStub({ fault });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(server.address().port);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+const bkSuites = ["many rows"];
+const bkGood = await withBulk(undefined, runBulk);
+const bkCounts = counts(bkGood.out);
+if (bkGood.code !== 0 || bkCounts.fail !== 0 || bkCounts.skipped !== 0) {
+  failures.push(`the correct bulk stub should pass, got ${JSON.stringify(bkCounts)}:\n${bkGood.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct bulk stub passes: ${bkCounts.pass} tests`);
+}
+// The same stub with the optional parts of the fixtures left out: their tests are skipped and the rest pass.
+const bkLeast = JSON.parse(readFileSync(join(here, "fixtures", "example-bulk.json"), "utf8"));
+for (const part of ["plain", "owned"]) delete bkLeast.bulk[part];
+const bkLeastDir = mkdtempSync(join(tmpdir(), "eolent-selftest-"));
+writeFileSync(join(bkLeastDir, "bulk.json"), JSON.stringify(bkLeast));
+const bkSmall = await withBulk(undefined, (port) => runBulk(port, join(bkLeastDir, "bulk.json")));
+rmSync(bkLeastDir, { recursive: true });
+const bkSmallCounts = counts(bkSmall.out);
+if (bkSmall.code !== 0 || bkSmallCounts.fail !== 0 || bkSmallCounts.skipped !== 2) {
+  failures.push(`the bulk stub without the optional parts should pass with two tests skipped, got ${JSON.stringify(bkSmallCounts)}:\n${bkSmall.out.slice(-3000)}`);
+} else {
+  console.log(`ok: the correct bulk stub passes without the optional parts: ${bkSmallCounts.pass} tests, ${bkSmallCounts.skipped} skipped`);
+}
+const bkGoodNames = new Set([...bkGood.out.matchAll(/^\s*ok \d+ - (.+?)(?: # SKIP.*)?$/gm)].map((m) => m[1].trim()));
+for (const [fault, expected] of Object.entries(expectations.bulkFaults)) {
+  for (const title of expected) if (!bkGoodNames.has(title)) failures.push(`the self-test expects a test titled "${title}", which does not exist`);
+  const r = await withBulk(fault, runBulk);
+  const failed = failedTests(r.out).filter((n) => !bkSuites.includes(n));
+  if (r.code === 0) failures.push(`bulk fault "${fault}" was not detected`);
+  else if (!expected.every((e) => failed.includes(e)) || failed.some((f) => !expected.includes(f))) failures.push(`bulk fault "${fault}": expected ${JSON.stringify(expected)}, failed ${JSON.stringify(failed)}`);
+  else console.log(`ok: bulk fault "${fault}" is detected (${failed.length} test${failed.length === 1 ? "" : "s"})`);
 }
 
 if (failures.length) {

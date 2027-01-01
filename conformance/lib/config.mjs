@@ -143,6 +143,15 @@ export function loadConfig(env = process.env) {
       tokens[`ln.${key}`] = token;
     }
   }
+  if (claims("bulk")) {
+    if (!fixtures.bulk) throw new Error('the deployment claims "bulk" but the fixtures have no "bulk" section');
+    // The principals of this category are named bulk.principals and bulk.owned.principals; their tokens are kept as bk.<name>.
+    for (const [key, p] of Object.entries({ ...fixtures.bulk.principals, ...fixtures.bulk.owned?.principals })) {
+      const token = env[p.tokenEnv];
+      if (!token) throw new Error(`bulk principal "${key}": environment variable ${p.tokenEnv} is not set`);
+      tokens[`bk.${key}`] = token;
+    }
+  }
   if (claims("history")) {
     if (!fixtures.history) throw new Error('the deployment claims "history" but the fixtures have no "history" section');
     // The principals of this category are named history.principals and history.owned.principals; their tokens are kept as hs.<name>.
