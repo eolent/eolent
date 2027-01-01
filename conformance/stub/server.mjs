@@ -77,9 +77,8 @@ const GROUPS = {
 const ROLES = { reader: ["Widgets.Widgets.Read"], administrator: ALL, tenantReader: ["Tenants.Tenants.Read"] };
 const HAND_MEMBER = "conformance-hand-member"; // holds the reader role in tenant A by an assignment by hand
 
-// Grants from an external source: the mapping of the source's resources and verbs to permissions.
 // The rules of a JSON field (spec/api-conventions.md section 4): the code of the item, or undefined.
-const JSON_MAX_LENGTH = 5000; // resource.jsonField.maxLength of fixtures/example.json, what this stub is run with
+const JSON_MAX_LENGTH = 5000; // resource.jsonField.maxLength of the fixtures this stub is run with (example, example-shop, example-single)
 const holdsNul = (v) => typeof v === "string" ? v.includes("\0") : v !== null && typeof v === "object" && Object.entries(v).some(([k, x]) => holdsNul(k) || holdsNul(x));
 
 function badJson(value, fault) {
@@ -90,6 +89,7 @@ function badJson(value, fault) {
   return text.length > JSON_MAX_LENGTH && fault !== "jsonFieldNoLimit" ? "Eolent.Validation.TooLong" : undefined;
 }
 
+// Grants from an external source: the mapping of the source's resources and verbs to permissions.
 const EXTERNAL = [{ resource: "widgets", verb: "create", permission: "Widgets.Widgets.Create" }];
 // token -> principal. A tenant of null is a host principal; "switch" means it holds the tenant-switching permission.
 export const TOKENS = {
