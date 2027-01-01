@@ -60,6 +60,7 @@ Everything below is global to a host, because the modules of a host share one AP
 | `localization` | localization |
 | `me` | identity |
 | `permissions` | identity |
+| `public-images` | files |
 | `roles` | identity |
 | `settings` | settings |
 | `tenants` | tenants |
