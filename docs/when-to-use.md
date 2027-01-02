@@ -30,7 +30,7 @@ This page says which applications Eolent fits. Whether to use a platform at all 
 - the audit log or your events must show every change. What the other application changes is in neither.
 - its program code keeps totals, stock or balances up to date. Eolent does not run that code. Keep those tables read-only, or write the rules again.
 - its tables hold the data of several customers. Imported tables belong to one tenant.
-- people must delete records there, or see an order and its lines on one screen, or search and filter the lists, today.
+- people must delete records there, or filter the lists by the columns they need, today.
 
 **You use Kafka or MongoDB † and**
 
