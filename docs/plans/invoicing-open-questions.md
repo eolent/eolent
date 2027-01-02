@@ -153,7 +153,7 @@ CN4, decision 11 of the PRD and the two services change. **M.** Changes the prin
 
 **Check.**
 
-- **Holds, and the PRD is wrong:** the payment calendar (platební kalendář) is § 31a. § 31 is the instalment calendar of a lease.
+- **Holds, and the PRD is wrong:** the [Act](https://www.zakonyprolidi.cz/cs/2004-235) heads § 31a "Platební kalendář" (payment calendar) and § 31 "Splátkový kalendář" (instalment calendar). § 31 (b) makes the latter a tax document only when it "tvoří součást nájemní smlouvy nebo je na něj v těchto smlouvách výslovně odkazováno" (is part of a lease contract or is expressly referred to in it).
 - **Holds:** § 20a (2) and § 28 (1) (d): an advance received before the supply makes tax due when the supply is known well enough, and a tax document is due.
 - **Incomplete:** for one debt with costs and interest, § 1932 (1) sets the order costs, default interest, interest, principal, and the debtor's other wish counts only **if the creditor agrees**. § 1932 (2) puts principal before interest for a consumer **who is in default**. A free choice by the debtor is § 1933, among several debts. The module records no costs or interest, so IP4 only shows which instalment is covered.
 
@@ -235,8 +235,8 @@ Each changes what a document prints or how a new correction is recorded, or corr
 2. Reverse charge: no VAT charged or printed (A7). S
 3. VAT-payer setting, titles and columns (A7). M
 4. Parties on a credit note (A1), **only after an accountant confirms it**; without that, keep CN4. M
-5. Correction kind on a credit note, and the PRD no longer treating a wrong rate as a plain credit note (A6). M
-6. PRD texts: no ordinary invoice for a price rise (A5), § 31a and advance documents (A10), discount and advance lines (A9), what stays after erasure (L4). S
+5. Correction kind on a credit note (A6), **only after an accountant answers section 7, question 2**, as the form of the correction depends on it. Without an answer, only the PRD text of item 6 goes. M
+6. PRD texts: a wrong rate is a § 43 correction, whose form is still to be confirmed (A6); no ordinary invoice for a price rise (A5), § 31a and advance documents (A10), discount and advance lines (A9), what stays after erasure (L4). S
 7. Merge the stored-file drafts, with the hash check on reading (A11). S
 
 ### After
