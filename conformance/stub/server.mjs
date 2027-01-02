@@ -623,7 +623,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         const bad = [];
         for (const k of url.searchParams.keys()) if (k.startsWith("filter[") && k !== "filter[name]" && !(fault === "jsonFieldFilterable" && k === "filter[attributes]")) bad.push({ code: "Eolent.Validation.UnknownValue", parameter: k, detail: "Unsupported filter." });
         const sort = url.searchParams.get("sort");
-        if (sort !== null && !["name", "-name"].includes(sort)) bad.push({ code: "Eolent.Validation.UnknownValue", parameter: "sort", detail: "Unsupported sort." });
+        if (sort !== null && !["name", "-name", "code", "-code"].includes(sort)) bad.push({ code: "Eolent.Validation.UnknownValue", parameter: "sort", detail: "Unsupported sort." });
         const limitRaw = url.searchParams.get("limit");
         const limit = limitRaw === null ? 50 : Number(limitRaw);
         if (limitRaw !== null && fault !== "noLimitValidation" && !(Number.isInteger(limit) && limit >= 1 && limit <= 200)) {
@@ -638,6 +638,12 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         const sortable = !(q !== null && fault === "searchIgnoresSort");
         if (sortable && sort === "name") items = [...items].sort((a, b) => a.name.localeCompare(b.name));
         if (sortable && sort === "-name") items = [...items].sort((a, b) => b.name.localeCompare(a.name));
+        // A property that may be empty: the records without a value come last in both directions. The fault sortEmptyFirst puts them first in the descending order, as a database does by itself.
+        if (sort === "code" || sort === "-code") {
+          const direction = sort === "code" ? 1 : -1;
+          const rank = (w) => (w.code === undefined || w.code === null ? 1 : 0) * (fault === "sortEmptyFirst" && direction < 0 ? -1 : 1);
+          items = [...items].sort((a, b) => rank(a) - rank(b) || direction * ((a.code ?? "").localeCompare(b.code ?? "") || a.id.localeCompare(b.id)));
+        }
         const total = items.length;
         const start = fault === "ignoreCursor" ? 0 : Number(Buffer.from(url.searchParams.get("cursor") ?? "MA", "base64url").toString() || 0);
         const page = items.slice(start, start + (Number.isFinite(limit) && limit > 0 ? limit : 50));

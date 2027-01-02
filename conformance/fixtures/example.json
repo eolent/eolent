@@ -18,6 +18,7 @@
     "updateBody": { "name": "conformance widget, changed" },
     "permission": "Widgets.Widgets.Create",
     "sortProperty": "name",
+    "optionalSortProperty": "code",
     "longText": { "property": "notes", "maxLength": 5000 },
     "jsonField": { "property": "attributes", "maxLength": 5000 },
     "unique": { "property": "code" }

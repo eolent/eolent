@@ -8,7 +8,7 @@ import { request, listAll } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
 const cfg = loadConfig();
-const { collectionPath, createBody, updateBody, sortProperty, longText, jsonField, unique, search } = cfg.fixtures.resource;
+const { collectionPath, createBody, updateBody, sortProperty, optionalSortProperty, longText, jsonField, unique, search } = cfg.fixtures.resource;
 
 describe("API conventions", () => {
   const created = [];
@@ -65,6 +65,44 @@ describe("API conventions", () => {
     const bad = await request(cfg, { path: `${collectionPath}?sort=noSuchProperty`, principal: "tenantA" });
     const p = assertProblem(bad, { status: 400, code: "Eolent.Validation" });
     assert.ok(p.errors?.some((e) => e.code === "Eolent.Validation.UnknownValue" && e.parameter === "sort"));
+  });
+
+  test("a sort by a property that may be empty has the empty values last in both directions", { skip: !optionalSortProperty && "no optionalSortProperty in the fixtures" }, async () => {
+    // Two records with a value and two without: with one record on a page, the pages cross from one group into the other.
+    const stem = `s${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+    const make = async (value) => {
+      const body = { ...createBody, name: `${createBody.name} ${randomUUID()}`, ...(value === undefined ? {} : { [optionalSortProperty]: value }) };
+      const res = await request(cfg, { method: "POST", path: collectionPath, principal: "tenantA", body });
+      assert.equal(res.status, 201, `creating a record to sort: ${res.status} ${res.text.slice(0, 200)}`);
+      return res.json.id;
+    };
+    const emptyOne = await make(undefined);
+    const second = await make(`${stem}b`);
+    const emptyTwo = await make(undefined);
+    const first = await make(`${stem}a`);
+    const mine = [first, second, emptyOne, emptyTwo];
+
+    for (const sort of [optionalSortProperty, `-${optionalSortProperty}`]) {
+      const seen = [];
+      let cursor;
+      for (let page = 0; page < 2000; page++) {
+        const q = `${collectionPath}?sort=${sort}&limit=1${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+        const res = await request(cfg, { path: q, principal: "tenantA" });
+        assert.equal(res.status, 200, `sort=${sort}: ${res.status} ${res.text.slice(0, 200)}`);
+        seen.push(...res.json.items);
+        cursor = res.json.nextCursor;
+        if (!cursor) break;
+      }
+      assert.ok(!cursor, `sort=${sort}: the list has more pages than the case reads; run it against a reset deployment`);
+      const ids = seen.map((i) => i.id);
+      assert.equal(new Set(ids).size, ids.length, `sort=${sort}: an item appeared on two pages`);
+      const empty = (item) => item[optionalSortProperty] === undefined || item[optionalSortProperty] === null;
+      const from = seen.findIndex(empty);
+      assert.ok(from >= 0 && seen.slice(from).every(empty), `sort=${sort}: an item with a value follows one without`);
+      const order = ids.filter((id) => mine.includes(id));
+      assert.deepEqual(order.slice(0, 2), sort.startsWith("-") ? [second, first] : [first, second], `sort=${sort}: the items with a value are missing or out of order`);
+      assert.deepEqual(order.slice(2).sort(), [emptyOne, emptyTwo].sort(), `sort=${sort}: the items without a value are missing`);
+    }
   });
 
   describe("long text", { skip: !longText && "no longText in the fixtures" }, () => {

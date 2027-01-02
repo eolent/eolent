@@ -75,6 +75,7 @@
     "a read-only entity refuses writes with 405, and delete is off"
   ],
   "faults": {
+    "sortEmptyFirst": ["a sort by a property that may be empty has the empty values last in both directions"],
     "searchOnePage": [
       "a search with more matches than limit gives a nextCursor, and following it returns every match once"
     ],
