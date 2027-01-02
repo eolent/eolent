@@ -10,6 +10,7 @@
     "noTenantClaim": { "tokenEnv": "EOLENT_TOKEN_NO_TENANT_CLAIM" },
     "otherTenantClaim": { "tokenEnv": "EOLENT_TOKEN_OTHER_TENANT_CLAIM" }
   },
+  "optionalSort": { "collectionPath": "/api/v1/widgets", "createBody": { "name": "conformance widget to sort" }, "property": "code" },
   "resource": {
     "collectionPath": "/api/v1/widgets",
     "createBody": { "name": "conformance widget" },

@@ -96,6 +96,17 @@
         }
       }
     },
+    "optionalSort": {
+      "description": "Optional. A list that can be sorted by a property that a record can be without (spec/api-conventions.md section 5). createBody creates a record with no value of the property; the create operation accepts any value of it, also a unique one, the items of the list hold it, and tenantA may create and list. Needs no capability; without it the case is skipped.",
+      "type": "object",
+      "required": ["collectionPath", "createBody", "property"],
+      "additionalProperties": false,
+      "properties": {
+        "collectionPath": { "type": "string", "pattern": "^/" },
+        "createBody": { "type": "object" },
+        "property": { "type": "string", "minLength": 1 }
+      }
+    },
     "groups": {
       "description": "Assignments from groups (spec/permissions.md, section 2), needed when the deployment claims the capability groups. The tokens come from the deployment's group token endpoint (EOLENT_GROUP_TOKEN_URL), for the subjects named here.",
       "type": "object",

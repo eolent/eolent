@@ -12,6 +12,7 @@
     "host": { "tokenEnv": "EOLENT_TOKEN_HOST" },
     "hostSwitch": { "tokenEnv": "EOLENT_TOKEN_HOST_SWITCH" }
   },
+  "optionalSort": { "collectionPath": "/api/v1/widgets", "createBody": { "name": "conformance widget to sort" }, "property": "code" },
   "resource": {
     "collectionPath": "/api/v1/widgets",
     "createBody": { "name": "conformance widget" },

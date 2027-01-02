@@ -75,6 +75,7 @@
     "a read-only entity refuses writes with 405, and delete is off"
   ],
   "faults": {
+    "sortEmptyFirst": ["a sort by a property that may be empty has the empty values last in both directions"],
     "searchOnePage": [
       "a search with more matches than limit gives a nextCursor, and following it returns every match once"
     ],
@@ -167,7 +168,8 @@
     ],
     "ignoreCursor": [
       "a search with more matches than limit gives a nextCursor, and following it returns every match once",
-      "following nextCursor returns every item once"
+      "following nextCursor returns every item once",
+      "a sort by a property that may be empty has the empty values last in both directions"
     ],
     "noLimitValidation": [
       "a limit outside 1 to 200 is a validation error for the parameter"

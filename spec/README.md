@@ -58,6 +58,7 @@ The manifest carries a `manifestVersion`. While the specification is a draft (`0
 
 ### Changelog
 
+- **0.1** (API conventions, draft) and **tools.v1** (2027-01-02) A list MAY be sorted by a property that a resource can be without: the items without a value come last in both directions and the cursor goes on over them ([API conventions](api-conventions.md) section 5). The `sortable` option of `add_module` and `add_entity` no longer needs a required field. An added option: no existing resource changes. A conformance case runs where the fixtures name `optionalSort`.
 - **0.1** (manifest) Initial draft of the module manifest schema.
 - **0.1** (API conventions) Added the API conventions profile (draft).
 - **0.1** (error format) Added the error format profile (draft).
