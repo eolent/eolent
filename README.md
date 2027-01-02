@@ -60,6 +60,7 @@ More detail: [docs/vision.md](docs/vision.md).
 ## Documentation
 
 - [Vision and principles](docs/vision.md)
+- [When to use Eolent, and when not to](docs/when-to-use.md)
 - [Architecture](docs/architecture.md)
 - [AI-friendliness](docs/ai-friendliness.md)
 - [Using Eolent with Claude Code and other coding agents](docs/using-with-coding-agents.md)
