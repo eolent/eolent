@@ -81,6 +81,10 @@ describe("API conventions", () => {
     const emptyTwo = await make(undefined);
     const first = await make(`${stem}a`);
     const mine = [first, second, emptyOne, emptyTwo];
+    // An empty text is a value. A deployment may refuse it (a rule of the field, or a unique value that an earlier run took)
+    // or store nothing for it; where its list shows it as the empty text, it stands before every other text.
+    const blank = await request(cfg, { method: "POST", path: optionalSort.collectionPath, principal: "tenantA", body: { ...optionalSort.createBody, [optionalSort.property]: "" } });
+    assert.ok([201, 400, 409].includes(blank.status), `creating a record with an empty text: ${blank.status} ${blank.text.slice(0, 200)}`);
 
     for (const sort of [optionalSortProperty, `-${optionalSortProperty}`]) {
       const seen = [];
@@ -99,6 +103,11 @@ describe("API conventions", () => {
       const empty = (item) => item[optionalSortProperty] === undefined || item[optionalSortProperty] === null;
       const from = seen.findIndex(empty);
       assert.ok(from >= 0 && seen.slice(from).every(empty), `sort=${sort}: an item with a value follows one without`);
+      const kept = seen.find((i) => i.id === blank.json?.id);
+      if (kept?.[property] === "") {
+        const withValue = ids.filter((id) => [first, second, kept.id].includes(id));
+        assert.deepEqual(withValue, sort.startsWith("-") ? [second, first, kept.id] : [kept.id, first, second], `sort=${sort}: an empty text is not in its place among the values`);
+      }
       const order = ids.filter((id) => mine.includes(id));
       assert.deepEqual(order.slice(0, 2), sort.startsWith("-") ? [second, first] : [first, second], `sort=${sort}: the items with a value are missing or out of order`);
       assert.deepEqual(order.slice(2).sort(), [emptyOne, emptyTwo].sort(), `sort=${sort}: the items without a value are missing`);

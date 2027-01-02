@@ -639,7 +639,7 @@ export function createStub({ fault, single = false, auditDelayMs = 150, permissi
         if (sortable && sort === "name") items = [...items].sort((a, b) => a.name.localeCompare(b.name));
         if (sortable && sort === "-name") items = [...items].sort((a, b) => b.name.localeCompare(a.name));
         // A property that may be empty: the records without a value come last in both directions. The fault sortEmptyFirst puts them first in the descending order, as a database does by itself.
-        if (sort === "code" || sort === "-code") {
+        if (sortable && (sort === "code" || sort === "-code")) {
           const direction = sort === "code" ? 1 : -1;
           const rank = (w) => (w.code === undefined || w.code === null ? 1 : 0) * (fault === "sortEmptyFirst" && direction < 0 ? -1 : 1);
           items = [...items].sort((a, b) => rank(a) - rank(b) || direction * ((a.code ?? "").localeCompare(b.code ?? "") || a.id.localeCompare(b.id)));
