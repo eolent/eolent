@@ -1,6 +1,6 @@
 # Tutorial: screens on an existing database
 
-You have a PostgreSQL database that another application uses. At the end you have an application with sign-in that lists and shows its records, and the other application goes on as before. Nothing is copied.
+You have a PostgreSQL database that another application uses. At the end you have an application with sign-in that lists and shows its records. No data is copied into the application. Each imported table gains one column, `eolent_id`, so the other application has to keep working with it: try that on a copy before you change the live database.
 
 **This needs an Eolent release after `0.2.0-alpha.20`.** Releases up to that one cannot write the module. The commands were run on PostgreSQL 18 with the .NET backend, built from the source of the coming release. SQL Server (.NET) and the Java backend were not run for this page; see `docs/database-first.md` in [eolent-dotnet](https://github.com/eolent/eolent-dotnet) or [eolent-kotlin](https://github.com/eolent/eolent-kotlin), in the same release, which also lists what is not safe.
 
