@@ -60,7 +60,6 @@
         "updateBody": { "description": "A JSON merge patch that changes the resource; needed by the concurrency and audit change tests.", "type": "object" },
         "permission": { "description": "The permission that the create operation requires, as it appears in /api/v1/me/access.", "type": "string" },
         "sortProperty": { "description": "A property that the list can be sorted by.", "type": "string" },
-        "optionalSortProperty": { "description": "Optional. A string property that the list can be sorted by and that a record can be without (spec/api-conventions.md section 5): the create operation accepts any value of it, also a unique one, and the items of the list hold it. Needs no capability; without it the case is skipped.", "type": "string" },
         "longText": {
           "description": "Optional. A long-text property of the resource (spec/api-conventions.md section 4): the create operation accepts it, the read returns it, the list leaves it out. Needs no capability; without it the cases are skipped.",
           "type": "object",
@@ -95,6 +94,17 @@
           "additionalProperties": false,
           "properties": { "property": { "type": "string" }, "filter": { "type": "string" } }
         }
+      }
+    },
+    "optionalSort": {
+      "description": "Optional. A list that can be sorted by a property that a record can be without (spec/api-conventions.md section 5). createBody creates a record with no value of the property; the create operation accepts any value of it, also a unique one, the items of the list hold it, and tenantA may create and list. Needs no capability; without it the case is skipped.",
+      "type": "object",
+      "required": ["collectionPath", "createBody", "property"],
+      "additionalProperties": false,
+      "properties": {
+        "collectionPath": { "type": "string", "pattern": "^/" },
+        "createBody": { "type": "object" },
+        "property": { "type": "string", "minLength": 1 }
       }
     },
     "groups": {

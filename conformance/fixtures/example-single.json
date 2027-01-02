@@ -10,13 +10,13 @@
     "noTenantClaim": { "tokenEnv": "EOLENT_TOKEN_NO_TENANT_CLAIM" },
     "otherTenantClaim": { "tokenEnv": "EOLENT_TOKEN_OTHER_TENANT_CLAIM" }
   },
+  "optionalSort": { "collectionPath": "/api/v1/widgets", "createBody": { "name": "conformance widget to sort" }, "property": "code" },
   "resource": {
     "collectionPath": "/api/v1/widgets",
     "createBody": { "name": "conformance widget" },
     "updateBody": { "name": "conformance widget, changed" },
     "permission": "Widgets.Widgets.Create",
     "sortProperty": "name",
-    "optionalSortProperty": "code",
     "longText": { "property": "notes", "maxLength": 5000 },
     "jsonField": { "property": "attributes", "maxLength": 5000 },
     "unique": { "property": "code" }

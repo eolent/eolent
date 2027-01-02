@@ -8,7 +8,8 @@ import { request, listAll } from "../lib/http.mjs";
 import { assertProblem } from "../lib/problem.mjs";
 
 const cfg = loadConfig();
-const { collectionPath, createBody, updateBody, sortProperty, optionalSortProperty, longText, jsonField, unique, search } = cfg.fixtures.resource;
+const optionalSort = cfg.fixtures.optionalSort;
+const { collectionPath, createBody, updateBody, sortProperty, longText, jsonField, unique, search } = cfg.fixtures.resource;
 
 describe("API conventions", () => {
   const created = [];
@@ -67,30 +68,33 @@ describe("API conventions", () => {
     assert.ok(p.errors?.some((e) => e.code === "Eolent.Validation.UnknownValue" && e.parameter === "sort"));
   });
 
-  test("a sort by a property that may be empty has the empty values last in both directions", { skip: !optionalSortProperty && "no optionalSortProperty in the fixtures" }, async () => {
-    // Two records with a value and two without: with one record on a page, the pages cross from one group into the other.
-    const stem = `s${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+  test("a sort by a property that may be empty has the empty values last in both directions", { skip: !optionalSort && "no optionalSort in the fixtures" }, async () => {
+    const { collectionPath: path, createBody: body, property } = optionalSort;
+    // A name, where the record has one, is made unique for each record, as the other cases do.
+    const withValue = (value) => ({ ...body, ...(typeof body.name === "string" ? { name: `${body.name} ${randomUUID()}` } : {}), ...(value === undefined ? {} : { [property]: value }) });
+    const create = (value) => request(cfg, { method: "POST", path, principal: "tenantA", body: withValue(value) });
     const make = async (value) => {
-      const body = { ...createBody, name: `${createBody.name} ${randomUUID()}`, ...(value === undefined ? {} : { [optionalSortProperty]: value }) };
-      const res = await request(cfg, { method: "POST", path: collectionPath, principal: "tenantA", body });
+      const res = await create(value);
       assert.equal(res.status, 201, `creating a record to sort: ${res.status} ${res.text.slice(0, 200)}`);
       return res.json.id;
     };
+    // Two records with a value and two without: with one record on a page, the pages cross from one group into the other.
+    const stem = `s${randomUUID().replaceAll("-", "").slice(0, 16)}`;
     const emptyOne = await make(undefined);
     const second = await make(`${stem}b`);
     const emptyTwo = await make(undefined);
     const first = await make(`${stem}a`);
     const mine = [first, second, emptyOne, emptyTwo];
-    // An empty text is a value. A deployment may refuse it (a rule of the field, or a unique value that an earlier run took)
+    // An empty text is a value. A deployment may refuse it (a rule of the property, or a unique value that an earlier run took)
     // or store nothing for it; where its list shows it as the empty text, it stands before every other text.
-    const blank = await request(cfg, { method: "POST", path: optionalSort.collectionPath, principal: "tenantA", body: { ...optionalSort.createBody, [optionalSort.property]: "" } });
+    const blank = await create("");
     assert.ok([201, 400, 409].includes(blank.status), `creating a record with an empty text: ${blank.status} ${blank.text.slice(0, 200)}`);
 
-    for (const sort of [optionalSortProperty, `-${optionalSortProperty}`]) {
+    for (const sort of [property, `-${property}`]) {
       const seen = [];
       let cursor;
       for (let page = 0; page < 2000; page++) {
-        const q = `${collectionPath}?sort=${sort}&limit=1${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+        const q = `${path}?sort=${sort}&limit=1${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
         const res = await request(cfg, { path: q, principal: "tenantA" });
         assert.equal(res.status, 200, `sort=${sort}: ${res.status} ${res.text.slice(0, 200)}`);
         seen.push(...res.json.items);
@@ -100,16 +104,17 @@ describe("API conventions", () => {
       assert.ok(!cursor, `sort=${sort}: the list has more pages than the case reads; run it against a reset deployment`);
       const ids = seen.map((i) => i.id);
       assert.equal(new Set(ids).size, ids.length, `sort=${sort}: an item appeared on two pages`);
-      const empty = (item) => item[optionalSortProperty] === undefined || item[optionalSortProperty] === null;
+      const empty = (item) => item[property] === undefined || item[property] === null;
       const from = seen.findIndex(empty);
       assert.ok(from >= 0 && seen.slice(from).every(empty), `sort=${sort}: an item with a value follows one without`);
+      const descending = sort.startsWith("-");
       const kept = seen.find((i) => i.id === blank.json?.id);
       if (kept?.[property] === "") {
-        const withValue = ids.filter((id) => [first, second, kept.id].includes(id));
-        assert.deepEqual(withValue, sort.startsWith("-") ? [second, first, kept.id] : [kept.id, first, second], `sort=${sort}: an empty text is not in its place among the values`);
+        const order = ids.filter((id) => [first, second, kept.id].includes(id));
+        assert.deepEqual(order, descending ? [second, first, kept.id] : [kept.id, first, second], `sort=${sort}: an empty text is not in its place among the values`);
       }
       const order = ids.filter((id) => mine.includes(id));
-      assert.deepEqual(order.slice(0, 2), sort.startsWith("-") ? [second, first] : [first, second], `sort=${sort}: the items with a value are missing or out of order`);
+      assert.deepEqual(order.slice(0, 2), descending ? [second, first] : [first, second], `sort=${sort}: the items with a value are missing or out of order`);
       assert.deepEqual(order.slice(2).sort(), [emptyOne, emptyTwo].sort(), `sort=${sort}: the items without a value are missing`);
     }
   });
