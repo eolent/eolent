@@ -43,9 +43,9 @@ Text columns hold Unicode. **Comparison keys are computed by the application** a
 |---|---|---|---|
 | `kind` | text | no | `legalEntity` or `naturalPerson` |
 | `name` | text(255) | no | |
-| `tradeName` | text(255) | yes | The name the company does business under (C1) |
-| `taxRegime` | text(50) | yes | Free text (C1) |
-| `stateRegistration` | text(50) | yes | Free text, kept as typed: no unique index (C1) |
+| `tradeName` | text(255) | yes | The name the company does business under; free text, kept as typed apart from outer spaces (C1). Not searched, not in the lookup, sensitive for the audit log |
+| `taxRegime` | text(50) | yes | Free text, kept as typed apart from outer spaces (C1). Not searched, not in the lookup, sensitive for the audit log |
+| `stateRegistration` | text(50) | yes | Free text, kept as typed apart from outer spaces; no unique index (C1). Not searched, not in the lookup, sensitive for the audit log |
 | `registrationNumber` | text(50) | yes | Stored with spaces and separators removed |
 | `taxNumber` | text(50) | yes | Same |
 | `taxKey` | text(52) | yes | The comparison form of `taxNumber` (C6), written by the application. Internal: not in the API, not in events, sensitive for the audit log |
