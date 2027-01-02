@@ -48,6 +48,8 @@ EOLENT_DB_CONNECTION='Host=localhost;Port=5432;Database=shopdb;Username=reader;P
 APP_CONNECTION='Host=localhost;Port=5432;Database=shopdb;Username=eolent_app;Password=<another password>'
 ```
 
+The two names are read by different programs. `eolent db import` reads `EOLENT_DB_CONNECTION` (or the variable that `--connection` names): the user that only reads. `APP_CONNECTION` is what the application itself and its migrations read: `eolent_app`.
+
 ## 3. The application and the report
 
 ```bash
@@ -89,6 +91,8 @@ The screens need one added column, `eolent_id`, in each imported table. **Read t
 ```bash
 psql -v ON_ERROR_STOP=1 -d shopdb -f import/Sales.adopt.postgresql.sql
 ```
+
+If the script stops partway, for example because a long transaction kept a table locked, do not go on to the next step. Fix what the message says and run the same command again: both scripts of the import are written so that each statement first looks at what is already there (their generator is [AdoptionScripts.cs](https://github.com/eolent/eolent-dotnet/blob/main/src/Eolent.Cli/Db/AdoptionScripts.cs) in eolent-dotnet). To give up instead, run the script of step 10, `import/Sales.rollback.postgresql.sql`.
 
 Then run the statements under **Grants** in `import/Sales.import.md`, as a user that may grant them. Besides the rights on the imported tables they create the schema `eolent`, owned by `eolent_app`, and make it that user's default, so the application needs no right to create a schema of its own. Now let the other application, or a person's usual work in it, run against the copy.
 

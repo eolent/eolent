@@ -362,7 +362,7 @@ A check compares the old database with the new one. Its old side MUST be compute
 
 The new side is read through the application's model, in the tenant of the run, from the records that the load map holds for the source table `table`. Records that no load made are counted apart.
 
-The load SHOULD offer special checks in code, such as a stored balance against a computed one. Their differences are judged like any other.
+The load SHOULD offer special checks in code, such as a stored balance against a computed one. Their differences are judged like any other. A special check that says which entities it compares names them as a mapping does (`Module.Entity`); `check` MUST refuse a name that no installed module declares.
 
 There is **no tolerance**. A check **passes** only when each of these is zero or has an equal line in `load/accepted.json`:
 
