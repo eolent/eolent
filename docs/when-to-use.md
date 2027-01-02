@@ -56,4 +56,4 @@ Some of these you can write yourself: an Eolent application is ordinary .NET or 
 
 Ask three questions first. Who else reads or writes its data? How many databases does it have? Which other systems must learn of a change? The answers decide more than the number of screens.
 
-A trial on another application's tables: [new screens on an existing application](trials/existing-application-2026-12-30.md). How to do it: [screens on an existing database](tutorials/screens-on-an-existing-database.md).
+Two trials on another application's tables, with invented data, PostgreSQL and the .NET backend: the [first run](trials/existing-application-2026-12-30.md) and a [second run](trials/existing-application-second-run-2027-01.md). The second led from the guide to a running application, with some findings of the first fixed and others still open: on its screens, lists did not show important columns and could not be filtered by them. Both used code that is in no release yet. How to do it: [screens on an existing database](tutorials/screens-on-an-existing-database.md).
