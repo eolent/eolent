@@ -92,7 +92,7 @@ The screens need one added column, `eolent_id`, in each imported table. **Read t
 psql -v ON_ERROR_STOP=1 -d shopdb -f import/Sales.adopt.postgresql.sql
 ```
 
-If the script stops partway, for example because a long transaction kept a table locked, do not go on to the next step. Fix what the message says and run the same command again: as the header of the script says, it can be run again after a stop at any statement. To give up instead, run the script of step 10, `import/Sales.rollback.postgresql.sql`, which can be run on a partly changed database too.
+If the script stops partway, for example because a long transaction kept a table locked, do not go on to the next step. Fix what the message says and run the same command again. The header of the script, which you have read, says: "It can be run again after a stop at any statement." To give up instead, run the script of step 10, `import/Sales.rollback.postgresql.sql`, whose header says the same of it.
 
 Then run the statements under **Grants** in `import/Sales.import.md`, as a user that may grant them. Besides the rights on the imported tables they create the schema `eolent`, owned by `eolent_app`, and make it that user's default, so the application needs no right to create a schema of its own. Now let the other application, or a person's usual work in it, run against the copy.
 
