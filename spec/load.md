@@ -164,6 +164,16 @@ A record of another module is reached only through that module's contracts.
 
 A writer may leave a row out by a code of its module, for an old row for which there is nothing to write. Nothing is written and no map row is made; the row is counted in `leftOut` and listed with that code; and a later run asks again. A module names the codes by which its writer MAY do so; any other code rejects the row. Only a row that would make a new record can be left out. A `plan` does not create, so it does not say which rows a writer will leave out.
 
+### 5.5 Lines of a record
+
+A [lines entity](lines.md) has no create of its own in the API, and a load is not bound by that ([lines contract](lines.md) section 1). It is loaded by **an entry of its own**, one old row to one line, whose loading operation adds the line to its record through the module. The mapping names the record in the field that holds its id (such as `orderId`) with `ref`, so records are loaded before their lines.
+
+- The **position** is the value of the field `position` where the mapping gives one. Without it a new line goes after the last line of its record, so lines come in the order of the entry's `key`.
+- Amounts of lines and totals of the record are **computed by the module** from the stored lines, with the function a save uses. An old total is never written over them. Where the old data kept a total of its own, a check of that column against the record's field shows where the two differ (section 12.2).
+- The record is changed in the same unit of work, so its version moves, and the load map follows it (section 9.1). It gets no audit entry of its own (section 7).
+- A line that would give its record more lines than the limit ([lines contract](lines.md) section 9) is rejected with `Eolent.Validation.OutOfRange`. A line whose record was rejected or is deleted is rejected as any reference is (section 5.1).
+- A line has no version. To tell whether a person changed it (section 9.2), the load keeps a fingerprint of the line's stored values in the map in place of a version. A line that the old data moved to another record is rejected with `Eolent.Validation.Invalid`.
+
 ## 6. Silence
 
 - A load MUST NOT publish an event of a module, and MUST NOT queue a message, job, e-mail or webhook.
@@ -370,6 +380,15 @@ A line accepts only what it names: a row that is rejected with another code than
 
 An erasure (section 9.3) changes what a check sees. The erased record is no longer on the new side, while the old side still counts its old row, so a check of its entity can show a difference, which is accepted like any other. The erasure MUST remove what the load keeps about the record for the report, and MUST take a passed check away, so that `close` needs a new one. A row that never became a record, such as a rejected one, is not reached by an erasure: what the load keeps about it for the report, its legacy identifier included, stays until the next run of the same source, also after `close`, because `check` reads it.
 
+#### Entities that no check names
+
+An entity that the mapping loads and that no check names, and no special check says it compares, such as one of an add-on whose mapping entry was written by hand, MUST NOT pass unnoticed. For each such entity the load compares what it can without a check:
+
+- **rows**: every row that an entry of the entity reads and keeps has a record in the application or is listed by the last run (rejected, erased, deleted or left out). This is the sum `rows:<Module.Entity>`: old, the rows of the first kind and those that are missing; new, the rows that have a record.
+- **numbers**: for each field that every entry of the entity fills with a plain `column` (no `map`, `transform`, `default` or `round`) and that the record holds as a decimal or an amount of money, the sum `sum:<Module.Entity>.<field>` of the old column against the records of those rows, merged rows apart.
+
+They are judged and accepted like the differences of any check. The report lists the entity in `notCompared` with the fields that were summed, and the verdict that a person reads MUST say that the entity's values were not compared by a check, naming it. `passed` then means that what was compared agrees, not that the data of that entity was found equal.
+
 ### 12.3 The report
 
 `check` writes one HTML file that prints, and the same content as JSON. The HTML gives the verdict first, then tables in business words, and lines for a name and a date. The JSON has at least:
@@ -381,6 +400,7 @@ An erasure (section 9.3) changes what a check sees. The erased record is no long
 | `tenantId`, `applicationVersion`, `mappingFingerprint`, `source` | what was loaded: `mappingFingerprint` is the SHA-256 of the mapping file; `source` has the `name` and the time of the snapshot, `readAt` |
 | `counts` | per entry: `entity`, `table`, `read`, `created`, `updated`, `unchanged`, `kept`, `merged`, `rejected`, `leftOut`, `deleted`, `erased`, `goneAbsent`, `goneLeftOut` |
 | `sums` | `check`, `group`, `source`, `target`, `difference` (decimals as text), `accepted` |
+| `notCompared` | `entity`, `summed` (the fields of its `sum:` comparisons): the entities that no check names; empty when there is none |
 | `rejected` | `entity`, `legacyId`, `field`, `code` |
 | `marked` | `entity`, `legacyId`, `id`, `field`, `code` |
 | `merged` | `entity`, `legacyId`, `into` (the survivor's legacy identifier) |
